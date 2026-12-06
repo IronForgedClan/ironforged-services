@@ -5,7 +5,7 @@ import {
   sanitizeReturnUrl,
   resolveDiscordRedirectUri,
   resolveAuthDelivery,
-} from '../src/routes/auth.js';
+} from '../src/routes/auth/session.js';
 import { isPublicIronforgedApiHost } from '../src/lib/publicApiHost.js';
 
 const both = { SITE_DOMAIN: 'ironforged.gg', EXTRA_SITE_DOMAINS: 'ironforged.dev' };
