@@ -10,3 +10,4 @@
 - Staff Health and Metrics pages show only Iron Forged: API, site, sesh worker, crons and plugin endpoints (no Firebase or GitHub rows); analytics now read with a read-only `CLOUDFLARE_METRICS_TOKEN` and say "not configured" instead of failing when it or `CLOUDFLARE_ACCOUNT_ID` is missing
 - Staff Weekly Recap: the RSN-to-Discord lookup it uses now checks events team and brigadier+ on the server, not just in the page
 - Provisioned the Ironforged Clan Cloudflare account: own D1 databases and R2 buckets, staging on dev-api.ironforged.dev, production route api.ironforged.dev configured (not deployed)
+- Staging import script can take a separate read-only R2 token for the old buckets (`SOURCE_R2_CLOUDFLARE_API_TOKEN`)
