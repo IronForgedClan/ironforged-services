@@ -9,3 +9,4 @@
 - Images are stored as R2 keys and served by the API itself at /media/<key> (drop screenshots, homepage photos, rank icons), so changing the site domain needs no data change
 - Staff Health and Metrics pages show only Iron Forged: API, site, sesh worker, crons and plugin endpoints (no Firebase or GitHub rows); analytics now read with a read-only `CLOUDFLARE_METRICS_TOKEN` and say "not configured" instead of failing when it or `CLOUDFLARE_ACCOUNT_ID` is missing
 - Staff Weekly Recap: the RSN-to-Discord lookup it uses now checks events team and brigadier+ on the server, not just in the page
+- Provisioned the Ironforged Clan Cloudflare account: own D1 databases and R2 buckets, staging on dev-api.ironforged.dev, production route api.ironforged.dev configured (not deployed)
