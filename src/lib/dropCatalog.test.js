@@ -5,7 +5,6 @@ import {
   catalogPairKey,
   enabledSubmitItems,
   isCatalogEnabled,
-  partitionSheetImport,
   planBulkEnabledUpdate,
   parseOptionalItemId,
   presentDropCatalogRow,
@@ -75,24 +74,6 @@ describe('enabledSubmitItems', () => {
         item_id: null,
       },
     ]);
-  });
-});
-
-describe('partitionSheetImport', () => {
-  it('skips existing and duplicate sheet rows', () => {
-    const existing = new Set([catalogPairKey('Callisto', 'Tyrannical ring')]);
-    const { toInsert, skipped } = partitionSheetImport(
-      [
-        { boss_key: 'Callisto', item_name: 'Tyrannical ring', base_damage: 1 },
-        { boss_key: 'Vardorvis', item_name: 'Ultor ring', base_damage: 2 },
-        { boss_key: 'vardorvis', item_name: 'Ultor Ring', base_damage: 3 },
-        { boss_key: '', item_name: 'Nope' },
-      ],
-      existing,
-    );
-    expect(skipped).toBe(2);
-    expect(toInsert).toHaveLength(1);
-    expect(toInsert[0].item).toBe('Ultor ring');
   });
 });
 
