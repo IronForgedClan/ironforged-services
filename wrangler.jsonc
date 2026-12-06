@@ -5,6 +5,7 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "ironforged-services",
+	"routes": [{ "pattern": "api.ironforged.dev", "custom_domain": true }],
 	"main": "src/index.js",
 	"compatibility_date": "2025-05-21",
 	"observability": {
@@ -21,29 +22,29 @@
 	"d1_databases": [
 		{
 			"binding": "AUTH_DB",
-			"database_name": "auth-db",
-			"database_id": "TODO-task-11"
+			"database_name": "ironforged-auth",
+			"database_id": "d5bef04c-3be3-4412-b237-b0bbf75e7016"
 		},
 		{
 			"binding": "EVENT_TRACK_DB",
-			"database_name": "event_tracking",
-			"database_id": "TODO-task-11"
+			"database_name": "ironforged-events",
+			"database_id": "f2bbd1c2-6911-47a0-bf9b-229a1ea404f6"
 		},
 		{
 			"binding": "ATTENDANCE_DB",
-			"database_name": "attendance-db",
-			"database_id": "TODO-task-11"
+			"database_name": "ironforged-attendance",
+			"database_id": "2e3ccf9a-8802-4cc7-b615-c68c432f96d0"
 		}
 	],
 	// R2 buckets (logical ids in adminR2.js).
 	"r2_buckets": [
 		{
 			"binding": "SUBMISSIONS_BUCKET",
-			"bucket_name": "todo-task-11"
+			"bucket_name": "ironforged-submissions"
 		},
 		{
 			"binding": "EVENT_SUBMISSIONS_BUCKET",
-			"bucket_name": "todo-task-11"
+			"bucket_name": "ironforged-event-submissions"
 		}
 	],
 	"vars": {
@@ -95,6 +96,7 @@
 	"env": {
 		"staging": {
 			"name": "ironforged-services-staging",
+			"routes": [{ "pattern": "dev-api.ironforged.dev", "custom_domain": true }],
 			// Explicit empty crons — do not inherit production minute cron (Sheets / IF load).
 			"triggers": {
 				"crons": []
@@ -103,28 +105,28 @@
 			"d1_databases": [
 				{
 					"binding": "AUTH_DB",
-					"database_name": "auth-db-dev",
-					"database_id": "TODO-task-11"
+					"database_name": "ironforged-auth-dev",
+			"database_id": "ba18f5e4-4b11-4ce8-bcd9-5736ee77a2c6"
 				},
 				{
 					"binding": "EVENT_TRACK_DB",
-					"database_name": "event_tracking-dev",
-					"database_id": "TODO-task-11"
+					"database_name": "ironforged-events-dev",
+			"database_id": "02ef567c-a111-4786-a079-882cadcd1b12"
 				},
 				{
 					"binding": "ATTENDANCE_DB",
-					"database_name": "attendance-db-dev",
-					"database_id": "TODO-task-11"
+					"database_name": "ironforged-attendance-dev",
+			"database_id": "e4974c52-02f9-4f07-8645-4c3a852b2d03"
 				}
 			],
 			"r2_buckets": [
 				{
 					"binding": "SUBMISSIONS_BUCKET",
-					"bucket_name": "todo-task-11"
+					"bucket_name": "ironforged-submissions-dev"
 				},
 				{
 					"binding": "EVENT_SUBMISSIONS_BUCKET",
-					"bucket_name": "todo-task-11"
+					"bucket_name": "ironforged-event-submissions-dev"
 				}
 			],
 			"vars": {

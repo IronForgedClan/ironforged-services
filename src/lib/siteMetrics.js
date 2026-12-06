@@ -20,24 +20,24 @@ export const EXTERNAL_BUDGETS = {
   'OSRS Wiki': 2000,
   Cloudflare: 3000,
 };
-/** Worker script, Analytics Engine dataset and D1 names per environment (D1 ids: Task 11 fills them in). */
+/** Worker script, Analytics Engine dataset and D1 names per environment. */
 const TARGETS = {
   prod: {
     script: 'ironforged-services',
     dataset: 'ironforged_services_metrics',
     d1: {
-      'TODO-task-11-auth': 'auth-db',
-      'TODO-task-11-event': 'event_tracking',
-      'TODO-task-11-attendance': 'attendance-db',
+      'd5bef04c-3be3-4412-b237-b0bbf75e7016': 'ironforged-auth',
+      'f2bbd1c2-6911-47a0-bf9b-229a1ea404f6': 'ironforged-events',
+      '2e3ccf9a-8802-4cc7-b615-c68c432f96d0': 'ironforged-attendance',
     },
   },
   staging: {
     script: 'ironforged-services-staging',
     dataset: 'ironforged_services_metrics_staging',
     d1: {
-      'TODO-task-11-auth-dev': 'auth-db-dev',
-      'TODO-task-11-event-dev': 'event_tracking-dev',
-      'TODO-task-11-attendance-dev': 'attendance-db-dev',
+      'ba18f5e4-4b11-4ce8-bcd9-5736ee77a2c6': 'ironforged-auth-dev',
+      '02ef567c-a111-4786-a079-882cadcd1b12': 'ironforged-events-dev',
+      'e4974c52-02f9-4f07-8645-4c3a852b2d03': 'ironforged-attendance-dev',
     },
   },
 };
