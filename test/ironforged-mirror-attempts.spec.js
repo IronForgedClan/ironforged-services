@@ -3,11 +3,8 @@
  */
 import { env } from 'cloudflare:test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  ensureIronforgedMirrorTables,
-  runIronforgedMirrorCron,
-  upsertIronforgedMemberRow,
-} from '../src/lib/ironforgedMirror.js';
+import { runIronforgedMirrorCron, upsertIronforgedMemberRow } from '../src/lib/ironforgedMirror.js';
+import { createIronforgedMirrorTables } from '../src/db/init.js';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -19,7 +16,7 @@ describe('ironforged mirror attempts', () => {
       IRONFORGED_API_BASE: 'https://if.test',
     };
     const db = testEnv.EVENT_TRACK_DB;
-    await ensureIronforgedMirrorTables(db);
+    await createIronforgedMirrorTables(db);
     await db.prepare('DELETE FROM ironforged_sync_attempts').run();
     await upsertIronforgedMemberRow(db, {
       id: 'm-stuck',

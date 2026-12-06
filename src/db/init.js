@@ -363,125 +363,12 @@ export async function initClanTables(db) {
     .run();
   await addColumn(db, 'clan_rank_config', 'xp_required INTEGER');
 
-  // --- Iron Forged API mirror (lib/ironforgedMirror.js crons fill these) ---
-
-  // The clan roster as the Iron Forged API reports it; membership sync, sign-ups and the XP race read it.
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS ironforged_members (
-        id TEXT PRIMARY KEY,
-        discord_id TEXT,
-        nickname TEXT NOT NULL,
-        rsn_key TEXT NOT NULL,
-        role TEXT,
-        rank TEXT,
-        joined_date TEXT,
-        is_booster INTEGER NOT NULL DEFAULT 0,
-        is_prospect INTEGER NOT NULL DEFAULT 0,
-        is_blacklisted INTEGER NOT NULL DEFAULT 0,
-        is_banned INTEGER NOT NULL DEFAULT 0,
-        synced_at TEXT NOT NULL,
-        raw_json TEXT
-      )`,
-    )
-    .run();
-  await db
-    .prepare(
-      `CREATE INDEX IF NOT EXISTS idx_ironforged_members_discord ON ironforged_members(discord_id)`,
-    )
-    .run();
-  await db
-    .prepare(`CREATE INDEX IF NOT EXISTS idx_ironforged_members_rsn ON ironforged_members(rsn_key)`)
-    .run();
-
-  // Members whose ingots the sign-ups "Update" button asked the ingot cron to refresh first.
-  // ensureIronforgedMirrorTables creates it too; it is here so that route never meets a missing table.
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS ironforged_ingot_priority (member_id TEXT PRIMARY KEY, requested_at TEXT NOT NULL)`,
-    )
-    .run();
-
-  // Each member's clan points and rank; profiles read it.
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS ironforged_scores (
-        rsn_key TEXT PRIMARY KEY,
-        player_name TEXT NOT NULL,
-        discord_id TEXT,
-        member_id TEXT,
-        total_points INTEGER,
-        rank TEXT,
-        synced_at TEXT NOT NULL,
-        raw_json TEXT
-      )`,
-    )
-    .run();
-  await db
-    .prepare(
-      `CREATE INDEX IF NOT EXISTS idx_ironforged_scores_discord ON ironforged_scores(discord_id)`,
-    )
-    .run();
-
-  // Each member's points broken down by source; profiles read it.
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS ironforged_score_breakdowns (
-        rsn_key TEXT PRIMARY KEY,
-        player_name TEXT NOT NULL,
-        discord_id TEXT,
-        member_id TEXT,
-        total_points INTEGER,
-        rank TEXT,
-        breakdown_json TEXT NOT NULL,
-        synced_at TEXT NOT NULL
-      )`,
-    )
-    .run();
-
-  // Each member's ingot balance; profiles and seasonal sign-ups (entry cost) read it.
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS ironforged_ingots (
-        member_id TEXT PRIMARY KEY,
-        discord_id TEXT,
-        nickname TEXT,
-        ingots INTEGER NOT NULL DEFAULT 0,
-        synced_at TEXT NOT NULL,
-        raw_json TEXT
-      )`,
-    )
-    .run();
-  await db
-    .prepare(
-      `CREATE INDEX IF NOT EXISTS idx_ironforged_ingots_discord ON ironforged_ingots(discord_id)`,
-    )
-    .run();
-
-  // Cursor and last result per mirror job; the mirror crons and their staff status view read it.
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS ironforged_sync_state (
-        job TEXT PRIMARY KEY,
-        cursor TEXT,
-        last_run_at TEXT,
-        last_ok_at TEXT,
-        last_error TEXT,
-        last_request_id TEXT,
-        stats_json TEXT
-      )`,
-    )
-    .run();
+  // --- Iron Forged API mirror ---
+  await createIronforgedMirrorTables(db);
 
   // --- Site settings, caches and small features ---
 
-  // Key/value site settings staff edit in Web Admin (drop inbox routing, webhooks, JSON caches),
-  // kept here rather than in redeploy-only Worker secrets.
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS clan_app_config (key TEXT PRIMARY KEY, value TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)`,
-    )
-    .run();
+  await createClanAppConfigTable(db);
 
   // Mirror of Google Sheets gviz CSV reads, keyed by the gviz URL, so requests never wait on
   // Google. runSheetMirrorCron refreshes rows requested recently (`last_requested_at`) and prunes
@@ -521,92 +408,11 @@ export async function initClanTables(db) {
     )
     .run();
 
-  // --- Forge Heat (lib/forgeHeatSync.js) ---
+  // --- Forge Heat ---
+  await createForgeHeatTables(db);
 
-  // One row per day of the clan activity score and its inputs; routes/forgeHeat.js serves the latest.
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS forge_heat (
-        date TEXT PRIMARY KEY,
-        heat REAL NOT NULL,
-        raw REAL,
-        participation REAL,
-        effort REAL,
-        achievements REAL,
-        active_members INTEGER,
-        runeprofile_members INTEGER,
-        participants INTEGER,
-        capped_hours REAL,
-        capped_points REAL,
-        stage TEXT,
-        stale INTEGER DEFAULT 0,
-        failures INTEGER DEFAULT 0,
-        sparks TEXT,
-        updated_at TEXT
-      )`,
-    )
-    .run();
-
-  // When each member's RuneProfile first appeared, so a first history upload can't flood one day.
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS forge_heat_member_seen (rsn TEXT PRIMARY KEY, first_seen_at TEXT NOT NULL)`,
-    )
-    .run();
-
-  // --- Clan Skills XP race (lib/clanXpRace.js) ---
-
-  // The single race: start time, XP scale and who may see it. `ended_at` is when the sync saw the
-  // race finish, not when the last XP was earned.
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS clan_xp_race_config (
-        id INTEGER PRIMARY KEY CHECK (id = 1),
-        start_at TEXT NOT NULL,
-        xp_scale REAL NOT NULL DEFAULT 1,
-        visibility_scope TEXT NOT NULL DEFAULT 'admiral',
-        updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
-        updated_by TEXT
-      )`,
-    )
-    .run();
-  await addColumn(db, 'clan_xp_race_config', 'xp_scale REAL NOT NULL DEFAULT 1');
-  await addColumn(db, 'clan_xp_race_config', `visibility_scope TEXT NOT NULL DEFAULT 'admiral'`);
-  await addColumn(db, 'clan_xp_race_config', 'ended_at TEXT');
-
-  // Each member's skill XP gained since the race start, filled by the staff sync step
-  // (runXpRaceSyncStep); GET /clan/xp-race reads only the published snapshot.
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS clan_xp_race_member_xp (
-        rsn_key TEXT NOT NULL,
-        start_at TEXT NOT NULL,
-        rsn TEXT NOT NULL,
-        skills_json TEXT NOT NULL,
-        counted_skills_json TEXT NOT NULL DEFAULT '{}',
-        fetched_at TEXT NOT NULL,
-        PRIMARY KEY (rsn_key, start_at)
-      )`,
-    )
-    .run();
-  await addColumn(db, 'clan_xp_race_member_xp', `counted_skills_json TEXT NOT NULL DEFAULT '{}'`);
-  await db
-    .prepare(
-      `CREATE INDEX IF NOT EXISTS idx_clan_xp_race_member_xp_start ON clan_xp_race_member_xp(start_at)`,
-    )
-    .run();
-
-  // Bulk WOM gains held between sync steps before they are merged into clan_xp_race_member_xp.
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS clan_xp_race_bulk_staging (
-        rsn_key TEXT PRIMARY KEY,
-        start_at TEXT NOT NULL,
-        rsn TEXT NOT NULL,
-        skills_json TEXT NOT NULL
-      )`,
-    )
-    .run();
+  // --- Clan Skills XP race ---
+  await createXpRaceTables(db);
 
   // --- Seasonal events ---
 
@@ -723,52 +529,7 @@ export async function initClanTables(db) {
   await addColumn(db, 'seasonal_drop_submissions', 'item TEXT');
   await addColumn(db, 'seasonal_drop_submissions', 'notes TEXT');
 
-  // Notable drops submitted from the plugin or the site, reviewed by staff (lib/dropInbox.js).
-  // Events claim rows later; Delve tile claims are rows with `team_slot` and `delve_task_id` set.
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS drop_inbox (
-        id TEXT PRIMARY KEY,
-        rsn TEXT NOT NULL,
-        boss TEXT NOT NULL,
-        item TEXT NOT NULL,
-        notes TEXT,
-        data_json TEXT,
-        screenshot_url TEXT,
-        client TEXT,
-        source TEXT NOT NULL DEFAULT 'plugin',
-        submitted_by TEXT,
-        submitted_by_discord_id TEXT,
-        reviewed_status TEXT NOT NULL DEFAULT 'pending',
-        reviewed_by TEXT,
-        reviewed_at TEXT,
-        review_note TEXT,
-        event_id TEXT,
-        created_at TEXT NOT NULL
-      )`,
-    )
-    .run();
-  await db
-    .prepare(
-      `CREATE INDEX IF NOT EXISTS idx_drop_inbox_status_created ON drop_inbox(reviewed_status, created_at)`,
-    )
-    .run();
-  await db
-    .prepare(`CREATE INDEX IF NOT EXISTS idx_drop_inbox_created ON drop_inbox(created_at)`)
-    .run();
-  await db.prepare(`CREATE INDEX IF NOT EXISTS idx_drop_inbox_rsn ON drop_inbox(rsn)`).run();
-  await addColumn(db, 'drop_inbox', 'team_slot INTEGER');
-  await addColumn(db, 'drop_inbox', 'delve_task_id TEXT');
-  await addColumn(db, 'drop_inbox', 'delve_pet INTEGER NOT NULL DEFAULT 0');
-  // This unique index allowed one open claim per tile; multi-count tiles need several, and the
-  // claim route enforces the cap instead.
-  await db.prepare('DROP INDEX IF EXISTS idx_drop_inbox_delve_open').run();
-  // Every Delve board load counts one team's claims; without this it walks every open drop.
-  await db
-    .prepare(
-      'CREATE INDEX IF NOT EXISTS idx_drop_inbox_delve_team ON drop_inbox(event_id, team_slot, delve_task_id)',
-    )
-    .run();
+  await createDropInboxTable(db);
 
   // Bosses and items members can submit, with their seasonal damage values (lib/dropCatalog.js).
   await db
@@ -830,6 +591,317 @@ export async function initClanTables(db) {
     .run();
 }
 
+/**
+ * Creates the Iron Forged API mirror tables. lib/ironforgedMirror.js calls it before each sync,
+ * since the crons can run before any route has initialised the database.
+ *
+ * @param {D1Database} db - The EVENT_TRACK_DB binding.
+ * @returns {Promise<void>}
+ */
+export async function createIronforgedMirrorTables(db) {
+  // The clan roster as the Iron Forged API reports it; membership sync, sign-ups and the XP race read it.
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS ironforged_members (
+        id TEXT PRIMARY KEY,
+        discord_id TEXT,
+        nickname TEXT NOT NULL,
+        rsn_key TEXT NOT NULL,
+        role TEXT,
+        rank TEXT,
+        joined_date TEXT,
+        is_booster INTEGER NOT NULL DEFAULT 0,
+        is_prospect INTEGER NOT NULL DEFAULT 0,
+        is_blacklisted INTEGER NOT NULL DEFAULT 0,
+        is_banned INTEGER NOT NULL DEFAULT 0,
+        synced_at TEXT NOT NULL,
+        raw_json TEXT
+      )`,
+    )
+    .run();
+  await db
+    .prepare(
+      `CREATE INDEX IF NOT EXISTS idx_ironforged_members_discord ON ironforged_members(discord_id)`,
+    )
+    .run();
+  await db
+    .prepare(`CREATE INDEX IF NOT EXISTS idx_ironforged_members_rsn ON ironforged_members(rsn_key)`)
+    .run();
+
+  // Members whose ingots the sign-ups "Update" button asked the ingot cron to refresh first;
+  // cleared once their ingots sync.
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS ironforged_ingot_priority (member_id TEXT PRIMARY KEY, requested_at TEXT NOT NULL)`,
+    )
+    .run();
+
+  // Each member's clan points and rank; profiles read it.
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS ironforged_scores (
+        rsn_key TEXT PRIMARY KEY,
+        player_name TEXT NOT NULL,
+        discord_id TEXT,
+        member_id TEXT,
+        total_points INTEGER,
+        rank TEXT,
+        synced_at TEXT NOT NULL,
+        raw_json TEXT
+      )`,
+    )
+    .run();
+  await db
+    .prepare(
+      `CREATE INDEX IF NOT EXISTS idx_ironforged_scores_discord ON ironforged_scores(discord_id)`,
+    )
+    .run();
+
+  // Each member's points broken down by source; profiles read it.
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS ironforged_score_breakdowns (
+        rsn_key TEXT PRIMARY KEY,
+        player_name TEXT NOT NULL,
+        discord_id TEXT,
+        member_id TEXT,
+        total_points INTEGER,
+        rank TEXT,
+        breakdown_json TEXT NOT NULL,
+        synced_at TEXT NOT NULL
+      )`,
+    )
+    .run();
+
+  // Each member's ingot balance; profiles and seasonal sign-ups (entry cost) read it.
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS ironforged_ingots (
+        member_id TEXT PRIMARY KEY,
+        discord_id TEXT,
+        nickname TEXT,
+        ingots INTEGER NOT NULL DEFAULT 0,
+        synced_at TEXT NOT NULL,
+        raw_json TEXT
+      )`,
+    )
+    .run();
+  await db
+    .prepare(
+      `CREATE INDEX IF NOT EXISTS idx_ironforged_ingots_discord ON ironforged_ingots(discord_id)`,
+    )
+    .run();
+
+  // When the crons last tried each member per sync kind. Stamped before the API call, so a member
+  // whose sync fails waits for the next window instead of holding the head of the queue.
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS ironforged_sync_attempts (kind TEXT NOT NULL, member_id TEXT NOT NULL, attempted_at TEXT NOT NULL, PRIMARY KEY (kind, member_id))`,
+    )
+    .run();
+
+  // Cursor and last result per mirror job; the mirror crons and their staff status view read it.
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS ironforged_sync_state (
+        job TEXT PRIMARY KEY,
+        cursor TEXT,
+        last_run_at TEXT,
+        last_ok_at TEXT,
+        last_error TEXT,
+        last_request_id TEXT,
+        stats_json TEXT
+      )`,
+    )
+    .run();
+}
+
+/**
+ * Creates clan_app_config: key/value site settings staff edit in Web Admin (drop inbox routing,
+ * webhooks) and the JSON caches in lib/d1JsonCache.js, kept here rather than in redeploy-only
+ * Worker secrets.
+ *
+ * @param {D1Database} db - The EVENT_TRACK_DB binding.
+ * @returns {Promise<void>}
+ */
+export async function createClanAppConfigTable(db) {
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS clan_app_config (key TEXT PRIMARY KEY, value TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)`,
+    )
+    .run();
+}
+
+/**
+ * Creates the Forge Heat tables. lib/forgeHeatSync.js calls it before each run, so the cron never
+ * depends on a route having initialised the database first.
+ *
+ * @param {D1Database} db - The EVENT_TRACK_DB binding.
+ * @returns {Promise<void>}
+ */
+export async function createForgeHeatTables(db) {
+  // One row per day of the clan activity score and its inputs; routes/forgeHeat.js serves the latest.
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS forge_heat (
+        date TEXT PRIMARY KEY,
+        heat REAL NOT NULL,
+        raw REAL,
+        participation REAL,
+        effort REAL,
+        achievements REAL,
+        active_members INTEGER,
+        runeprofile_members INTEGER,
+        participants INTEGER,
+        capped_hours REAL,
+        capped_points REAL,
+        stage TEXT,
+        stale INTEGER DEFAULT 0,
+        failures INTEGER DEFAULT 0,
+        sparks TEXT,
+        updated_at TEXT
+      )`,
+    )
+    .run();
+
+  // When each member's RuneProfile first appeared, so a first history upload can't flood one day.
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS forge_heat_member_seen (rsn TEXT PRIMARY KEY, first_seen_at TEXT NOT NULL)`,
+    )
+    .run();
+
+  // A single row: when the cron last tried a run, so a failing run still waits its interval.
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS forge_heat_state (id INTEGER PRIMARY KEY CHECK (id = 1), attempted_at TEXT)`,
+    )
+    .run();
+}
+
+/**
+ * Creates the Clan Skills XP race tables. lib/clanXpRace.js and routes/clan/xpRace.js call it
+ * before every read and write.
+ *
+ * @param {D1Database} db - The EVENT_TRACK_DB binding.
+ * @returns {Promise<void>}
+ */
+export async function createXpRaceTables(db) {
+  // The single race: start time, XP scale, who may see it and the name it is shown under.
+  // `ended_at` is when the sync saw the race finish, not when the last XP was earned.
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS clan_xp_race_config (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        start_at TEXT NOT NULL,
+        xp_scale REAL NOT NULL DEFAULT 1,
+        visibility_scope TEXT NOT NULL DEFAULT 'admiral',
+        display_name TEXT NOT NULL DEFAULT 'John Ironforged',
+        ended_at TEXT,
+        updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        updated_by TEXT
+      )`,
+    )
+    .run();
+  await addColumn(db, 'clan_xp_race_config', 'xp_scale REAL NOT NULL DEFAULT 1');
+  await addColumn(db, 'clan_xp_race_config', `visibility_scope TEXT NOT NULL DEFAULT 'admiral'`);
+  await addColumn(
+    db,
+    'clan_xp_race_config',
+    `display_name TEXT NOT NULL DEFAULT 'John Ironforged'`,
+  );
+  await addColumn(db, 'clan_xp_race_config', 'ended_at TEXT');
+
+  // Each member's skill XP gained since the race start, filled by the staff sync step
+  // (runXpRaceSyncStep); GET /clan/xp-race reads only the published snapshot.
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS clan_xp_race_member_xp (
+        rsn_key TEXT NOT NULL,
+        start_at TEXT NOT NULL,
+        rsn TEXT NOT NULL,
+        skills_json TEXT NOT NULL,
+        counted_skills_json TEXT NOT NULL DEFAULT '{}',
+        fetched_at TEXT NOT NULL,
+        PRIMARY KEY (rsn_key, start_at)
+      )`,
+    )
+    .run();
+  await addColumn(db, 'clan_xp_race_member_xp', `counted_skills_json TEXT NOT NULL DEFAULT '{}'`);
+  await db
+    .prepare(
+      `CREATE INDEX IF NOT EXISTS idx_clan_xp_race_member_xp_start ON clan_xp_race_member_xp(start_at)`,
+    )
+    .run();
+
+  // Bulk WOM gains held between sync steps before they are merged into clan_xp_race_member_xp.
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS clan_xp_race_bulk_staging (
+        rsn_key TEXT PRIMARY KEY,
+        start_at TEXT NOT NULL,
+        rsn TEXT NOT NULL,
+        skills_json TEXT NOT NULL
+      )`,
+    )
+    .run();
+}
+
+/**
+ * Creates drop_inbox: notable drops submitted from the plugin or the site, reviewed by staff.
+ * Events claim rows later; Delve tile claims are rows with `team_slot` and `delve_task_id` set.
+ * lib/dropInbox.js calls it too, because plugin submits never pass through initClanTables.
+ *
+ * @param {D1Database} db - The EVENT_TRACK_DB binding.
+ * @returns {Promise<void>}
+ */
+export async function createDropInboxTable(db) {
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS drop_inbox (
+        id TEXT PRIMARY KEY,
+        rsn TEXT NOT NULL,
+        boss TEXT NOT NULL,
+        item TEXT NOT NULL,
+        notes TEXT,
+        data_json TEXT,
+        screenshot_url TEXT,
+        client TEXT,
+        source TEXT NOT NULL DEFAULT 'plugin',
+        submitted_by TEXT,
+        submitted_by_discord_id TEXT,
+        reviewed_status TEXT NOT NULL DEFAULT 'pending',
+        reviewed_by TEXT,
+        reviewed_at TEXT,
+        review_note TEXT,
+        event_id TEXT,
+        created_at TEXT NOT NULL
+      )`,
+    )
+    .run();
+  await db
+    .prepare(
+      `CREATE INDEX IF NOT EXISTS idx_drop_inbox_status_created ON drop_inbox(reviewed_status, created_at)`,
+    )
+    .run();
+  await db
+    .prepare(`CREATE INDEX IF NOT EXISTS idx_drop_inbox_created ON drop_inbox(created_at)`)
+    .run();
+  await db.prepare(`CREATE INDEX IF NOT EXISTS idx_drop_inbox_rsn ON drop_inbox(rsn)`).run();
+  await addColumn(db, 'drop_inbox', 'team_slot INTEGER');
+  await addColumn(db, 'drop_inbox', 'delve_task_id TEXT');
+  await addColumn(db, 'drop_inbox', 'delve_pet INTEGER NOT NULL DEFAULT 0');
+  // This unique index allowed one open claim per tile; multi-count tiles need several, and the
+  // claim route enforces the cap instead.
+  await db.prepare('DROP INDEX IF EXISTS idx_drop_inbox_delve_open').run();
+  // Every Delve board load counts one team's claims; without this it walks every open drop.
+  await db
+    .prepare(
+      'CREATE INDEX IF NOT EXISTS idx_drop_inbox_delve_team ON drop_inbox(event_id, team_slot, delve_task_id)',
+    )
+    .run();
+}
+
 // ---------------------------------------------------------------------------------------------
 // ATTENDANCE_DB: event attendance
 // ---------------------------------------------------------------------------------------------
@@ -863,7 +935,17 @@ export async function initAttendanceTables(db) {
     .prepare(`CREATE INDEX IF NOT EXISTS idx_attendance_name_date ON attendance(name, date)`)
     .run();
 
-  // Cursor and last-run summary of the cron that renames attendance rows after WOM name changes.
+  await createAttendanceNameSyncState(db);
+}
+
+/**
+ * Creates the single-row cursor of the cron that renames attendance rows after WOM name
+ * changes. lib/attendanceNameSync.js calls it before each run.
+ *
+ * @param {D1Database} db - The ATTENDANCE_DB binding.
+ * @returns {Promise<void>}
+ */
+export async function createAttendanceNameSyncState(db) {
   await db
     .prepare(
       `CREATE TABLE IF NOT EXISTS attendance_name_sync_state (

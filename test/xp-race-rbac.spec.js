@@ -4,7 +4,8 @@
 import { createExecutionContext, env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import worker from '../src/index.js';
-import { ensureXpRaceTables, writeXpRaceConfig } from '../src/lib/clanXpRace.js';
+import { createXpRaceTables } from '../src/db/init.js';
+import { writeXpRaceConfig } from '../src/lib/clanXpRace.js';
 import { apiRequest, initTestTables, seedAuthUser } from './helpers.js';
 
 /**
@@ -14,7 +15,7 @@ import { apiRequest, initTestTables, seedAuthUser } from './helpers.js';
 async function baseEnv(testEnv = env) {
   const next = { ...testEnv, JWT_SECRET: testEnv.JWT_SECRET || 'test-jwt-secret' };
   await initTestTables(next);
-  await ensureXpRaceTables(next.EVENT_TRACK_DB);
+  await createXpRaceTables(next.EVENT_TRACK_DB);
   await writeXpRaceConfig(next.EVENT_TRACK_DB, {
     startAt: '2026-01-01T00:00:00.000Z',
     xpScale: 1,

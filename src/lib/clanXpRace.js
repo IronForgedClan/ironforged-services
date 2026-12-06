@@ -14,6 +14,7 @@
  * The HTTP read path only serves the published D1 snapshot.
  */
 
+import { createXpRaceTables } from '../db/init.js';
 import { XP_FOR_99, levelFromXp, progressToNextLevel } from './osrsExperience.js';
 import { getXpRaceModelPublicFields } from './clanXpRaceModel.js';
 
@@ -150,97 +151,6 @@ export function normalizeXpRaceDisplayName(value) {
   const cleaned = withoutControls.replace(/\s+/g, ' ').trim();
   if (!cleaned) return DEFAULT_XP_RACE_DISPLAY_NAME;
   return cleaned.slice(0, DISPLAY_NAME_MAX_LEN);
-}
-
-/**
- * Ensures XP-race D1 tables exist (idempotent).
- *
- * @param {D1Database} db
- */
-export async function ensureXpRaceTables(db) {
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS clan_xp_race_config (
-        id INTEGER PRIMARY KEY CHECK (id = 1),
-        start_at TEXT NOT NULL,
-        xp_scale REAL NOT NULL DEFAULT 1,
-        visibility_scope TEXT NOT NULL DEFAULT 'admiral',
-        display_name TEXT NOT NULL DEFAULT 'John Ironforged',
-        ended_at TEXT,
-        updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
-        updated_by TEXT
-      )`,
-    )
-    .run();
-  try {
-    await db
-      .prepare('ALTER TABLE clan_xp_race_config ADD COLUMN xp_scale REAL NOT NULL DEFAULT 1')
-      .run();
-  } catch {
-    /* column already exists */
-  }
-  try {
-    await db
-      .prepare(
-        `ALTER TABLE clan_xp_race_config ADD COLUMN visibility_scope TEXT NOT NULL DEFAULT 'admiral'`,
-      )
-      .run();
-  } catch {
-    /* column already exists */
-  }
-  try {
-    await db
-      .prepare(
-        `ALTER TABLE clan_xp_race_config ADD COLUMN display_name TEXT NOT NULL DEFAULT 'John Ironforged'`,
-      )
-      .run();
-  } catch {
-    /* column already exists */
-  }
-  try {
-    await db.prepare('ALTER TABLE clan_xp_race_config ADD COLUMN ended_at TEXT').run();
-  } catch {
-    /* column already exists */
-  }
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS clan_xp_race_member_xp (
-        rsn_key TEXT NOT NULL,
-        start_at TEXT NOT NULL,
-        rsn TEXT NOT NULL,
-        skills_json TEXT NOT NULL,
-        counted_skills_json TEXT NOT NULL DEFAULT '{}',
-        fetched_at TEXT NOT NULL,
-        PRIMARY KEY (rsn_key, start_at)
-      )`,
-    )
-    .run();
-  try {
-    await db
-      .prepare(
-        `ALTER TABLE clan_xp_race_member_xp ADD COLUMN counted_skills_json TEXT NOT NULL DEFAULT '{}'`,
-      )
-      .run();
-  } catch {
-    /* column already exists */
-  }
-  await db
-    .prepare(
-      `CREATE INDEX IF NOT EXISTS idx_clan_xp_race_member_xp_start
-       ON clan_xp_race_member_xp(start_at)`,
-    )
-    .run();
-  // Temporary holding area for WOM bulk-gained rows while an interactive sync job persists.
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS clan_xp_race_bulk_staging (
-        rsn_key TEXT PRIMARY KEY,
-        start_at TEXT NOT NULL,
-        rsn TEXT NOT NULL,
-        skills_json TEXT NOT NULL
-      )`,
-    )
-    .run();
 }
 
 /**
@@ -554,7 +464,7 @@ async function resetXpRaceData(db, keepStartAt = null) {
  * @returns {Promise<{ startAt: string, xpScale: number, visibilityScope: 'member'|'admiral', displayName: string, endedAt: string|null, resetData: boolean }>}
  */
 export async function writeXpRaceConfig(db, input) {
-  await ensureXpRaceTables(db);
+  await createXpRaceTables(db);
   const prev = await readXpRaceConfig(db);
   const startIso = new Date(Date.parse(input.startAt)).toISOString();
   const xpScale = normalizeXpScale(input.xpScale ?? prev.xpScale ?? 1);
@@ -1169,7 +1079,7 @@ async function persistStagingChunk(db, startIso, fetchedAt, offset, limit) {
  * @returns {Promise<object>}
  */
 export async function runXpRaceSyncStep(db, env, opts = {}) {
-  await ensureXpRaceTables(db);
+  await createXpRaceTables(db);
   const config = await readXpRaceConfig(db);
   if (!config.startAt) {
     return {
@@ -1409,7 +1319,7 @@ export async function runXpRaceSyncStep(db, env, opts = {}) {
  * @returns {Promise<{ status: string, [key: string]: unknown }>}
  */
 export async function getXpRaceResponse(db, _env = {}) {
-  await ensureXpRaceTables(db);
+  await createXpRaceTables(db);
   const config = await readXpRaceConfig(db);
   const displayName = config.displayName || DEFAULT_XP_RACE_DISPLAY_NAME;
   const model = await getXpRaceModelPublicFields(db);

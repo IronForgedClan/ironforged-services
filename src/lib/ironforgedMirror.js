@@ -5,6 +5,7 @@
  * Join key for our clan data: discord_id. Score path uses IF nickname as RSN.
  */
 
+import { createIronforgedMirrorTables } from '../db/init.js';
 import { pruneDepartedSignups } from './seasonalSignups.js';
 import { ironforgedGet, normalizeRsnKey, resolveIronforgedConfig } from './ironforgedApi.js';
 import { applyIronforgedMembershipSync } from './ironforgedMembershipSync.js';
@@ -25,119 +26,6 @@ const MEMBERS_REFRESH_MS = 30 * 60 * 1000;
 const IRONFORGED_FRESHNESS_MS = 60 * 60 * 1000;
 
 let mirrorRunning = false;
-
-/**
- * Ensure mirror tables exist on EVENT_TRACK_DB.
- * @param {D1Database} db
- */
-export async function ensureIronforgedMirrorTables(db) {
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS ironforged_members (
-        id TEXT PRIMARY KEY,
-        discord_id TEXT,
-        nickname TEXT NOT NULL,
-        rsn_key TEXT NOT NULL,
-        role TEXT,
-        rank TEXT,
-        joined_date TEXT,
-        is_booster INTEGER NOT NULL DEFAULT 0,
-        is_prospect INTEGER NOT NULL DEFAULT 0,
-        is_blacklisted INTEGER NOT NULL DEFAULT 0,
-        is_banned INTEGER NOT NULL DEFAULT 0,
-        synced_at TEXT NOT NULL,
-        raw_json TEXT
-      )`,
-    )
-    .run();
-  await db
-    .prepare(
-      `CREATE INDEX IF NOT EXISTS idx_ironforged_members_discord ON ironforged_members(discord_id)`,
-    )
-    .run();
-  await db
-    .prepare(`CREATE INDEX IF NOT EXISTS idx_ironforged_members_rsn ON ironforged_members(rsn_key)`)
-    .run();
-
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS ironforged_scores (
-        rsn_key TEXT PRIMARY KEY,
-        player_name TEXT NOT NULL,
-        discord_id TEXT,
-        member_id TEXT,
-        total_points INTEGER,
-        rank TEXT,
-        synced_at TEXT NOT NULL,
-        raw_json TEXT
-      )`,
-    )
-    .run();
-  await db
-    .prepare(
-      `CREATE INDEX IF NOT EXISTS idx_ironforged_scores_discord ON ironforged_scores(discord_id)`,
-    )
-    .run();
-
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS ironforged_score_breakdowns (
-        rsn_key TEXT PRIMARY KEY,
-        player_name TEXT NOT NULL,
-        discord_id TEXT,
-        member_id TEXT,
-        total_points INTEGER,
-        rank TEXT,
-        breakdown_json TEXT NOT NULL,
-        synced_at TEXT NOT NULL
-      )`,
-    )
-    .run();
-
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS ironforged_ingots (
-        member_id TEXT PRIMARY KEY,
-        discord_id TEXT,
-        nickname TEXT,
-        ingots INTEGER NOT NULL DEFAULT 0,
-        synced_at TEXT NOT NULL,
-        raw_json TEXT
-      )`,
-    )
-    .run();
-  await db
-    .prepare(
-      `CREATE INDEX IF NOT EXISTS idx_ironforged_ingots_discord ON ironforged_ingots(discord_id)`,
-    )
-    .run();
-
-  await db
-    .prepare(
-      'CREATE TABLE IF NOT EXISTS ironforged_sync_attempts (kind TEXT NOT NULL, member_id TEXT NOT NULL, attempted_at TEXT NOT NULL, PRIMARY KEY (kind, member_id))',
-    )
-    .run();
-  // Members staff asked to refresh first (seasonal sign-ups "Update"); cleared once their ingots sync.
-  await db
-    .prepare(
-      'CREATE TABLE IF NOT EXISTS ironforged_ingot_priority (member_id TEXT PRIMARY KEY, requested_at TEXT NOT NULL)',
-    )
-    .run();
-
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS ironforged_sync_state (
-        job TEXT PRIMARY KEY,
-        cursor TEXT,
-        last_run_at TEXT,
-        last_ok_at TEXT,
-        last_error TEXT,
-        last_request_id TEXT,
-        stats_json TEXT
-      )`,
-    )
-    .run();
-}
 
 async function getSyncState(db, job) {
   return (
@@ -627,7 +515,7 @@ export async function runIronforgedMirrorCron(env, opts = {}) {
       return { skipped: true, reason: 'no_api_key', label: cfg.label };
     }
 
-    await ensureIronforgedMirrorTables(db);
+    await createIronforgedMirrorTables(db);
 
     const members = await syncMembers(env, db, { force: opts.force === true });
     const scores = await syncScores(env, db);
@@ -733,7 +621,7 @@ async function findIronforgedMemberRow(db, identity) {
  * }>}
  */
 export async function syncIronforgedIngotsForMember(env, db, identity) {
-  await ensureIronforgedMirrorTables(db);
+  await createIronforgedMirrorTables(db);
 
   const cfg = resolveIronforgedConfig(env);
   if (!cfg.apiKey) {
@@ -862,7 +750,7 @@ export async function syncIronforgedIngotsForMember(env, db, identity) {
  * }>}
  */
 export async function syncIronforgedPointsForMember(env, db, identity) {
-  await ensureIronforgedMirrorTables(db);
+  await createIronforgedMirrorTables(db);
 
   const cfg = resolveIronforgedConfig(env);
   if (!cfg.apiKey) {
@@ -1165,7 +1053,7 @@ export async function loadIronforgedMirrorForProfile(db, identity) {
  * @param {D1Database} db
  */
 export async function getIronforgedSyncStatus(db) {
-  await ensureIronforgedMirrorTables(db);
+  await createIronforgedMirrorTables(db);
   const jobs = ['members', 'scores', 'breakdowns', 'ingots'];
   const out = {};
   for (const job of jobs) {
@@ -1187,7 +1075,7 @@ export async function getIronforgedSyncStatus(db) {
  * @param {{ discordId?: string|null, memberId?: string|null, rsn?: string|null }} identity
  */
 export async function syncIronforgedMemberRecord(env, db, identity) {
-  await ensureIronforgedMirrorTables(db);
+  await createIronforgedMirrorTables(db);
   const cfg = resolveIronforgedConfig(env);
   if (!cfg.apiKey) {
     return { ok: false, status: 503, error: 'Iron Forged API is not configured', member: null };

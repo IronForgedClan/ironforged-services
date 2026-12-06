@@ -8,13 +8,9 @@ import {
   applyIronforgedMembershipSync,
   mapIronforgedRoleToRbac,
 } from '../src/lib/ironforgedMembershipSync.js';
-import {
-  ensureIronforgedMirrorTables,
-  runIronforgedMirrorCron,
-  upsertIronforgedMemberRow,
-} from '../src/lib/ironforgedMirror.js';
+import { runIronforgedMirrorCron, upsertIronforgedMemberRow } from '../src/lib/ironforgedMirror.js';
 import { isSuperAdmin } from '../src/utils/auth.js';
-import { seedIronforgedRbacDefaults } from '../src/db/init.js';
+import { createIronforgedMirrorTables, seedIronforgedRbacDefaults } from '../src/db/init.js';
 import { apiRequest, initTestTables, seedAuthUser } from './helpers.js';
 
 afterEach(() => vi.restoreAllMocks());
@@ -66,7 +62,7 @@ describe('admirals revocation', () => {
   it('a leader who becomes Member loses admirals on a roster sync', async () => {
     const testEnv = { ...env, JWT_SECRET: 'x' };
     await initTestTables(testEnv);
-    await ensureIronforgedMirrorTables(testEnv.EVENT_TRACK_DB);
+    await createIronforgedMirrorTables(testEnv.EVENT_TRACK_DB);
     await seedIronforgedRbacDefaults(testEnv.AUTH_DB);
     const id = '200000000000000008';
     await seedAuthUser(testEnv, { discordId: id, permissions: [] });
@@ -95,7 +91,7 @@ describe('Iron Forged outage', () => {
       JWT_SECRET: 'x',
     };
     await initTestTables(testEnv);
-    await ensureIronforgedMirrorTables(testEnv.EVENT_TRACK_DB);
+    await createIronforgedMirrorTables(testEnv.EVENT_TRACK_DB);
     await seedIronforgedRbacDefaults(testEnv.AUTH_DB);
     const id = '200000000000000009';
     await seedAuthUser(testEnv, { discordId: id, permissions: [] });

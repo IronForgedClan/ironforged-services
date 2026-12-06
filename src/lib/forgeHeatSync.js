@@ -11,6 +11,7 @@
  * rate-limit problem the spec flags for a per-member fan-out.
  */
 
+import { createForgeHeatTables } from '../db/init.js';
 import { FORGE_HEAT_CONFIG, computeHeat } from './forgeHeat.js';
 import {
   IRON_FORGED_CLAN_NAME,
@@ -193,29 +194,6 @@ async function applyFirstSeen(db, inputs, backdate = false) {
   }
 }
 
-/**
- * Both tables, created on demand. init.js also declares them, but that runs
- * on its own schedule and the cron should not depend on having been there
- * first.
- */
-async function ensureForgeHeatTables(db) {
-  await db
-    .prepare(
-      'CREATE TABLE IF NOT EXISTS forge_heat (date TEXT PRIMARY KEY, heat REAL NOT NULL, raw REAL, participation REAL, effort REAL, achievements REAL, active_members INTEGER, runeprofile_members INTEGER, participants INTEGER, capped_hours REAL, capped_points REAL, stage TEXT, stale INTEGER DEFAULT 0, failures INTEGER DEFAULT 0, sparks TEXT, updated_at TEXT)',
-    )
-    .run();
-  await db
-    .prepare(
-      'CREATE TABLE IF NOT EXISTS forge_heat_member_seen (rsn TEXT PRIMARY KEY, first_seen_at TEXT NOT NULL)',
-    )
-    .run();
-  await db
-    .prepare(
-      'CREATE TABLE IF NOT EXISTS forge_heat_state (id INTEGER PRIMARY KEY CHECK (id = 1), attempted_at TEXT)',
-    )
-    .run();
-}
-
 export async function readLatestForgeHeat(db) {
   // Before the first cron run the table may not exist. That is "no reading
   // yet", not a server error.
@@ -265,7 +243,7 @@ export async function runForgeHeatCron(env, { force = false } = {}) {
   const db = env.EVENT_TRACK_DB;
   if (!db) return { skipped: 'no EVENT_TRACK_DB' };
 
-  await ensureForgeHeatTables(db);
+  await createForgeHeatTables(db);
 
   const date = todayUtc();
   const existing = await db
