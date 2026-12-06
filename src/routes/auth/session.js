@@ -349,7 +349,7 @@ export async function handleSessionRoutes(request, env, url) {
     const user = await getAuthUser(request, env);
     if (!user) return error('Not authenticated', 401);
 
-    const { CLIENT_AUDIT_ACTIONS, auditUser } = await import('../lib/audit.js');
+    const { CLIENT_AUDIT_ACTIONS, auditUser } = await import('../../lib/audit.js');
     const allowed = await checkRateLimit(`audit:${user.discord_id}`, 30, env);
     if (!allowed) return error('Rate limit exceeded', 429);
 
@@ -383,7 +383,7 @@ export async function handleSessionRoutes(request, env, url) {
         request.headers.get('Authorization')?.slice(7) ||
         request.headers.get('Cookie')?.match(/auth_token=([^;]+)/)?.[1];
       if (token) {
-        const payload = await import('../utils/jwt.js').then((m) =>
+        const payload = await import('../../utils/jwt.js').then((m) =>
           m.verifyJWT(token, env.JWT_SECRET),
         );
         if (payload?.sid) {

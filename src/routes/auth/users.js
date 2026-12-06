@@ -160,7 +160,7 @@ export async function handleUserAdminRoutes(request, env, url) {
     // Iron Forged API mirror owns membership + primary org roles (member/prospect/staff/…).
     // Discord import must not grant/revoke those, or the two syncs fight. Opt back in with
     // enforceMemberRole / syncClanMembers only for emergency overrides.
-    const { IF_MANAGED_ROLE_IDS } = await import('../lib/ironforgedMembershipSync.js');
+    const { IF_MANAGED_ROLE_IDS } = await import('../../lib/ironforgedMembershipSync.js');
     const enforceMemberRole =
       options.enforceMemberRole === true || options.enforceIronforgedMember === true;
     const syncClanMembers = options.syncClanMembers === true;
@@ -558,8 +558,8 @@ export async function handleUserAdminRoutes(request, env, url) {
       return error('Forbidden', 403);
     }
     if (!env.EVENT_TRACK_DB) return error('EVENT_TRACK_DB unavailable', 503);
-    const { getIronforgedSyncStatus } = await import('../lib/ironforgedMirror.js');
-    const { resolveIronforgedConfig } = await import('../lib/ironforgedApi.js');
+    const { getIronforgedSyncStatus } = await import('../../lib/ironforgedMirror.js');
+    const { resolveIronforgedConfig } = await import('../../lib/ironforgedApi.js');
     const status = await getIronforgedSyncStatus(env.EVENT_TRACK_DB);
     const cfg = resolveIronforgedConfig(env);
     return json({
@@ -580,7 +580,7 @@ export async function handleUserAdminRoutes(request, env, url) {
     if (!adminIsSuper && !adminPerms.includes('manage_users')) {
       return error('Forbidden', 403);
     }
-    const { runIronforgedMirrorCron } = await import('../lib/ironforgedMirror.js');
+    const { runIronforgedMirrorCron } = await import('../../lib/ironforgedMirror.js');
     const result = await runIronforgedMirrorCron(env, { force: true });
     await logActivity(
       adminUser.discord_id,
@@ -618,7 +618,7 @@ export async function handleUserAdminRoutes(request, env, url) {
     const rsn = body?.rsn != null && String(body.rsn).trim() ? String(body.rsn).trim() : null;
     if (!discordId && !rsn) return error('discord_id or rsn is required', 400);
 
-    const { syncIronforgedUserBundle } = await import('../lib/ironforgedMirror.js');
+    const { syncIronforgedUserBundle } = await import('../../lib/ironforgedMirror.js');
     const result = await syncIronforgedUserBundle(env, env.EVENT_TRACK_DB, {
       discordId,
       rsn,
@@ -655,7 +655,7 @@ export async function handleUserAdminRoutes(request, env, url) {
     if (!adminIsSuper && !adminPerms.includes('manage_users')) {
       return error('Forbidden', 403);
     }
-    const { applyIronforgedMembershipSync } = await import('../lib/ironforgedMembershipSync.js');
+    const { applyIronforgedMembershipSync } = await import('../../lib/ironforgedMembershipSync.js');
     const result = await applyIronforgedMembershipSync(env, { deactivateMissing: true });
     await logActivity(
       adminUser.discord_id,
