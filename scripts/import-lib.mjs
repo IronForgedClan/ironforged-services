@@ -221,3 +221,13 @@ export function assertClearable(table, rows) {
 /** wrangler's message for a missing R2 object; anything else (auth, network) must not read as "missing". */
 export const isNotFound = (stderr) =>
   /specified key does not exist|code: 10007|NoSuchKey/i.test(String(stderr));
+
+/** wrangler.jsonc to an object. Line comments only start a line in these files; trailing commas are allowed. */
+export function parseJsonc(text) {
+  return JSON.parse(
+    text
+      .replace(/^\s*\/\/.*$/gm, '')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/,(\s*[}\]])/g, '$1'),
+  );
+}

@@ -12,6 +12,7 @@ import {
   toUpsertSql,
   parseArgs,
   resolveCreds,
+  parseJsonc,
   rankRowsFromApi,
   teamRoleIds,
   seededRoleIds,
@@ -150,6 +151,11 @@ test('resolveCreds: sourceR2 uses SOURCE_R2_CLOUDFLARE_API_TOKEN, else the sourc
   assert.deepEqual(resolveCreds(env, true).sourceR2, resolveCreds(env, true).source);
   const r2 = resolveCreds({ ...env, SOURCE_R2_CLOUDFLARE_API_TOKEN: 'r2' }, true).sourceR2;
   assert.deepEqual(r2, { CLOUDFLARE_API_TOKEN: 'r2', CLOUDFLARE_ACCOUNT_ID: 'sa' });
+});
+
+test('parseJsonc: line comments, block comments and trailing commas', () => {
+  const text = ['{', '  // c', '  "a": [1, 2,],', '  /* b */ "o": { "x": true, },', '}'].join('\n');
+  assert.deepEqual(parseJsonc(text), { a: [1, 2], o: { x: true } });
 });
 
 test('rankRowsFromApi rewrites icon_url to a rank-icons key and drops the id', () => {
