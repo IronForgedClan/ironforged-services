@@ -123,7 +123,9 @@ export function resolveCreds(env, dryRun) {
 export function rankRowsFromApi(body) {
 	const COLS = ['rank_name', 'display_name', 'min_points', 'color', 'icon', 'sort_order', 'created_at', 'updated_at'];
 	return (body?.ranks ?? []).map((r) => {
-		const row = Object.fromEntries(COLS.filter((c) => c in r).map((c) => [c, r[c]]));
+		// Prod serves Firebase-shaped rows: id is the rank key, name the display name, xp_required has no column here.
+		const src = { ...r, rank_name: r.rank_name ?? r.id, display_name: r.display_name ?? r.name };
+		const row = Object.fromEntries(COLS.filter((c) => c in src).map((c) => [c, src[c]]));
 		const key = urlToKey(r.icon_url, null);
 		return key ? { ...row, icon: key } : row;
 	});
