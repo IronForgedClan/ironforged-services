@@ -48,7 +48,6 @@ function xpForLevel(level) {
 export function levelFromXp(xp) {
   const value = Math.max(0, Math.floor(Number(xp) || 0));
   if (value >= XP_CAP) return MAX_VIRTUAL_LEVEL;
-  // Binary search thresholds.
   let low = 1;
   let high = MAX_VIRTUAL_LEVEL;
   while (low < high) {

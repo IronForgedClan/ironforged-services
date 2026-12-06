@@ -66,10 +66,8 @@ function toClueTierKey(row) {
 }
 
 /**
- * Map mirrored Iron Forged `/score/{rsn}/breakdown` payload into the profile `points` shape
- * (profile `points` payload shape).
- *
- * Uses IF-computed `points` / KC / XP / level directly — no local re-scoring.
+ * Maps a mirrored `/score/{rsn}/breakdown` payload into the profile `points` shape, using the
+ * Iron Forged points, KC, XP and level as they are (no local re-scoring).
  *
  * @param {any} breakdownData - Parsed breakdown JSON (`ironforged_score_breakdowns.breakdown_json`)
  * @returns {{total: number, breakdown: {skills: number, bosses: number, clues: number},

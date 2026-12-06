@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Worker tests for the XP race (John Ironforged) staff routes: admiral+ rank is required, and no
  * permission stands in for it.
  */

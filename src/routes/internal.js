@@ -27,8 +27,8 @@ function verifyServiceKey(request, env) {
 }
 
 /**
- * Returns missing Google service account secret names.
- * The gateway pattern keeps these secrets only in ironforged-services.
+ * Returns missing Google service account secret names. Only this Worker holds them;
+ * sesh-calendar-worker writes the sheet through these routes.
  *
  * @param {object} env - Worker environment.
  * @returns {string[]} Names of the required secrets that are not set (empty when all present).
@@ -129,7 +129,7 @@ async function getGoogleAccessToken(jwt) {
 }
 
 /**
- * Handle internal routes
+ * Internal routes. Returns null when no route here matches.
  * @param {Request} request
  * @param {object} env
  * @param {URL} url
@@ -138,7 +138,6 @@ async function getGoogleAccessToken(jwt) {
 export async function handleInternalRoutes(request, env, url) {
   const { method } = request;
 
-  // All internal routes require service key
   if (!verifyServiceKey(request, env)) {
     return error('Invalid or missing service key', 403);
   }
@@ -157,7 +156,6 @@ export async function handleInternalRoutes(request, env, url) {
         return error('spreadsheet_id, sheet_name, and rows are required');
       }
 
-      // Check for Google credentials
       const missingGoogleSecrets = getMissingGoogleServiceAccountSecrets(env);
       if (missingGoogleSecrets.length > 0) {
         return error(
@@ -166,7 +164,6 @@ export async function handleInternalRoutes(request, env, url) {
         );
       }
 
-      // Get Google access token
       const jwt = await createGoogleJWT(
         env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
         env.GOOGLE_PRIVATE_KEY,
@@ -174,8 +171,7 @@ export async function handleInternalRoutes(request, env, url) {
       );
       const accessToken = await getGoogleAccessToken(jwt);
 
-      // Write first, then clear leftover rows. Clearing A:Z before the write
-      // left the tab blank whenever the worker timed out mid-request.
+      // Write first, then clear leftover rows, so a timeout mid-request never leaves the tab blank.
       const writeResponse = await fetch(
         `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheet_id}/values/${sheet_name}!A1?valueInputOption=USER_ENTERED`,
         {

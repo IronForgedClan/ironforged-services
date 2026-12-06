@@ -52,7 +52,7 @@ export async function seedAuthUser(
     )
       .bind(roleId, roleName)
       .run();
-    // Keep name matching live data plurals when seeding "Admirals"
+    // INSERT OR IGNORE keeps a seeded role's name; rank checks also match on name, so use the test's.
     await testEnv.AUTH_DB.prepare('UPDATE rbac_roles SET name = ? WHERE id = ?')
       .bind(roleName, roleId)
       .run();

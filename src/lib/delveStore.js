@@ -68,7 +68,8 @@ export async function saveDelveTask(db, eventId, input) {
   const required_count = parseCount(input.required_count);
   const item_id = parseItemId(input.item_id);
   const id = String(input.id || '').trim() || crypto.randomUUID();
-  // Adding to a row, or moving a task into it, must not push it past 15 (boards need exactly 15).
+  // Adding to a row, or moving a task into it, must not push it past the column count (boards need
+  // exactly that many per row).
   const others = await db
     .prepare(
       'SELECT COUNT(*) AS n FROM delve_tasks WHERE event_id = ? AND row_index = ? AND id != ?',
@@ -93,7 +94,8 @@ export async function saveDelveTask(db, eventId, input) {
 
 /**
  * Adds many tasks in one batch, or replaces every task (and board) of the event when `replace`.
- * Validates everything first and refuses a row that would exceed 15, so a bad file writes nothing.
+ * Validates everything first and refuses a row that would exceed the column count, so a bad file
+ * writes nothing.
  */
 export async function bulkSaveDelveTasks(db, eventId, input, { replace = false } = {}) {
   const { rows: maxRow, cols: maxCols } = await getBoardDims(db, eventId);
@@ -215,8 +217,8 @@ export async function reorderDelveRow(db, eventId, row, taskIds) {
 }
 
 /**
- * Lays each row's 15 tasks across the columns for every slot: shuffled per team, or in task order when the
- * row's shuffle is off. Throws unless every pool has exactly 15.
+ * Lays each row's tasks across the columns for every slot: shuffled per team, or in task order when
+ * the row's shuffle is off. Throws unless every row's pool has exactly one task per column.
  */
 export async function generateDelveBoards(db, eventId, teamSlots, { onlyMissing = false } = {}) {
   const tasks = await listDelveTasks(db, eventId);

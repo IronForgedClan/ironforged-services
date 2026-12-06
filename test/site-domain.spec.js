@@ -51,7 +51,7 @@ describe('siteDomain', () => {
     expect(apiOriginFor(both, 'other.example')).toBe('https://api.ironforged.gg');
   });
 
-  it('isAllowedOrigin', () => {
+  it('isAllowedOrigin accepts site origins and localhost only', () => {
     expect(isAllowedOrigin('https://dev.ironforged.dev', both)).toBe(true);
     expect(isAllowedOrigin('https://evil-ironforged.dev', both)).toBe(false);
     expect(isAllowedOrigin('https://other.example', both)).toBe(false);
@@ -59,7 +59,7 @@ describe('siteDomain', () => {
     expect(isAllowedOrigin('http://localhost:5173', {})).toBe(true);
   });
 
-  it('sanitizeReturnUrl', () => {
+  it('sanitizeReturnUrl keeps https site URLs and localhost', () => {
     expect(sanitizeReturnUrl('https://ironforged.dev/staff', both)).toBe(
       'https://ironforged.dev/staff',
     );

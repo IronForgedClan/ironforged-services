@@ -200,13 +200,10 @@ export async function handleUserAdminRoutes(request, env, url) {
       ? roleById.get('member') || roleByName.get('member')
       : null;
 
-    // Roles the import must NEVER add or remove — custom/app-managed roles that don't come
-    // from the Discord roster (elevated access, event participation). These are preserved
-    // exactly as-is so a manual grant like Super Admin survives every import.
-    // App-only roles Discord import must never strip. Team workspace roles are Discord-managed
-    // and may be added/removed from export reconciliation.
+    // App-only roles the import never adds or removes, so a manual grant like Super Admin survives
+    // every import. Team workspace roles are Discord-managed and do follow the export.
     const PROTECTED_ROLE_IDS = new Set(['super_admin', 'developer', 'seasonal_team']);
-    // Discord role display names → canonical RBAC ids (covers legacy/export naming drift).
+    // Discord role display names → RBAC role ids (exports name the same role several ways).
     const DISCORD_ROLE_ALIASES = new Map([
       ['events team', 'events_team'],
       ['events team member', 'events_team'],
@@ -219,7 +216,7 @@ export async function handleUserAdminRoutes(request, env, url) {
       ['admirals', 'admirals'],
       ['admiral', 'admirals'],
     ]);
-    // Deprecated in favor of `member`; never re-assigned, and actively removed during sync.
+    // The retired `ironforged_member` role: never granted, and removed wherever the import finds it.
     const ironforgedRoleId =
       roleById.get('ironforged_member') || roleByName.get('iron forged member');
 
@@ -262,7 +259,7 @@ export async function handleUserAdminRoutes(request, env, url) {
     // that never appears in the export (e.g. a hand-granted app role) is left untouched.
     const targets = [];
     const managedUniverse = new Set();
-    // Only manage member/legacy IF roles when explicitly opted in — otherwise IF cron owns them.
+    // `member` is managed only when opted in; otherwise the Iron Forged membership sync owns it.
     if (enforceMemberRole && memberRoleId) managedUniverse.add(memberRoleId);
     if (ironforgedRoleId) managedUniverse.add(ironforgedRoleId);
 
@@ -474,7 +471,7 @@ export async function handleUserAdminRoutes(request, env, url) {
         }
 
         // Reconcile: add any missing target roles, then remove managed roles the user should
-        // no longer have (demotions, retired ironforged role, member for non-members). Roles
+        // no longer have (demotions, the retired ironforged_member role, member for non-members). Roles
         // outside the managed universe — including protected app roles — are never removed.
         const currentRoles = currentRolesByUser.get(discordId) || new Set();
 
@@ -685,10 +682,10 @@ export async function handleUserAdminRoutes(request, env, url) {
   }
 
   // =========================================================================
-  // ADMIN MANAGEMENT ENDPOINTS (ported from legacy auth-api for parity)
+  // ADMIN MANAGEMENT ENDPOINTS
   // -------------------------------------------------------------------------
-  // Endpoints already handled above (GET users, GET roles, users/:id/roles,
-  // import-discord-bulk) short-circuit before reaching this guarded block.
+  // The routes above return before this guarded block; anything else under /auth/admin
+  // needs view_admin, manage_users or manage_roles first.
   // =========================================================================
   if (url.pathname.startsWith('/auth/admin')) {
     const adminUser = await getAuthUser(request, env);

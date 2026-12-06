@@ -155,7 +155,7 @@ async function fetchLiveBotwSotw(env) {
 }
 
 /**
- * Handle OSRS routes
+ * OSRS routes. Returns null when no route here matches.
  * @param {Request} request
  * @param {object} env
  * @param {URL} url
@@ -169,9 +169,8 @@ export async function handleOsrsRoutes(request, env, url) {
   // WISE OLD MAN API
   // =========================================================================
 
-  // The open /osrs/wom/player, /player/update, /player/gains, /group, /group/members and /search
-  // pass-throughs were removed 2026-10-16: nothing called them, and they let anyone spend this
-  // Worker's WOM quota. WOM reads go through lib/wom.js.
+  // No open WOM pass-throughs: they would let anyone spend this Worker's WOM quota. WOM reads go
+  // through lib/wom.js.
 
   // GET /osrs/wom/group/month-stats — member count + summed overall XP / EHB gains (period=month).
   // Used by the staff home desk cards. Isolate + D1 cached (cold starts share the snapshot).
@@ -243,10 +242,6 @@ export async function handleOsrsRoutes(request, env, url) {
       return error(err.message, 500);
     }
   }
-
-  // =========================================================================
-  // ITEM ICONS
-  // =========================================================================
 
   // =========================================================================
   // RUNEPROFILE API (proxied — applies User-Agent + optional RUNEPROFILE_API_KEY)

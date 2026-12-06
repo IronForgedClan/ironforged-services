@@ -72,7 +72,7 @@ describe('normalizeTeams', () => {
     const tooMany = Array.from({ length: MAX_TEAMS + 1 }, (_, i) => ({ name: `T${i}` }));
     const { teams, errors } = normalizeTeams(tooMany);
     expect(teams).toEqual([]);
-    // Derived from MAX_TEAMS so the assertion cannot drift from the constant again.
+    // Derived from MAX_TEAMS so the assertion follows the constant.
     expect(errors[0]).toMatch(new RegExp(`exceeds the ${MAX_TEAMS}-team plugin cap`));
   });
 

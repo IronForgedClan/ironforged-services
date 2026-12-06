@@ -22,9 +22,9 @@ export function normalizeRsnKey(value) {
 }
 
 /**
- * Resolve base URL + API key from worker env.
- * Production → runite + IRONFORGED_PROD_API_KEY.
- * Staging → runite + IRONFORGED_PROD_API_KEY (same clan SoT); falls back to mithril + DEV key.
+ * Picks the API base URL and key. Production and staging both use runite with the prod key,
+ * because runite holds the real clan roster both mirrors copy; mithril with the dev key is the
+ * fallback when no prod key is set. IRONFORGED_API_BASE overrides the base URL.
  *
  * @param {Record<string, any>} env
  * @returns {{ baseUrl: string, apiKey: string|null, label: 'prod'|'staging' }}
@@ -47,8 +47,6 @@ export function resolveIronforgedConfig(env) {
     return { baseUrl: explicitBase || IRONFORGED_PROD_BASE, apiKey: null, label: 'prod' };
   }
 
-  // Staging worker: prefer runite + PROD key (same clan SoT as production / mirrored D1).
-  // Fall back to mithril + DEV key only when the prod key is absent.
   if (prodKey) {
     return { baseUrl: explicitBase || IRONFORGED_PROD_BASE, apiKey: prodKey, label: 'prod' };
   }

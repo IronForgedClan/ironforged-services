@@ -85,7 +85,7 @@ async function probeIronforgedBot(env) {
 }
 
 /**
- * Handle health check routes
+ * Health routes. Returns null when no route here matches.
  * @param {Request} request
  * @param {object} env
  * @param {URL} url
@@ -119,7 +119,7 @@ export async function handleHealthRoutes(request, env, url) {
     });
   }
 
-  // GET /health - Health check
+  // GET /health - this Worker's version and D1 checks
   if (method === 'GET' && url.pathname === '/health') {
     const checks = {};
 

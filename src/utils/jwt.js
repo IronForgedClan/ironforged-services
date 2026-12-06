@@ -4,7 +4,6 @@
  */
 
 /**
- * Base64url encode
  * @param {string|ArrayBuffer} input
  * @returns {string}
  */
@@ -19,7 +18,6 @@ export function base64urlEncode(input) {
 }
 
 /**
- * Base64url decode
  * @param {string} str
  * @returns {string}
  */
@@ -30,7 +28,7 @@ export function base64urlDecode(str) {
 }
 
 /**
- * Create HMAC signature
+ * HMAC-SHA256 of `data`, base64url-encoded.
  * @param {string} data - Data to sign
  * @param {string} secret - Secret key
  * @returns {Promise<string>}
@@ -49,7 +47,6 @@ async function createHmacSignature(data, secret) {
 }
 
 /**
- * Verify HMAC signature
  * @param {string} data - Original data
  * @param {string} signature - Signature to verify
  * @param {string} secret - Secret key
@@ -61,7 +58,7 @@ async function verifyHmacSignature(data, signature, secret) {
 }
 
 /**
- * Create a JWT token
+ * Signs an HS256 JWT.
  * @param {object} payload - Token payload
  * @param {string} secret - Secret key
  * @returns {Promise<string>}
@@ -75,7 +72,7 @@ export async function createJWT(payload, secret) {
 }
 
 /**
- * Verify and decode a JWT token
+ * The payload of a valid, unexpired HS256 JWT, else null.
  * @param {string} token - JWT token
  * @param {string} secret - Secret key
  * @returns {Promise<object|null>}
@@ -103,7 +100,7 @@ export async function verifyJWT(token, secret) {
 }
 
 /**
- * Hash a string using SHA-256
+ * Hex SHA-256.
  * @param {string} str
  * @returns {Promise<string>}
  */
@@ -116,7 +113,6 @@ export async function hashString(str) {
 }
 
 /**
- * Generate a UUID v4
  * @returns {string}
  */
 export function generateUUID() {

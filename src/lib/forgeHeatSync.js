@@ -191,7 +191,7 @@ async function applyFirstSeen(db, inputs, backdate = false) {
 }
 
 export async function readLatestForgeHeat(db) {
-  // Before the first cron run the table may not exist. That is "no reading
+  // Before the first run the table may not exist. That is "no reading
   // yet", not a server error.
   let row;
   try {

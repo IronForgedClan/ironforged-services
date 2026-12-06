@@ -7,19 +7,13 @@ import { isSuperAdmin } from '../../utils/auth.js';
 import { initClanTables } from '../../db/init.js';
 
 /**
- * Schema init runs ~30 CREATE/ALTER DDL statements and MUST NOT run on every request: at scale that
- * DDL write flood saturates D1 and stalls every query (requests were observed hanging 15–54s under
- * load). Memoize it so it runs at most once per isolate; on failure the memo is cleared so the next
- * caller retries. Idempotent CREATE IF NOT EXISTS means the once-per-isolate guarantee is safe.
- * @type {Promise<void>|null}
+ * Set once initClanTables has succeeded in this isolate. Its ~90 DDL statements must not run on
+ * every request: under load that write flood saturates D1 and stalls every query. A failed run
+ * leaves the flag unset, so the next request retries.
+ * @type {boolean}
  */
 let clanTablesReady = false;
 
-/**
- * Ensures the clan/seasonal D1 schema exists, at most once per isolate. See {@link clanTablesReady}.
- * @param {D1Database} db EVENT_TRACK_DB binding.
- * @returns {Promise<void>}
- */
 /** The one path cached ahead of the schema check; see handleClanRoutes. */
 export const SEASONAL_VISIBILITY_PATH = '/clan/seasonal-event/visibility';
 
@@ -28,6 +22,11 @@ export function seasonalVisibilityCacheKey() {
   return new Request('https://seasonal-visibility.internal/v1');
 }
 
+/**
+ * Ensures the EVENT_TRACK_DB schema exists, at most once per isolate. See {@link clanTablesReady}.
+ * @param {D1Database} db EVENT_TRACK_DB binding.
+ * @returns {Promise<void>}
+ */
 export async function ensureClanTables(db) {
   // Share a done flag, never the in-flight promise: if the request that started the DDL is cancelled
   // (client gone), its D1 calls are cancelled too and every request awaiting that promise hangs

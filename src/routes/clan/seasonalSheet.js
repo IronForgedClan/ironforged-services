@@ -56,7 +56,7 @@ function parseSingleScoreboardRow(csvText, eventId) {
     team_b_id: slug(selected.team_b_id),
     // Leave labels null when the sheet cell is blank so callers can fall back to the
     // D1/staff-configured team label. Returning 'Team A'/'Team B' here would be truthy and
-    // permanently mask that fallback (this is why an unfilled team_b_label showed "Team B").
+    // permanently mask that fallback.
     team_a_label:
       String(selected.team_a_label || selected.team_a_name || selected.team_a || '').trim() || null,
     team_b_label:
@@ -268,8 +268,6 @@ export function mergeEventWithSheetRuntime(event, sheetConfig) {
   }
   return merged;
 }
-
-/** Audit log embeds live in ../lib/seasonalDropSubmit.js (shared with the public plugin API). */
 
 /**
  * Normalizes one event-config sheet row (or key/value object) into the canonical event config
@@ -607,9 +605,8 @@ export async function fetchSheetDropCatalog(event) {
  * roster whose entries are keyed by RSN. Includes every name we might know them by — their account
  * RSN, their linked clan_members RSN and display name, and their Discord global/user name — so a
  * member still resolves to their team when the sheet spells their name slightly differently from
- * their stored RSN (or when their account has no RSN at all). This is the common cause of "I'm on a
- * team but can't see the drops": team resolution previously only tried the two RSN fields, so an
- * unlinked/mismatched RSN left the viewer teamless and HP-gated drops (which fail closed) hidden.
+ * their stored RSN (or when their account has no RSN at all). Trying only the RSN fields leaves an
+ * unlinked or mismatched member teamless, which hides the HP-gated drops (they fail closed).
  * All keys are normalized with normalizeRsnKey (case/space/punctuation-insensitive).
  *
  * @param {object} user Authenticated user row (AUTH_DB users) — may expose rsn/global_name/username.

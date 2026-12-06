@@ -337,7 +337,6 @@ export async function handleProfileRoutes(request, env, url) {
       // WOM is enrichment only (combat / activity / competitions). Clan points come from the
       // Iron Forged D1 mirror below. Each call is cached per RSN (womGet), so repeat views and
       // refreshes within the ttl cost WOM nothing. Tight timeouts keep a slow WOM off the spinner.
-      // Get clan member data
       const member = await db
         .prepare(
           'SELECT * FROM clan_members WHERE rsn = ? COLLATE NOCASE OR display_name = ? COLLATE NOCASE',
@@ -435,8 +434,7 @@ export async function handleProfileRoutes(request, env, url) {
         }
       }
 
-      // Clan points SoT: Iron Forged D1 mirror when present. Otherwise unavailable
-      // (no local WOM / clan_point_config scoring).
+      // Clan points come only from the Iron Forged D1 mirror; without it they are unavailable.
       let ironforgedMirror = null;
       let pointDetails = emptyClanPointDetails();
       let pointsSource = 'unavailable';
@@ -628,8 +626,6 @@ export async function handleProfileRoutes(request, env, url) {
       return error(err.message, 500);
     }
   }
-
-  // GET /clan/xp-race/visibility - Auth visibility scope + public display name/model for clan-skills UI.
 
   return null;
 }

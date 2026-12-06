@@ -14,7 +14,7 @@ export function isMediaKey(key) {
 }
 
 /**
- * The R2 key for a stored value: a key itself, or the key inside a legacy full URL.
+ * The R2 key for a stored value: a key itself, or the key inside a full URL (older rows).
  * @returns {string|null} null when the value holds no key (relative static paths, foreign URLs, blanks).
  */
 export function mediaKeyFromValue(value) {
@@ -28,7 +28,7 @@ export function mediaKeyFromValue(value) {
     return null;
   }
   const m = path.match(/\/((?:seasonal-drops|homepage-slides|rank-icons)\/.+)$/);
-  // Uploads used to be served from /clan/homepage-slides/file/<name>; the key never had `file/`.
+  // Older homepage rows hold /clan/homepage-slides/file/<name> URLs; the R2 key has no `file/`.
   const key = m ? m[1].replace(/^homepage-slides\/file\//, 'homepage-slides/') : null;
   return key && isMediaKey(key) ? key : null;
 }

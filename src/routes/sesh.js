@@ -9,8 +9,7 @@ import { initClanTables } from '../db/init.js';
 import { getAuthUser, getUserPermissions, isSuperAdmin } from '../utils/auth.js';
 import { buildSeshAuthorMap } from '../lib/seshAuthorMap.js';
 
-// Any one of these permissions (or super admin) may trigger a manual calendar
-// resync. These mirror the events-team RBAC permissions defined in auth schema.
+// Any one of these permissions (or super admin) may trigger a manual calendar resync.
 const SYNC_ALLOWED_PERMISSIONS = ['manage_events', 'view_events_admin', 'is_events_team_member'];
 
 /**
@@ -26,7 +25,7 @@ function hasValidServiceKey(request, env) {
 }
 
 /**
- * Handle sesh routes
+ * Sesh routes. Returns null when no route here matches.
  * @param {Request} request
  * @param {object} env
  * @param {URL} url
@@ -36,7 +35,6 @@ export async function handleSeshRoutes(request, env, url) {
   const { method } = request;
   const db = env.EVENT_TRACK_DB;
 
-  // Ensure tables exist
   await initClanTables(db);
 
   // GET /sesh-author-map - service-authenticated endpoint for sesh-calendar-worker
@@ -83,7 +81,7 @@ export async function handleSeshRoutes(request, env, url) {
         .all();
       ironforgedMembers = ifResult.results || [];
     } catch (ifError) {
-      // Mirror table is created by the IF sync cron, not initClanTables.
+      // A failed read only loses the mirror's names; the other sources still fill the map.
       console.warn(
         `sesh-author-map: ironforged_members read failed: ${String(ifError).slice(0, 200)}`,
       );
@@ -95,9 +93,8 @@ export async function handleSeshRoutes(request, env, url) {
         .all();
       overrides = overrideResult.results || [];
     } catch (overrideError) {
-      // Curated overrides are optional. Never let a schema/read issue here drop
-      // the users/clan-derived map. (Historically a stale `rsn` column crashed
-      // this endpoint and forced the worker to write raw Discord IDs.)
+      // Curated overrides are optional. A schema or read problem here must not drop the
+      // users/clan-derived map, or the calendar worker falls back to raw Discord IDs.
       console.warn(`sesh-author-map: override read failed: ${String(overrideError).slice(0, 200)}`);
     }
 
