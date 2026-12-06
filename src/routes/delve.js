@@ -6,7 +6,7 @@ import { json, error } from '../utils/response.js';
 import { getAuthUser, getUserPermissions, isSuperAdmin } from '../utils/auth.js';
 import { viewerHasAdmiralPlusAccess } from '../lib/staffRank.js';
 import { getSeasonalTeams, resolveRosterEventId } from '../lib/seasonalTeams.js';
-import { getActiveSeasonalEvent, requireSeasonalReadAccess } from './clan.js';
+import { getActiveSeasonalEvent, requireSeasonalReadAccess } from './clan/seasonalEvent.js';
 import { boardDims, computeUnlocked, isDelveEnded, isDelveLive, tileKey } from '../lib/delve.js';
 import {
   buildTiles,

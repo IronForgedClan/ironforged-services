@@ -2,7 +2,7 @@
 import { json, error } from '../utils/response.js';
 import { getAuthUser } from '../utils/auth.js';
 import { auditUser } from '../lib/audit.js';
-import { getActiveSeasonalEvent } from './clan.js';
+import { getActiveSeasonalEvent } from './clan/seasonalEvent.js';
 import { isDelveStaff } from './delve.js';
 import { prioritizeIngotSync } from '../lib/ironforgedMirror.js';
 import {
