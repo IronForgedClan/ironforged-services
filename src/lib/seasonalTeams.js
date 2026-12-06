@@ -8,7 +8,7 @@
  * No public route reports it (`GET /plugins/seasonal` deliberately leaves it out).
  */
 
-import { getActiveSeasonalEvent } from '../routes/clan.js';
+import { getActiveSeasonalEvent } from '../routes/clan/seasonalEvent.js';
 import { loadDropInboxConfig } from './dropInboxConfig.js';
 
 /**

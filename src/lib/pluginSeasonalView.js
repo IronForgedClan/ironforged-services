@@ -3,7 +3,7 @@
  * plugin. Delve only for now; other event types get the event card with no pieces.
  * Locked tiles carry no task text (buildTiles strips it).
  */
-import { getActiveSeasonalEvent } from '../routes/clan.js';
+import { getActiveSeasonalEvent } from '../routes/clan/seasonalEvent.js';
 import {
   buildTiles,
   findTeamByRsn,

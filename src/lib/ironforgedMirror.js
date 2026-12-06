@@ -647,7 +647,7 @@ export async function runIronforgedMirrorCron(env, opts = {}) {
     let signups = { skipped: true };
     if (members?.ok && members.complete) {
       try {
-        const { getActiveSeasonalEvent } = await import('../routes/clan.js');
+        const { getActiveSeasonalEvent } = await import('../routes/clan/seasonalEvent.js');
         const event = await getActiveSeasonalEvent(db);
         signups = { removed: event ? await pruneDepartedSignups(db, event) : [] };
       } catch (err) {

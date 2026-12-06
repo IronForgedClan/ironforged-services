@@ -2,7 +2,7 @@ import { createExecutionContext, env } from 'cloudflare:test';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import worker from '../src/index.js';
 import { initTestTables } from './helpers.js';
-import { getActiveSeasonalEvent } from '../src/routes/clan.js';
+import { getActiveSeasonalEvent } from '../src/routes/clan/seasonalEvent.js';
 import { resolveRosterEventId, saveSeasonalTeams } from '../src/lib/seasonalTeams.js';
 
 const db = () => env.EVENT_TRACK_DB;
