@@ -1,6 +1,7 @@
 /**
- * Clan-skills character model storage (R2 + clan_app_config meta).
- * Default UI model remains the Pages static asset; custom uploads override it.
+ * Custom character model for the Clan Skills XP race page: the .glb in R2, its metadata in
+ * clan_app_config. Used by routes/clan/xpRace.js and lib/clanXpRace.js; without an upload the
+ * site shows its bundled default model.
  */
 
 /** Fixed R2 object key for the active custom character model. */

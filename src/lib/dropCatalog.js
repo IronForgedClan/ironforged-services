@@ -1,7 +1,7 @@
 /**
- * Staff-managed notable-drop catalog.
- * D1 is the live list the plugin/web submit against. A one-time seed copies the
- * former Titans drop_values rows; after that the sheet is not consulted.
+ * Staff-managed notable-drop catalog (drop_catalog), seeded once from data/dropCatalog.seed.json;
+ * plugin and site submits are checked against it. Used by routes/dropCatalog.js, the clan seasonal
+ * routes and lib/pluginSeasonal.js.
  */
 
 import catalogSeed from '../data/dropCatalog.seed.json';

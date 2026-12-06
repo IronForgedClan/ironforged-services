@@ -1,10 +1,7 @@
 /**
- * Staff Web Admin → Health: one status row per Iron Forged service.
- *
- * Our own services are probed directly (the other environment's API, both site builds, the
- * sesh calendar worker); the crons and plugin endpoints come from the 24h metrics counts. This Worker's own health comes in-process (`selfHealth`), and the Iron
- * Forged bot and score mirror come from its upstreams. Third-party services are never called
- * here: their rows are built from the outbound-call counts lib/metrics.js already records.
+ * Staff Health page data (routes/admin.js): one status row per Iron Forged service. Our own
+ * services are probed directly; crons, plugin endpoints and third-party services come from the
+ * counts lib/metrics.js records, so building the board never calls a third party.
  */
 
 import { siteHosts } from './siteDomain.js';

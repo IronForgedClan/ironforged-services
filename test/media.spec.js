@@ -1,3 +1,6 @@
+/**
+ * Worker tests for GET /media/<key> and for drop images stored and served as R2 keys.
+ */
 import { createExecutionContext, env } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
 import worker from '../src/index.js';

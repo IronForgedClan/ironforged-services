@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Append Vitest JSON results (+ version) to $GITHUB_STEP_SUMMARY.
+ * Appends Vitest JSON results and the version to $GITHUB_STEP_SUMMARY. Run by CI after each test job.
  * Safe to run locally: prints to stdout when GITHUB_STEP_SUMMARY is unset.
  *
  * Usage: node scripts/ci-summary.mjs [path-to-vitest-json] [also-ran-line...]

@@ -1,34 +1,7 @@
 /**
- * =============================================================================
- * ironforged-services - Cloudflare Worker
- * =============================================================================
- *
- * Iron Forged clan API. Modular architecture with separate
- * route handlers for better maintainability and testability.
- *
- * Routes (website gateway — api.<SITE_DOMAIN>):
- * - /health, /           - Health check and API info
- * - /auth/*              - Discord OAuth2 authentication
- * - /admin/devops/*       - Staff health board + usage metrics
- * - /clan/*              - Clan members, points, rankings
- * - /osrs/*              - OSRS API integrations
- * - /attendance/*        - Event attendance tracking
- * - /sesh-author-map     - Sesh.fyi author mapping
- *
- * Public host (api.<SITE_DOMAIN> only):
- * - /                    - Iron Forged public catalog
- * - /health              - Slim health
- * - /plugins             - Plugin catalog
- * - /plugins/events      - Clan event JSON for RuneLite / external clients
- * - /plugins/seasonal    - Drop catalog (serves while catalog exists, even if event ended)
- * - /plugins/seasonal/drops - Plugin drop submit → D1 inbox (passphrase or Bearer JWT)
- * Website gateway also exposes /clan/drop-inbox for staff review.
- *
- * Databases:
- * - AUTH_DB (D1)         - Auth, RBAC, sessions
- * - EVENT_TRACK_DB (D1)  - Clan data, attendance
- *
- * @version see version.json
+ * Worker entry. fetch: public plugin hosts first, then CORS preflight, maintenance pause, per-IP
+ * rate limit and dispatch by path prefix to src/routes/*. scheduled: the every-minute cron runs
+ * sheet_mirror, ironforged_mirror, attendance_name_sync, forge_heat and the rate-limit sweep.
  */
 
 import { handlePreflight, handlePublicPreflight, withCors, withPublicCors } from './utils/cors.js';

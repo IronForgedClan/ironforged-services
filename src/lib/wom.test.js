@@ -1,3 +1,7 @@
+/**
+ * Unit tests for lib/wom.js: the WOM client's cache, in-flight sharing, 404 caching, 429 breaker,
+ * stale fallback and User-Agent.
+ */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetWomForTests, womGet, womStats } from './wom.js';
 

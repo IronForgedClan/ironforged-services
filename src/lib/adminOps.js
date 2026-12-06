@@ -1,5 +1,6 @@
 /**
- * Cloudflare API client for the staff metrics dashboard (read-only analytics token).
+ * Cloudflare API client for the staff metrics dashboard (read-only analytics token). Used by
+ * lib/siteMetrics.js and routes/admin.js.
  */
 
 const CF_API = 'https://api.cloudflare.com/client/v4';

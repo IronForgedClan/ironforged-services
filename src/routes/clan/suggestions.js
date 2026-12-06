@@ -1,4 +1,8 @@
-/** Suggestion box: POST /clan/suggestions (signed in), GET/PUT /clan/app-config/suggestion-webhook (Web Admin). */
+/**
+ * The site's Suggestion Box and its Discord webhook setting.
+ * - POST /clan/suggestions: signed in
+ * - GET|PUT /clan/app-config/suggestion-webhook: signed in + developer or super_admin role (or super admin)
+ */
 
 import { json, error } from '../../utils/response.js';
 import { getAuthUser, getUserRoles, isSuperAdmin } from '../../utils/auth.js';

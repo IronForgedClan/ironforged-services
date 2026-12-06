@@ -1,3 +1,6 @@
+/**
+ * Unit tests for lib/pluginEvents.js: sesh events reshaped into the public plugin events feed.
+ */
 import { describe, expect, it } from 'vitest';
 import { normalizePluginEvent, normalizePluginEventsPayload } from './pluginEvents.js';
 

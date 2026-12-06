@@ -1,3 +1,6 @@
+/**
+ * Worker tests for GET /plugins/seasonal/view, the plugin's team board card.
+ */
 import { createExecutionContext, env } from 'cloudflare:test';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import worker from '../src/index.js';

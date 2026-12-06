@@ -1,6 +1,6 @@
 /**
- * Health Routes
- * Service health check endpoints
+ * Health probes for uptime checks and the staff Health board (admin.js calls /health in-process).
+ * - GET /, GET /health, GET /health/ironforged-bot: public
  */
 
 import { json } from '../utils/response.js';

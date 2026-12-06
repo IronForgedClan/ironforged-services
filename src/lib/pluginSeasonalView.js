@@ -1,8 +1,8 @@
 /**
- * `GET /plugins/seasonal/view` body: the current seasonal event as display pieces for the RuneLite
- * plugin. Delve only for now; other event types get the event card with no pieces.
- * Locked tiles carry no task text (buildTiles strips it).
+ * Body of GET /plugins/seasonal/view (routes/publicApi.js): the current seasonal event as display
+ * pieces for the RuneLite plugin. Delve only; other event types get the event card with no pieces.
  */
+
 import { getActiveSeasonalEvent } from '../routes/clan/seasonalEvent.js';
 import {
   buildTiles,

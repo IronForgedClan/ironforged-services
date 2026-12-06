@@ -1,5 +1,6 @@
 /**
- * OSRS item names and icons for Delve tiles, sourced from the OSRS Wiki and kept on our side.
+ * OSRS item names and icons for Delve tiles, from the OSRS Wiki, kept on our side.
+ * Called by routes/delve.js (item search and the icon mirror).
  *
  * Third-party budget (.claude/rules/external-apis.md): the item list is one request to the Wiki's
  * `/mapping` endpoint per 7 days (cached in D1, trimmed to id/name/icon). Each icon image is fetched

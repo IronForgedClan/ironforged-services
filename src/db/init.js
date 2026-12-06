@@ -1,7 +1,7 @@
 /**
- * Schema for the Worker's three D1 databases, grouped by database and then by area.
- * Routes call these on first use; every statement is idempotent (`IF NOT EXISTS`, guarded
- * `ALTER TABLE`, `INSERT OR IGNORE`), so running them on every cold start is cheap and safe.
+ * The whole D1 schema, by database and then by area. Routes run the init* functions on first use;
+ * libs whose crons can run first call the create* helpers. Every statement is idempotent (IF NOT
+ * EXISTS, guarded ALTER, INSERT OR IGNORE), so running them on every cold start is safe.
  */
 
 /**

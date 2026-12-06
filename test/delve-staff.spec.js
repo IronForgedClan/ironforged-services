@@ -1,3 +1,7 @@
+/**
+ * Worker tests for the staff Delve routes: access gate, task CRUD and locking, board generation,
+ * live view, inbox review, board size, icons, bulk tasks, debug reset, and related seasonal config.
+ */
 import { createExecutionContext, env } from 'cloudflare:test';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import worker from '../src/index.js';

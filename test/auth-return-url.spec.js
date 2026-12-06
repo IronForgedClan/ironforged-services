@@ -1,3 +1,6 @@
+/**
+ * Tests for sanitizeReturnUrl: login return URLs stay on our own site hosts.
+ */
 import { describe, expect, it } from 'vitest';
 import { sanitizeReturnUrl as sanitize } from '../src/routes/auth/session.js';
 

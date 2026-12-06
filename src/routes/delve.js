@@ -1,6 +1,12 @@
 /**
- * Delve Bingo member routes. Members only ever see the tasks of tiles that are unlocked for
- * their own team; locked tiles are serialized without any task field.
+ * Delve board routes under /clan/seasonal-event/delve, for the site's Delve page and its staff
+ * editor. Members only ever see the tasks of tiles unlocked for their own team. "Delve staff" is
+ * isDelveStaff: super admin, is_seasonal_team_member or admiral+.
+ * - GET /icon/:itemId: public
+ * - GET|POST /tasks, POST /tasks/bulk, PUT|DELETE /tasks/:id, PUT /rows/:row, PUT /rows/:row/order,
+ *   POST /boards/generate, GET /live, GET /items, POST /debug/reset (staging only): signed in + Delve staff
+ * - GET /board, POST /claims: signed in + seasonal read (claims also need a team and a live event)
+ * - POST /staff-override/complete: signed in + seasonal read + Delve staff
  */
 import { json, error } from '../utils/response.js';
 import { getAuthUser, getUserPermissions, isSuperAdmin } from '../utils/auth.js';

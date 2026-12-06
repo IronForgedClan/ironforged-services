@@ -1,10 +1,13 @@
 /**
- * Attendance Routes
- * Event attendance tracking (Cruddy Panel).
- *
- * Ported from the standalone attendance-api so the unified gateway serves the
- * exact same surface. Reads/writes the shared `attendance-db` D1 database via
- * the ATTENDANCE_DB binding (same data the legacy worker used).
+ * Event attendance (the staff Cruddy panel) on ATTENDANCE_DB. "Edit" below means super admin,
+ * edit_cruddy or is_events_team_member.
+ * - GET /attendance: public leaderboard
+ * - GET /attendance/stats: signed in
+ * - GET /attendance/records: signed in + view_cruddy, edit_cruddy or is_events_team_member (or super admin)
+ * - POST /attendance/records, PUT|DELETE /attendance/records/:id, DELETE /attendance/records/batch,
+ *   POST /attendance/bulk: signed in + edit
+ * - PUT /attendance/events/rename, PUT /attendance/events/host, PUT /attendance/hosts/rename: signed in + edit
+ * - POST /attendance/name-sync/scan, POST /attendance/name-sync/apply: signed in + edit
  */
 
 import { json, error } from '../utils/response.js';

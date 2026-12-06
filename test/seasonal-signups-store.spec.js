@@ -1,3 +1,7 @@
+/**
+ * Tests for lib/seasonalSignups.js against D1: eligibility, sign-ups, invites, groups and roster
+ * search.
+ */
 import { env } from 'cloudflare:test';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { initTestTables } from './helpers.js';

@@ -1,3 +1,6 @@
+/**
+ * Worker tests for POST /clan/resolve-rsns access (events team and brigadier+).
+ */
 import { createExecutionContext, env } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
 import worker from '../src/index.js';

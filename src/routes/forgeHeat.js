@@ -1,8 +1,6 @@
 /**
- * GET /forge-heat — the latest stored Forge Heat row.
- *
- * Never calculates on request; the daily cron writes the row and this reads
- * it. Five minutes of caching is plenty for a number that moves once a day.
+ * GET /forge-heat: public, the latest stored Forge Heat row for the site's homepage gauge. Never
+ * calculates on request (the cron writes the row); five minutes of caching suits a daily number.
  */
 
 import {

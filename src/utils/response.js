@@ -1,7 +1,4 @@
-/**
- * Response Utilities
- * Standard response helpers for consistent API responses
- */
+/** JSON, error, success and redirect Response builders used by index.js and every route file. */
 
 /**
  * Create a JSON response

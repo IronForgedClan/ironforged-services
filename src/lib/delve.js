@@ -1,7 +1,7 @@
 /**
- * Delve Bingo pure logic: board unlock rule, shuffle, event window checks.
- * Rows are 1-based, columns 0-based. Columns wrap left/right; rows do not wrap.
- * Each event sets its own size (seasonal_events.board_rows / board_cols); these are the defaults and limits.
+ * Delve board pure logic (unlock rule, shuffle, size limits, event window) for lib/delveStore.js
+ * and the Delve, drop inbox, sign-up and seasonal routes. Rows are 1-based, columns 0-based;
+ * columns wrap left/right, rows don't. Events set their size (board_rows/cols); these are defaults.
  */
 
 export const DELVE_ROWS = 9;

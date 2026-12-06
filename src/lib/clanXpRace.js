@@ -1,17 +1,10 @@
-﻿/**
- * Clan skills XP race (HTTP: `/clan/xp-race*`) — the clan races to “max”
- * one shared OSRS account by summing per-member skill XP gained since an
- * admin-configured start time. Public display name is admin-configurable.
+/**
+ * Clan Skills XP race: the clan "maxes" one shared account by summing each member's skill XP
+ * gained since a staff-set start. routes/clan/xpRace.js calls it: the staff sync button steps
+ * runXpRaceSyncStep (roster, WOM bulk gains, counted merge, publish) and reads serve the snapshot.
  *
- * Rules:
- * - Goal is 99 in every skill (scaled by xp_scale). XP past 99 in a skill does
- *   not count toward race progress, rates, or contribution totals.
- * - Top combined contributor earns naming rights for the next run (tracked via
- *   topContributors on the published snapshot).
- *
- * Aggregation is cron-driven: one `runXpRaceSyncStep` per minute (roster →
- * WOM fetch → persist chunks → publish), same path as the admin button.
- * The HTTP read path only serves the published D1 snapshot.
+ * Rules: the goal is 99 in every skill (scaled by xp_scale), and XP past 99 in a skill counts
+ * toward nothing. The top combined contributor earns naming rights for the next race.
  */
 
 import { createXpRaceTables } from '../db/init.js';

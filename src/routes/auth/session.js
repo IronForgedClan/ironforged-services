@@ -1,4 +1,10 @@
-/** Discord login and the caller's session: /auth/providers, /login, /callback, /me, /audit, /logout, and /auth/resources access checks. */
+/**
+ * Discord login, the caller's session and page access checks; the site calls these.
+ * - GET /auth/providers, /auth/login, /auth/callback, /auth/logout: public (logout ends the session if any)
+ * - GET /auth/me: public (reports `authenticated: false` without a session)
+ * - POST /auth/audit: signed in
+ * - POST /auth/resources/check, GET /auth/resources/:id: public (results depend on the caller's permissions)
+ */
 
 import { json, error } from '../../utils/response.js';
 import {

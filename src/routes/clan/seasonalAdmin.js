@@ -1,4 +1,9 @@
-/** Seasonal event setup: /clan/seasonal-event/{config,teams,visibility,submission-target}. Writes are staff-gated. */
+/**
+ * Seasonal event setup for the site's staff Seasonal pages. "Seasonal staff" is
+ * canManageSeasonalIntegration: super admin, manage_osrs, manage_users, view_admin or is_seasonal_team_member.
+ * - GET /clan/seasonal-event/visibility: public (edge-cached; the PUT purges it)
+ * - GET|PUT /clan/seasonal-event/config, /teams, /submission-target, PUT /visibility: signed in + seasonal staff
+ */
 
 import { json, error } from '../../utils/response.js';
 import { getAuthUser, getUserPermissions } from '../../utils/auth.js';

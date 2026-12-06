@@ -1,6 +1,8 @@
 /**
- * Delve Bingo data access (D1, EVENT_TRACK_DB): task pools, per-team boards, claim status, viewer team.
+ * Delve board data access on EVENT_TRACK_DB: task pools, per-team boards, claim status, the
+ * viewer's team. Used by routes/delve.js, routes/dropInbox.js and lib/pluginSeasonalView.js.
  */
+
 import { DELVE_COLS, DELVE_ROWS, boardDims, computeUnlocked, shuffle, tileKey } from './delve.js';
 import { getSeasonalTeams, normalizeMember, resolveRosterEventId } from './seasonalTeams.js';
 

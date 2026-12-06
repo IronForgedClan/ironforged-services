@@ -1,4 +1,11 @@
-/** Seasonal event board: /clan/seasonal-event/{state,drop-catalog,roster,submissions/team,analytics,submit-drop}. */
+/**
+ * The member-facing seasonal event board. "Seasonal read" is requireSeasonalReadAccess: public, but
+ * an admiral-scoped event needs admiral+ or is_seasonal_team_member and an ended event needs sign-in.
+ * - GET /clan/seasonal-event/state, /drop-catalog, /roster: seasonal read
+ * - GET /clan/seasonal-event/submissions/team: signed in + seasonal read; another team needs admiral+ or an ended event
+ * - GET /clan/seasonal-event/analytics: signed in + seasonal read; custom windows and ?refresh=1 need admiral+ or seasonal staff
+ * - POST /clan/seasonal-event/submit-drop: signed in
+ */
 
 import { json, error } from '../../utils/response.js';
 import { getAuthUser, getUserPermissions } from '../../utils/auth.js';

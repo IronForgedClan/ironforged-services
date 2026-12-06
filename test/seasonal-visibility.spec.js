@@ -1,3 +1,7 @@
+/**
+ * Worker tests for seasonal visibility: who may change the scope, and who may read seasonal data
+ * by scope, event end and seasonal team membership.
+ */
 import { createExecutionContext, env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import worker from '../src/index.js';

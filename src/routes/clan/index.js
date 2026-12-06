@@ -1,4 +1,7 @@
-/** Dispatcher for every /clan/* route: cached seasonal visibility, schema init, then each area in turn. */
+/**
+ * Dispatcher for every /clan/* route, called from src/index.js: answers a cached seasonal
+ * visibility read, initialises the schema, then tries each area file in turn. Each lists its guards.
+ */
 
 import { error } from '../../utils/response.js';
 import { handleDropInboxRoutes } from '../dropInbox.js';

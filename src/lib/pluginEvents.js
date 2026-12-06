@@ -1,6 +1,6 @@
 /**
- * Stable clan-event feed for RuneLite and other external plugins.
- * Upstream is the public sesh-calendar-worker /events JSON (hosts already resolved to RSN).
+ * Clan event feed for the RuneLite plugin (GET /plugins/events in routes/publicApi.js), read from
+ * sesh-calendar-worker's public /events JSON (hosts already resolved to RSN) and cached.
  */
 
 import { cachedJsonResponse } from './d1JsonCache.js';

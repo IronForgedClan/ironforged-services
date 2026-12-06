@@ -1,9 +1,9 @@
 /**
- * RuneProfile public API client (https://api.runeprofile.com/v1).
- * Spec-verified shapes — see ReinhardtR/runeprofile OpenAPI + local reference notes.
+ * RuneProfile public API client (https://api.runeprofile.com/v1), used through
+ * runeprofile/index.js by routes/osrs.js and lib/forgeHeatSync.js.
  *
- * Always proxy through ironforged-services so User-Agent + optional X-API-Key are applied
- * (browsers cannot set User-Agent).
+ * Requests go through this Worker so they carry our User-Agent and optional X-API-Key, which
+ * browsers cannot set.
  */
 
 const RUNEPROFILE_BASE = 'https://api.runeprofile.com/v1';

@@ -1,3 +1,7 @@
+/**
+ * Unit tests for lib/dropInbox.js: LIKE escaping, row presentation, screenshot keys and the staff
+ * list query.
+ */
 import { describe, expect, it } from 'vitest';
 import {
   buildDropInboxListQuery,

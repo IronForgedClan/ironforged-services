@@ -1,3 +1,7 @@
+/**
+ * Unit tests for lib/delve.js: tile unlock rules, the row shuffle, the event window and custom
+ * board sizes.
+ */
 import { describe, expect, it } from 'vitest';
 
 import {

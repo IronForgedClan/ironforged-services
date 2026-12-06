@@ -1,6 +1,7 @@
 /**
- * Standalone inbox/plugin settings. Lives in clan_app_config so notable drops
- * do not depend on seasonal_events or the Titans sheet.
+ * Drop inbox and plugin settings (passphrase, relay target, webhooks) kept in clan_app_config, so
+ * notable drops don't depend on a seasonal event. Used by the plugin API, seasonal teams, clan
+ * routes.
  */
 
 import { ensureJsonCacheTable } from './d1JsonCache.js';

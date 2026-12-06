@@ -1,4 +1,4 @@
-/** GET /media/<key>: public, streams an image from SUBMISSIONS_BUCKET by its R2 key. */
+/** GET|HEAD /media/<key>: public, streams an image (drop screenshots, homepage photos, rank icons) from SUBMISSIONS_BUCKET by its R2 key. */
 import { error } from '../utils/response.js';
 import { isMediaKey } from '../lib/media.js';
 

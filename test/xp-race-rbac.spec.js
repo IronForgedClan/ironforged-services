@@ -1,5 +1,6 @@
 ﻿/**
- * John Ironforged / clan xp-race RBAC: admiral+ rank gates (not permission bypass).
+ * Worker tests for the XP race (John Ironforged) staff routes: admiral+ rank is required, and no
+ * permission stands in for it.
  */
 import { createExecutionContext, env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';

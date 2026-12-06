@@ -1,8 +1,8 @@
 /**
- * Apply Iron Forged mirror roster → AUTH_DB users/RBAC + EVENT_TRACK_DB clan_members.
+ * Applies the mirrored Iron Forged roster to AUTH_DB users and roles and to EVENT_TRACK_DB
+ * clan_members. Called by the mirror cron (lib/ironforgedMirror.js) and staff sync routes.
  *
- * IF is primary for access/org roles in {@link IF_MANAGED_ROLE_IDS}. Protected app roles
- * and any other manually granted roles are never added or removed here.
+ * It only grants or revokes the roles in IF_MANAGED_ROLE_IDS; app roles and manual grants stay.
  */
 
 /** Roles this sync may grant or revoke. Everything else is left alone. */

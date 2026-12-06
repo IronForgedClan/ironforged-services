@@ -1,3 +1,6 @@
+/**
+ * Worker tests for the sign-up window and entry cost in the seasonal config.
+ */
 import { createExecutionContext, env } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
 import worker from '../src/index.js';

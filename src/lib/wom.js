@@ -1,5 +1,6 @@
 /**
- * The only way this Worker talks to Wise Old Man.
+ * The only way this Worker talks to Wise Old Man. Called by the XP race, Forge Heat, attendance
+ * name sync, profiles, seasonal analytics and routes/osrs.js.
  *
  * WOM admins have contacted the clan about our request volume, so every call goes
  * through here and gets the same protection:

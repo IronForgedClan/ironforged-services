@@ -1,6 +1,7 @@
 /**
- * OSRS Routes
- * OSRS API integration (WOM, RuneProfile)
+ * Clan-level Wise Old Man and RuneProfile reads for the site, cached in the isolate and in D1. All public:
+ * GET /osrs/wom/group/month-stats, GET /osrs/wom/group/botw-sotw,
+ * GET /osrs/runeprofile/clans/:name/activities, GET /osrs/runeprofile/clans/:name/feed.
  */
 
 import { json, error } from '../utils/response.js';

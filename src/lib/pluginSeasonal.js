@@ -1,6 +1,6 @@
 /**
- * Public plugin notable-drop helpers — catalog snapshot + submit auth.
- * Independent of seasonal_events and the Titans sheet.
+ * Plugin notable-drop API for routes/publicApi.js: the catalog snapshot (GET /plugins/seasonal) and
+ * drop submit with its auth (POST /plugins/seasonal/drops). Independent of seasonal_events.
  */
 
 import { getAuthUser } from '../utils/auth.js';

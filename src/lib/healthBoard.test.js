@@ -1,3 +1,7 @@
+/**
+ * Unit tests for lib/healthBoard.js: the staff Health board rows for the APIs, sites, calendar,
+ * bot, crons and outbound calls.
+ */
 import { describe, expect, it } from 'vitest';
 import { buildHealthBoard, cronRows, outboundRows } from './healthBoard.js';
 

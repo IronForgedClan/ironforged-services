@@ -1,4 +1,7 @@
-/** Helpers shared by the clan route files: schema init, seasonal staff gate, RSN and rank-icon keys. */
+/**
+ * Helpers shared by the clan route files: once-per-isolate schema init (ensureClanTables), the
+ * seasonal staff gate (canManageSeasonalIntegration), RSN and rank-icon keys. No routes here.
+ */
 
 import { isSuperAdmin } from '../../utils/auth.js';
 import { initClanTables } from '../../db/init.js';

@@ -1,6 +1,6 @@
 /**
- * Unified audit helpers on top of AUTH_DB.activity_logs / logActivity.
- * Best-effort only — never fail the caller because audit insert failed.
+ * Best-effort audit rows in AUTH_DB.activity_logs: staff actions (auditUser, from routes), client
+ * beacons (POST /auth/audit) and cron runs (runAuditedCron, from index.js). Never fails the caller.
  */
 
 import { logActivity } from '../utils/auth.js';

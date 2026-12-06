@@ -1,10 +1,10 @@
 /**
- * Sync Wise Old Man approved name changes onto attendance rows.
+ * Applies Wise Old Man name changes to attendance rows (`name` and `host`). Run once a day by the
+ * cron in index.js; routes/attendance.js uses it for the staff scan and apply buttons.
  *
- * Reads the Iron Forged group's name-change feed (one WOM request per 50 changes)
- * instead of each member's name history, and applies renames to attendance
- * `name` and `host`. The cron works at most once a day and stops paging at the
- * newest change it has already handled, so a normal day costs one WOM request.
+ * It reads the Iron Forged group's name-change feed (one WOM request per 50 changes) instead of
+ * each member's history, and stops paging at the newest change it already handled, so a normal
+ * day costs one WOM request.
  */
 
 import { createAttendanceNameSyncState } from '../db/init.js';

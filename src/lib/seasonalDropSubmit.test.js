@@ -1,3 +1,7 @@
+/**
+ * Unit tests for lib/seasonalDropSubmit.js: passphrase compare, catalog matching, plugin data and
+ * screenshot checks, and submitSeasonalDrop writing to the drop inbox first.
+ */
 import { describe, expect, it } from 'vitest';
 import {
   catalogAllowsDrop,

@@ -1,3 +1,7 @@
+/**
+ * Unit tests for lib/seasonalTeams.js: member, colour and team normalisation for the roster the
+ * plugin reads.
+ */
 import { describe, expect, it } from 'vitest';
 import { MAX_TEAMS, normalizeColor, normalizeMember, normalizeTeams } from './seasonalTeams.js';
 

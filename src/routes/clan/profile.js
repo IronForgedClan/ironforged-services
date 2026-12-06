@@ -1,4 +1,8 @@
-/** Player profile: GET /clan/profile/:rsn (IF points + WOM BOTW/SOTW), POST /clan/profile/:rsn/sync-{points,ingots}. */
+/**
+ * The site's player profile: Iron Forged points and ingots plus WOM BOTW/SOTW standings.
+ * - GET /clan/profile/:rsn: public
+ * - POST /clan/profile/:rsn/sync-points, POST /clan/profile/:rsn/sync-ingots: signed in (cooldown per member)
+ */
 
 import { json, error } from '../../utils/response.js';
 import { getAuthUser } from '../../utils/auth.js';

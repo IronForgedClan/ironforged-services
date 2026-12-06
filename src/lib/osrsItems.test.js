@@ -1,3 +1,6 @@
+/**
+ * Unit tests for searchItems in lib/osrsItems.js (the item picker search).
+ */
 import { describe, expect, it } from 'vitest';
 import { searchItems } from './osrsItems.js';
 

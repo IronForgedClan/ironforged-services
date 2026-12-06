@@ -1,5 +1,6 @@
 /**
- * A member whose Iron Forged call fails is not asked again on the next minute's run.
+ * Tests that the Iron Forged mirror cron doesn't ask again on the next run for a member whose
+ * call failed.
  */
 import { env } from 'cloudflare:test';
 import { afterEach, describe, expect, it, vi } from 'vitest';

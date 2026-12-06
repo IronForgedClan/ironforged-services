@@ -1,3 +1,6 @@
+/**
+ * Worker tests for the CRONS_ENABLED and MAINTENANCE flags.
+ */
 import { env, createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
 import { describe, it, expect, vi } from 'vitest';
 import worker from '../src';

@@ -1,4 +1,7 @@
-/** Readers for the seasonal event's Google Sheet tabs: scoreboard, event config, drop catalog, manual roster, team submissions. */
+/**
+ * Readers for the seasonal event's Google Sheet tabs: scoreboard, event config, drop catalog, manual
+ * roster, team submissions. Used by the seasonal route files in this folder; no routes here.
+ */
 
 import { normalizeRsnKey } from './shared.js';
 import {

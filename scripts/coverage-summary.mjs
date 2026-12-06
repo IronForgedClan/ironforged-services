@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Append coverage/coverage-summary.json totals to $GITHUB_STEP_SUMMARY.
+ * Appends coverage/coverage-summary.json totals to $GITHUB_STEP_SUMMARY. Run by CI's library test job.
  * Optional soft floor: --min-lines=35 (or COVERAGE_MIN_LINES) fails the process
  * if line coverage on the configured surface is below that percent.
  */

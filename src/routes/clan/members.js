@@ -1,4 +1,12 @@
-/** Clan members and rank config: /clan/members, /clan/member/:discordId, /clan/resolve-rsns, /clan/ranks/config. */
+/**
+ * Clan member records and the rank ladder, for the site's staff pages and profiles.
+ * - GET /clan/members: signed in + manage_users, view_admin, manage_osrs or is_seasonal_team_member
+ * - GET /clan/member/:discordId: signed in; another member's record needs manage_users, view_admin or manage_osrs
+ * - POST /clan/members, DELETE /clan/member/:discordId: signed in + manage_users
+ * - POST /clan/resolve-rsns: signed in + Events Team brigadier+ (viewerHasEventsPhotoAccess)
+ * - GET /clan/ranks/config: public
+ * Super admins pass every check.
+ */
 
 import { json, error } from '../../utils/response.js';
 import { getAuthUser, getUserPermissions, isSuperAdmin } from '../../utils/auth.js';

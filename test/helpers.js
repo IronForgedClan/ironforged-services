@@ -1,5 +1,5 @@
 /**
- * Shared seed helpers for ironforged-services Workers Vitest suites.
+ * Shared setup for the Worker test suites: creates the tables, seeds users and builds requests.
  */
 import { createJWT } from '../src/utils/jwt.js';
 import { initAuthTables, initClanTables } from '../src/db/init.js';

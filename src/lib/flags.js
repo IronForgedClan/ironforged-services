@@ -1,3 +1,5 @@
+/** CRONS_ENABLED and MAINTENANCE switches, checked by index.js before crons and writes. */
+
 const MAINTENANCE_BODY = JSON.stringify({
   error: 'maintenance',
   message: 'Moving servers, back shortly.',

@@ -1,4 +1,4 @@
-/** Dispatcher for every /auth/* route: login and session first, then staff user admin. */
+/** Dispatcher for every /auth/* route, called from src/index.js: session.js first, then users.js. Each lists its guards. */
 
 import { handleSessionRoutes } from './session.js';
 import { handleUserAdminRoutes } from './users.js';

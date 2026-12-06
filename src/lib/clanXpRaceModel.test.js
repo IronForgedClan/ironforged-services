@@ -1,3 +1,6 @@
+/**
+ * Unit tests for lib/clanXpRaceModel.js: the cache-busted model path and the .glb upload checks.
+ */
 import { describe, expect, it } from 'vitest';
 import {
   buildXpRaceModelPublicPath,

@@ -1,3 +1,6 @@
+/**
+ * Tests for the homepage slide store (seeding, ordering, removal) and its routes.
+ */
 import { createExecutionContext, env } from 'cloudflare:test';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import worker from '../src/index.js';

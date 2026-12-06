@@ -2,7 +2,7 @@
 /**
  * Copies Iron Forged data from the old yume-api databases/buckets (personal Cloudflare account) into this
  * Worker's databases/buckets (Ironforged Clan account). Idempotent: every write is an upsert, R2 copies skip
- * keys already present. Rehearsed in test week, run for real at cutover.
+ * keys already present. Run by hand: rehearsed in test week, for real at cutover.
  *
  *   node scripts/import-from-yume.mjs --from staging --to staging --event <id> [--dry-run]
  *

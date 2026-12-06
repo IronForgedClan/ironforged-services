@@ -1,5 +1,9 @@
 /**
- * Staff APIs for the notable-drop catalog (toggle what the plugin accepts).
+ * The notable-drop catalog (which bosses and items the plugin and Submit Drop accept), for the
+ * site's staff Drop Catalog page and the submit form.
+ * - GET /clan/drop-catalog/live: signed in
+ * - GET|POST /clan/drop-catalog, POST /clan/drop-catalog/bulk, GET|PATCH|DELETE /clan/drop-catalog/:id:
+ *   signed in + edit_cruddy, manage_osrs or is_seasonal_team_member (or super admin)
  */
 
 import { json, error } from '../utils/response.js';

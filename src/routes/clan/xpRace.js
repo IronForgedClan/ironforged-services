@@ -1,4 +1,10 @@
-/** Clan XP race: /clan/xp-race, /visibility, /model, /config, /sync-tick. Config, model and sync are admiral+. */
+/**
+ * The Clan Skills XP race page and its staff controls. "Admiral+" is viewerHasAdmiralPlusAccess.
+ * - GET /clan/xp-race/model: public (the custom character .glb)
+ * - GET /clan/xp-race/visibility: signed in
+ * - GET /clan/xp-race: signed in, plus admiral+ while the race's visibility scope is 'admiral'
+ * - POST|DELETE /clan/xp-race/model, GET|PUT /clan/xp-race/config, POST /clan/xp-race/sync-tick: admiral+
+ */
 
 import { json, error } from '../../utils/response.js';
 import { getAuthUser } from '../../utils/auth.js';

@@ -1,3 +1,6 @@
+/**
+ * Worker tests for GET /sesh-author-map and POST /internal/sesh-hosts/resolve.
+ */
 import { createExecutionContext, env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import worker from '../src/index.js';
