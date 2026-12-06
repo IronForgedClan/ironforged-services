@@ -31,7 +31,7 @@ let cronRunning = false;
  * @param {D1Database} db
  * @returns {Promise<void>}
  */
-export async function ensureAttendanceNameSyncState(db) {
+async function ensureAttendanceNameSyncState(db) {
   await db
     .prepare(
       `CREATE TABLE IF NOT EXISTS attendance_name_sync_state (
@@ -77,7 +77,7 @@ function sanitizeName(value, maxLength = 50) {
  *   presentKeys: Set<string>
  * }>}
  */
-export async function listAttendanceNameKeys(db) {
+async function listAttendanceNameKeys(db) {
   const nameCounts = new Map();
   const hostCounts = new Map();
   const presentKeys = new Set();
@@ -219,7 +219,7 @@ export async function fetchGroupNameChanges(env, opts) {
  *   history: Array<{ oldName: string, newName: string }>
  * }>}
  */
-export function buildProposalsForPlayer(currentRsn, changes, attendance) {
+function buildProposalsForPlayer(currentRsn, changes, attendance) {
   const current = sanitizeName(currentRsn);
   const currentKey = normalizeRsnKey(current);
   if (!currentKey || !Array.isArray(changes) || changes.length === 0) return [];

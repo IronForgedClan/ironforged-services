@@ -36,7 +36,7 @@ export function isAllowedOrigin(origin, env) {
  * @param {object} env
  * @returns {object} CORS headers
  */
-export function getCorsHeaders(request, env) {
+function getCorsHeaders(request, env) {
   const origin = request.headers.get('Origin');
   const site = siteHosts(env).site;
   const allowedOrigin = isAllowedOrigin(origin, env) ? origin : site ? `https://${site}` : null;
@@ -93,7 +93,7 @@ const PUBLIC_CORS_HEADERS = {
  * CORS for the public Iron Forged API host (no cookies / credentials).
  * @returns {object}
  */
-export function getPublicCorsHeaders() {
+function getPublicCorsHeaders() {
   return { ...PUBLIC_CORS_HEADERS };
 }
 

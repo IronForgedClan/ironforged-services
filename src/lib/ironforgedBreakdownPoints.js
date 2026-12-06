@@ -33,7 +33,7 @@ const METRIC_KEY_ALIASES = {
  * @param {unknown} name
  * @returns {string}
  */
-export function toIronforgedMetricKey(name) {
+function toIronforgedMetricKey(name) {
   const key = String(name || '')
     .trim()
     .toLowerCase()

@@ -26,7 +26,7 @@
  *
  * Databases:
  * - AUTH_DB (D1)         - Auth, RBAC, sessions
- * - EVENT_TRACK_DB (D1)  - Clan data, OSRS automation, attendance
+ * - EVENT_TRACK_DB (D1)  - Clan data, attendance
  *
  * @version see version.json
  */
@@ -189,13 +189,9 @@ const worker = {
     const { runAuditedCron } = await import('./lib/audit.js');
 
     ctx.waitUntil(runAuditedCron(env, 'sheet_mirror', () => runSheetMirrorCron(env)));
-    // seasonal_analytics cron disabled 2026-10-16: it fanned out one WOM /gained call per member
-    // and WOM admins flagged the volume. The staff Seasonal Breakdown still computes on demand.
     // Mirror Iron Forged API (mithril/runite) into D1 — members, scores, breakdowns, ingots.
     // Rate-limited (30/min/route); cursor sync targets ~1h freshness.
     ctx.waitUntil(runAuditedCron(env, 'ironforged_mirror', () => runIronforgedMirrorCron(env)));
-    // clan_xp_race cron disabled 2026-10-16 for the same WOM volume reason. The admin sync
-    // button still steps it by hand; GET /clan/xp-race serves the last published snapshot.
     // Attendance: once a day, WOM group name-change feed → auto-rename attendance name + host rows.
     ctx.waitUntil(
       runAuditedCron(env, 'attendance_name_sync', () => runAttendanceNameSyncCron(env)),

@@ -28,7 +28,7 @@ const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
  * @param {D1Database} db The EVENT_TRACK_DB binding.
  * @returns {Promise<void>}
  */
-export async function ensureSeasonalTeamsTable(db) {
+async function ensureSeasonalTeamsTable(db) {
   await db
     .prepare(
       `CREATE TABLE IF NOT EXISTS seasonal_teams (

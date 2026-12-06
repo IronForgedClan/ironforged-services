@@ -64,7 +64,7 @@ export function mapIronforgedRoleToRbac(ifRole) {
  * @param {{ is_prospect?: number|boolean, role?: string|null }} row
  * @returns {Set<string>}
  */
-export function desiredManagedRolesForMember(row) {
+function desiredManagedRolesForMember(row) {
   const desired = new Set();
   if (row.is_prospect) {
     desired.add('prospect');

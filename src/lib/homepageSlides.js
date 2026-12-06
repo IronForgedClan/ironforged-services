@@ -3,10 +3,10 @@
  */
 
 const SEED_FLAG = 'homepage_slides.seeded';
-export const CAPTION_MAX = 120;
+const CAPTION_MAX = 120;
 
 /** The photos the site shipped with (ironforged-pages public/clan-slideshow), in their original order. */
-export const HOMEPAGE_SEED = [
+const HOMEPAGE_SEED = [
   { file: '3year_annivsary', caption: 'Three year anniversary' },
   { file: 'Toa_thursdays', caption: 'Tombs of Amascut Thursdays' },
   { file: 'guardians', caption: 'Guardians of the Rift' },

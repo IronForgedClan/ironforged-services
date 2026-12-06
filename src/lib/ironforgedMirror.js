@@ -22,7 +22,7 @@ const BUDGET = {
 const MEMBERS_REFRESH_MS = 30 * 60 * 1000;
 
 /** Soft target: re-sync a member score/breakdown within this window. */
-export const IRONFORGED_FRESHNESS_MS = 60 * 60 * 1000;
+const IRONFORGED_FRESHNESS_MS = 60 * 60 * 1000;
 
 let mirrorRunning = false;
 
@@ -675,10 +675,10 @@ export async function runIronforgedMirrorCron(env, opts = {}) {
 }
 
 /** Minimum gap between manual per-member ingot pulls (IF route rate limit is 30/min). */
-export const MANUAL_INGOTS_COOLDOWN_MS = 60 * 1000;
+const MANUAL_INGOTS_COOLDOWN_MS = 60 * 1000;
 
 /** Minimum gap between manual per-member score/breakdown pulls (two IF routes per sync). */
-export const MANUAL_POINTS_COOLDOWN_MS = 60 * 1000;
+const MANUAL_POINTS_COOLDOWN_MS = 60 * 1000;
 
 /**
  * Resolve an IF roster row for a profile identity (discord id preferred, then rsn_key).

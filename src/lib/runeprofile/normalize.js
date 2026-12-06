@@ -17,8 +17,8 @@ export const ACTIVITY_TYPES = [
 ];
 
 /** Undocumented-but-stable CDN helpers from the RuneProfile site. */
-export const RUNEPROFILE_ITEM_CDN = 'https://cdn.runeprofile.com/item';
-export const RUNEPROFILE_OG_BASE = 'https://runeprofile.com/og';
+const RUNEPROFILE_ITEM_CDN = 'https://cdn.runeprofile.com/item';
+const RUNEPROFILE_OG_BASE = 'https://runeprofile.com/og';
 
 /**
  * Parse RuneProfile timestamps ("2026-08-10 04:17:32.742316") as UTC.
@@ -26,7 +26,7 @@ export const RUNEPROFILE_OG_BASE = 'https://runeprofile.com/og';
  * @param {string|null|undefined} value
  * @returns {Date|null}
  */
-export function parseTimestamp(value) {
+function parseTimestamp(value) {
   if (!value) return null;
   const raw = String(value).trim();
   const iso =
@@ -37,41 +37,12 @@ export function parseTimestamp(value) {
 }
 
 /**
- * Collection-log items use quantity === 0 for "not obtained" (no boolean).
- *
- * @param {{ quantity?: number }|null|undefined} item
- */
-export function isObtained(item) {
-  return Number(item?.quantity || 0) > 0;
-}
-
-/**
- * Derive combat level from a skills array (panel-order skill objects with `name` + `level`).
- *
- * @param {Array<{ name?: string, level?: number }>} skills
- * @returns {number}
- */
-export function combatLevel(skills) {
-  const list = Array.isArray(skills) ? skills : [];
-  const levelOf = (name) => {
-    const row = list.find((s) => String(s?.name || '').toLowerCase() === name.toLowerCase());
-    return Number(row?.level) || 1;
-  };
-  const base =
-    0.25 * (levelOf('Defence') + levelOf('Hitpoints') + Math.floor(levelOf('Prayer') / 2));
-  const melee = 0.325 * (levelOf('Attack') + levelOf('Strength'));
-  const range = 0.325 * Math.floor(levelOf('Ranged') * 1.5);
-  const mage = 0.325 * Math.floor(levelOf('Magic') * 1.5);
-  return Math.floor(base + Math.max(melee, range, mage));
-}
-
-/**
  * Human-readable activity line. Prefer `enriched.*`, fall back to raw ids.
  *
  * @param {Record<string, any>} activity
  * @returns {string}
  */
-export function describeActivity(activity) {
+function describeActivity(activity) {
   if (!activity || typeof activity !== 'object') return 'unknown';
   const enriched =
     activity.enriched && typeof activity.enriched === 'object' ? activity.enriched : {};
@@ -112,7 +83,7 @@ export function describeActivity(activity) {
  *
  * @param {Record<string, any>} activity
  */
-export function activityId(activity) {
+function activityId(activity) {
   const username = activity?.account?.username || '';
   return `${username}|${activity?.type || ''}|${activity?.createdAt || ''}|${JSON.stringify(activity?.data || {})}`;
 }
@@ -123,7 +94,7 @@ export function activityId(activity) {
  * @param {Record<string, any>} activity
  * @returns {string|null}
  */
-export function activityItemIconUrl(activity) {
+function activityItemIconUrl(activity) {
   const itemId = Number(activity?.data?.itemId);
   if (!Number.isFinite(itemId) || itemId <= 0) return null;
   return `${RUNEPROFILE_ITEM_CDN}/${Math.floor(itemId)}.png`;

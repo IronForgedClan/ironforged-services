@@ -2,7 +2,7 @@
  * Images are stored as R2 keys and served by this Worker at /media/<key>, so no row holds a domain.
  */
 
-export const MEDIA_PREFIXES = ['seasonal-drops/', 'homepage-slides/', 'rank-icons/'];
+const MEDIA_PREFIXES = ['seasonal-drops/', 'homepage-slides/', 'rank-icons/'];
 
 /** @returns {boolean} True for a servable key: one of the three prefixes, no traversal or odd characters. */
 export function isMediaKey(key) {

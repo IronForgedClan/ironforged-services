@@ -9,10 +9,10 @@
 export const XP_FOR_99 = 13_034_431;
 
 /** Hard cap for experience in a single skill. */
-export const XP_CAP = 200_000_000;
+const XP_CAP = 200_000_000;
 
 /** Highest virtual level we resolve (wiki table through 126 / max XP). */
-export const MAX_VIRTUAL_LEVEL = 126;
+const MAX_VIRTUAL_LEVEL = 126;
 
 /** Precomputed cumulative XP thresholds: index = level, value = XP required to reach that level. */
 const XP_THRESHOLDS = (() => {
@@ -33,7 +33,7 @@ const XP_THRESHOLDS = (() => {
  * @param {number} level Target level (1–126).
  * @returns {number} XP threshold (0 for level 1).
  */
-export function xpForLevel(level) {
+function xpForLevel(level) {
   const lvl = Math.floor(Number(level));
   if (!Number.isFinite(lvl) || lvl <= 1) return 0;
   if (lvl >= MAX_VIRTUAL_LEVEL) return XP_CAP;

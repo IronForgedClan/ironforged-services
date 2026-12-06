@@ -73,15 +73,8 @@ const SYNC_STATE_KEY = 'clan_xp_race::sync_state';
 const JOB_STATE_KEY = 'clan_xp_race::sync_job';
 const BULK_FETCH_KEY = 'clan_xp_race::last_bulk_fetch';
 
-/** Short-lived lock so overlapping cron ticks do not double WOM load. */
-const LOCK_KEY = 'clan_xp_race::lock';
-const LOCK_TTL_MS = 2 * 60 * 1000;
-
-/** How stale the published snapshot may be before cron starts a new pass. */
-export const XP_RACE_CRON_REFRESH_MS = 10 * 60 * 1000;
-
-/** @type {boolean} */
-let cronRunning = false;
+/** Minimum gap between Wise Old Man bulk-gained fetches. */
+const XP_RACE_CRON_REFRESH_MS = 10 * 60 * 1000;
 
 /**
  * @param {string} rsn
@@ -100,7 +93,7 @@ function normalizeRsnKey(rsn) {
  * @param {number|null} etaHours
  * @returns {string|null}
  */
-export function formatEtaLabel(etaHours) {
+function formatEtaLabel(etaHours) {
   if (etaHours == null || !Number.isFinite(etaHours) || etaHours < 0) return null;
   if (etaHours < 1) {
     const mins = Math.max(1, Math.round(etaHours * 60));
@@ -448,7 +441,7 @@ export function computeCountedMerge(previousRows, newRawByKey, xpFor99Scaled) {
  * @param {unknown} value
  * @returns {number}
  */
-export function normalizeXpScale(value) {
+function normalizeXpScale(value) {
   const n = Number(value);
   if (!Number.isFinite(n) || n <= 0) return 1;
   return Math.min(100, Math.max(0.25, Math.round(n * 1000) / 1000));
@@ -546,7 +539,6 @@ async function resetXpRaceData(db, keepStartAt = null) {
     await db.prepare('DELETE FROM clan_app_config WHERE key = ?').bind(SNAPSHOT_KEY).run();
     await db.prepare('DELETE FROM clan_app_config WHERE key = ?').bind(SYNC_STATE_KEY).run();
     await db.prepare('DELETE FROM clan_app_config WHERE key = ?').bind(JOB_STATE_KEY).run();
-    await db.prepare('DELETE FROM clan_app_config WHERE key = ?').bind(LOCK_KEY).run();
     await db.prepare('DELETE FROM clan_xp_race_bulk_staging').run();
   } catch {
     /* best-effort */
@@ -630,7 +622,7 @@ export async function writeXpRaceConfig(db, input) {
  * @param {string} startIso
  * @param {number} [xpScale]
  */
-export async function republishXpRaceSnapshot(db, startIso, xpScale) {
+async function republishXpRaceSnapshot(db, startIso, xpScale) {
   const sync = (await readJsonConfig(db, SYNC_STATE_KEY)) || {};
   const scale = normalizeXpScale(xpScale ?? (await readXpRaceConfig(db)).xpScale);
   // Re-apply freeze rules when scale changes so counted XP matches the new 99 cap.
@@ -1399,92 +1391,6 @@ export async function runXpRaceSyncStep(db, env, opts = {}) {
     rosterSize: Number(job.rosterSize) || 0,
     persisted: Number(job.persisted) || 0,
   };
-}
-
-/**
- * Decides whether this cron minute should continue a job, start a new pass, or wait.
- *
- * @param {{ active?: boolean }|null|undefined} job
- * @param {{ computedAt?: string }|null|undefined} snapshot
- * @param {number} [nowMs]
- * @param {number} [refreshMs]
- * @returns {{ action: 'skip'|'step'|'start', reason: string }}
- */
-export function planXpRaceCronTick(
-  job,
-  snapshot,
-  nowMs = Date.now(),
-  refreshMs = XP_RACE_CRON_REFRESH_MS,
-) {
-  if (job && job.active) {
-    return { action: 'step', reason: 'continue' };
-  }
-  const computedAt = snapshot?.computedAt ? Date.parse(String(snapshot.computedAt)) : NaN;
-  if (Number.isFinite(computedAt) && nowMs - computedAt < refreshMs) {
-    return { action: 'skip', reason: 'fresh' };
-  }
-  return { action: 'start', reason: Number.isFinite(computedAt) ? 'stale' : 'missing' };
-}
-
-/**
- * Scheduled entrypoint: one sync stage per minute (same path as the admin button).
- *
- * @param {Record<string, unknown>} env
- * @returns {Promise<object>}
- */
-export async function runClanXpRaceCron(env) {
-  if (cronRunning) return { skipped: true, reason: 'overlap_memory' };
-  const db = env?.EVENT_TRACK_DB;
-  if (!db) return { skipped: true, reason: 'no_db' };
-
-  cronRunning = true;
-  try {
-    await ensureXpRaceTables(db);
-
-    // D1 lock across isolates.
-    const lockRow = await db
-      .prepare('SELECT value FROM clan_app_config WHERE key = ?')
-      .bind(LOCK_KEY)
-      .first()
-      .catch(() => null);
-    const lockTs = Number(lockRow?.value) || 0;
-    if (lockTs > 0 && Date.now() - lockTs < LOCK_TTL_MS) {
-      return { skipped: true, reason: 'overlap_lock' };
-    }
-    await db
-      .prepare(
-        'INSERT OR REPLACE INTO clan_app_config (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)',
-      )
-      .bind(LOCK_KEY, String(Date.now()))
-      .run()
-      .catch(() => {});
-
-    try {
-      const job = (await readJsonConfig(db, JOB_STATE_KEY)) || {};
-      const snapshot = (await readJsonConfig(db, SNAPSHOT_KEY)) || {};
-      const plan = planXpRaceCronTick(job, snapshot);
-      if (plan.action === 'skip') {
-        return { skipped: true, reason: plan.reason };
-      }
-      const summary = await runXpRaceSyncStep(db, env, {
-        reset: plan.action === 'start',
-        womTimeoutMs: 20000,
-        womAttempts: 2,
-      });
-      console.log('[clan-xp-race]', JSON.stringify({ ...summary, cronPlan: plan.reason }));
-      return summary;
-    } finally {
-      await db
-        .prepare(
-          'INSERT OR REPLACE INTO clan_app_config (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)',
-        )
-        .bind(LOCK_KEY, '0')
-        .run()
-        .catch(() => {});
-    }
-  } finally {
-    cronRunning = false;
-  }
 }
 
 /**

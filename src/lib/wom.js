@@ -18,7 +18,7 @@
 import { siteHosts } from './siteDomain.js';
 import { getCachedJson, setCachedJson } from './d1JsonCache.js';
 
-export const WOM_API = 'https://api.wiseoldman.net/v2';
+const WOM_API = 'https://api.wiseoldman.net/v2';
 /** Iron Forged group on WOM. */
 export const WOM_GROUP_ID = 4446;
 

@@ -11,7 +11,7 @@ import { siteHosts } from './siteDomain.js';
 import { cloudflareApi, metricsConfigError } from './adminOps.js';
 
 /** Daily call budgets per outbound service: the line each bar is drawn against. */
-export const EXTERNAL_BUDGETS = {
+const EXTERNAL_BUDGETS = {
   WOM: 300,
   'Iron Forged': 40000,
   Google: 5000,

@@ -15,7 +15,7 @@ import {
 const style = (border, fill, mark) => ({ border, fill, mark, text: '#ffffffff' });
 const LOCKED = style('#3a2a24ff', '#00000066', null);
 
-export const DELVE_STYLES = {
+const DELVE_STYLES = {
   default: LOCKED,
   locked: LOCKED,
   open: style('#fbbf24ff', '#fbbf2426', null),

@@ -3,11 +3,10 @@
  * Claiming later matches approved rows to a catalog; no seasonal event required.
  */
 
-import { catalogAllowsDrop } from './seasonalDropSubmit.js';
 import { mediaKeyFromValue } from './media.js';
 
 export const DROP_INBOX_STATUSES = ['pending', 'approved', 'rejected'];
-export const DROP_INBOX_SOURCES = ['plugin', 'web'];
+const DROP_INBOX_SOURCES = ['plugin', 'web'];
 
 const LIST_MAX = 100;
 const LIST_DEFAULT = 40;
@@ -47,7 +46,7 @@ function parseDataJson(raw) {
  * @param {D1Database} db
  * @returns {Promise<void>}
  */
-export async function ensureDropInboxTable(db) {
+async function ensureDropInboxTable(db) {
   // Share a done flag, never the in-flight promise: if the request that started the DDL is cancelled
   // (client gone), its D1 calls are cancelled too and every request awaiting that promise hangs
   // forever. Concurrent cold requests each run the idempotent DDL instead.
@@ -127,7 +126,7 @@ function pickPayloadString(data, ...keys) {
  * @param {string} iso
  * @returns {{ date: string, time: string }}
  */
-export function splitInboxTimestamp(iso) {
+function splitInboxTimestamp(iso) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return { date: '', time: '' };
   const stamp = date.toISOString();
@@ -387,7 +386,7 @@ export async function reviewDropInbox(db, id, review) {
  * @param {object} row
  * @returns {Promise<{ deleted: boolean, key: string|null }>}
  */
-export async function removeInboxScreenshot(bucket, row) {
+async function removeInboxScreenshot(bucket, row) {
   const key = resolveInboxScreenshotKey(row, row?.data);
   if (!key || !bucket) return { deleted: false, key };
   try {
@@ -450,42 +449,4 @@ export async function purgeRejectedDropInbox(db, bucket) {
     }
   }
   return { deleted, screenshots };
-}
-
-/**
- * Whether a stored drop falls inside an event's configured window.
- *
- * @param {{ created_at?: string }} row
- * @param {{ starts_at?: string, ends_at?: string }} event
- * @returns {boolean}
- */
-export function dropInEventWindow(row, event) {
-  const created = Date.parse(String(row?.created_at || ''));
-  const start = Date.parse(String(event?.starts_at || ''));
-  const end = Date.parse(String(event?.ends_at || ''));
-  if (!Number.isFinite(created) || !Number.isFinite(start) || !Number.isFinite(end)) return false;
-  return created >= start && created < end;
-}
-
-/**
- * Unclaimed approved drops whose boss/item is in the live catalog.
- *
- * @param {D1Database} db
- * @param {Array<{ boss_key?: string, item_name?: string }>} catalog
- * @returns {Promise<object[]>}
- */
-export async function listClaimableDrops(db, catalog) {
-  await ensureDropInboxTable(db);
-  const rows = await db
-    .prepare(
-      `SELECT * FROM drop_inbox
-       WHERE event_id IS NULL
-         AND reviewed_status = 'approved'
-       ORDER BY created_at ASC`,
-    )
-    .all();
-
-  return (rows?.results || [])
-    .filter((row) => catalogAllowsDrop(catalog, row.boss, row.item))
-    .map(presentDropInboxRow);
 }

@@ -12,7 +12,7 @@ const JWT_EXPIRY = 7 * 24 * 60 * 60 * 1000; // 7 days
  * @param {Request} request
  * @returns {object}
  */
-export function parseCookies(request) {
+function parseCookies(request) {
   const cookieHeader = request.headers.get('Cookie') || '';
   const cookies = {};
   cookieHeader.split(';').forEach((cookie) => {
@@ -45,7 +45,7 @@ export function createCookie(name, value, options = {}) {
  * @param {Request} request
  * @returns {string|null}
  */
-export function getAuthToken(request) {
+function getAuthToken(request) {
   // Try cookie first
   const cookies = parseCookies(request);
   if (cookies.auth_token) return cookies.auth_token;
