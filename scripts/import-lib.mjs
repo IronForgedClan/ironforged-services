@@ -150,7 +150,7 @@ export const dropCacheConfig = (rows) =>
 
 /** Splits rows with and without a discord_id; the latter can't use the discord_id conflict key. */
 export function withDiscordId(rows) {
-	return { keep: rows.filter((r) => r.discord_id), rest: rows.filter((r) => !r.discord_id) };
+	return { keep: rows.filter((r) => r.discord_id), rest: rows.filter((r) => !r.discord_id).map((r) => ({ ...r, discord_id: null })) };
 }
 
 /** Insert each row unless the target already has one with the same `matchCol` (case-insensitive). For keyless rows. */
@@ -159,7 +159,7 @@ export function insertIfAbsentSql(table, rows, matchCol, { omit = [] } = {}) {
 		.map((row) => {
 			const cols = Object.keys(row).filter((c) => !omit.includes(c));
 			const vals = cols.map((c) => q(row[c])).join(', ');
-			return `INSERT INTO ${id(table)} (${cols.map(id).join(', ')}) SELECT ${vals} WHERE NOT EXISTS (SELECT 1 FROM ${id(table)} WHERE discord_id IS NULL AND ${id(matchCol)} = ${q(row[matchCol])} COLLATE NOCASE);`;
+			return `INSERT INTO ${id(table)} (${cols.map(id).join(', ')}) SELECT ${vals} WHERE NOT EXISTS (SELECT 1 FROM ${id(table)} WHERE ${id(matchCol)} = ${q(row[matchCol])} COLLATE NOCASE);`;
 		})
 		.join('\n');
 }
