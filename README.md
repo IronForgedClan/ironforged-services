@@ -32,7 +32,7 @@ src/
   routes/
     auth/             session.js (login, callback, /auth/me, logout, page access), users.js (/auth/admin/*)
     clan/             index.js dispatcher, then one file per area: members, profile, suggestions,
-                      seasonalAdmin, submitDrop, xpRace; shared helpers in shared, sheets,
+                      seasonalAdmin, submitDrop; shared helpers in shared, sheets,
                       seasonalEvent, seasonalSheet
     *.js              attendance, delve, dropCatalog, dropInbox, forgeHeat, health, homepageSlides,
                       internal, media, osrs, publicApi (/plugins/*), seasonalSignups, sesh, admin
@@ -41,6 +41,7 @@ src/
   data/               drop catalog seed
 scripts/              CI checks, staging login, the one-time import from yume-api, one-off ops scripts
 test/                 route tests (workerd via @cloudflare/vitest-pool-workers); src/lib/*.test.js are unit tests
+archive/              retired features kept for reference (see each README); not bundled, linted or tested
 ```
 
 Every file opens with a header saying what it does and who calls it; route files list their routes

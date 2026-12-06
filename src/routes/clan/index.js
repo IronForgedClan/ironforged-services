@@ -20,7 +20,6 @@ import { handleMemberRoutes } from './members.js';
 import { handleSeasonalAdminRoutes } from './seasonalAdmin.js';
 import { handleSubmitDropRoutes } from './submitDrop.js';
 import { handleProfileRoutes } from './profile.js';
-import { handleXpRaceRoutes } from './xpRace.js';
 
 /**
  * Clan routes. Returns null when no route here matches.
@@ -81,7 +80,6 @@ export async function handleClanRoutes(request, env, url, ctx) {
     (await handleMemberRoutes(request, env, url)) ??
     (await handleSeasonalAdminRoutes(request, env, url, ctx)) ??
     (await handleSubmitDropRoutes(request, env, url)) ??
-    (await handleProfileRoutes(request, env, url)) ??
-    (await handleXpRaceRoutes(request, env, url))
+    (await handleProfileRoutes(request, env, url))
   );
 }

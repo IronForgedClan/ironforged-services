@@ -5,3 +5,5 @@ tmp
 package-lock.json
 # Large generated seed data, not hand-edited
 src/data/*.json
+# Retired features kept as they were, not maintained
+archive
