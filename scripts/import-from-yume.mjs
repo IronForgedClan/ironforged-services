@@ -7,6 +7,7 @@
  *   node scripts/import-from-yume.mjs --from staging --to staging --event <id> [--dry-run]
  *
  * Env: SOURCE_CLOUDFLARE_API_TOKEN / SOURCE_CLOUDFLARE_ACCOUNT_ID (reads; fall back to CLOUDFLARE_*),
+ *      both account ids are required and must be the two fixed ids in import-lib (SOURCE_/TARGET_ACCOUNT_ID),
  *      SOURCE_R2_CLOUDFLARE_API_TOKEN (optional: a separate R2-read token for the source bucket reads),
  *      TARGET_CLOUDFLARE_API_TOKEN / TARGET_CLOUDFLARE_ACCOUNT_ID (writes; not needed for --dry-run).
  * The only HTTP call is GET <old prod API>/clan/ranks/config (our own API). A dry run writes nothing anywhere.
@@ -35,6 +36,7 @@ import {
   teamRoleIds,
   isNotFound,
   parseJsonc,
+  assertSourceReadOnly,
 } from './import-lib.mjs';
 import { IF_MANAGED_ROLE_IDS, IF_PROTECTED_ROLE_IDS } from '../src/lib/ironforgedMembershipSync.js';
 
@@ -100,6 +102,7 @@ const IMAGE_COLUMNS = { drop_inbox: ['screenshot_url'], homepage_slides: ['image
 
 const WIN = process.platform === 'win32';
 function wrangler(args, creds, config, staging) {
+  if (config === SOURCE_CONFIG) assertSourceReadOnly(args);
   const full = ['wrangler', ...args, '--config', config, ...(staging ? ['--env', 'staging'] : [])];
   return execFileSync(
     'npx',
