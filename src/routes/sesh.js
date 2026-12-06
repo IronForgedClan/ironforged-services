@@ -1,7 +1,7 @@
 /**
  * The sesh.fyi events calendar: host names for sesh-calendar-worker and the site's manual resync.
  * - GET /sesh-author-map: X-Service-Key header must equal SERVICE_KEY
- * - POST /sesh/sync (alias /sesh-sync): signed in + manage_events, view_events_admin or is_events_team_member (or super admin)
+ * - POST /sesh/sync: signed in + manage_events, view_events_admin or is_events_team_member (or super admin)
  */
 
 import { json, error } from '../utils/response.js';
@@ -115,7 +115,7 @@ export async function handleSeshRoutes(request, env, url) {
   // sesh-calendar-worker to re-pull sesh.fyi and re-sync the Google Sheet.
   // Proxies to the worker's /sync using the server-held SERVICE_KEY so the
   // worker secret never reaches the browser.
-  if (method === 'POST' && (url.pathname === '/sesh/sync' || url.pathname === '/sesh-sync')) {
+  if (method === 'POST' && url.pathname === '/sesh/sync') {
     const user = await getAuthUser(request, env);
     if (!user) return error('Not authenticated', 401);
 

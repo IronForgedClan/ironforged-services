@@ -1,6 +1,6 @@
 /**
  * Health probes for uptime checks and the staff Health board (admin.js calls /health in-process).
- * - GET /, GET /health, GET /health/ironforged-bot: public
+ * - GET /, GET /health: public
  */
 
 import { json } from '../utils/response.js';
@@ -94,31 +94,6 @@ async function probeIronforgedBot(env) {
 export async function handleHealthRoutes(request, env, url) {
   const { method } = request;
 
-  // GET /health/ironforged-bot — CORS-friendly proxy of IF /health for the staff console.
-  if (method === 'GET' && url.pathname === '/health/ironforged-bot') {
-    const bot = await probeIronforgedBot(env);
-    const status =
-      bot.status === 'ok' ? 'healthy' : bot.status === 'degraded' ? 'degraded' : 'down';
-    const checks = {};
-    if (bot.db != null) {
-      checks.db = ['ok', 'healthy'].includes(String(bot.db).toLowerCase())
-        ? 'healthy'
-        : 'unhealthy';
-    }
-    return json({
-      status,
-      service: 'ironforged-bot',
-      version: bot.version,
-      checks,
-      environment: bot.environment,
-      api_label: bot.label,
-      api_base: bot.baseUrl,
-      upstream_http: bot.httpStatus,
-      ...(bot.error ? { error: bot.error } : {}),
-      timestamp: new Date().toISOString(),
-    });
-  }
-
   // GET /health - this Worker's version and D1 checks
   if (method === 'GET' && url.pathname === '/health') {
     const checks = {};
@@ -210,9 +185,7 @@ export async function handleHealthRoutes(request, env, url) {
       description: 'Iron Forged clan API: auth, clan data, events and plugin endpoints',
       endpoints: {
         health: 'GET /health',
-        ironforged_bot_health: 'GET /health/ironforged-bot',
         auth: '/auth/*',
-        auth_providers: 'GET /auth/providers',
         clan: '/clan/*',
         osrs: '/osrs/*',
         attendance: '/attendance/*',

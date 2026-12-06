@@ -1,15 +1,12 @@
 /**
- * Service-to-service endpoints for sesh-calendar-worker and the Iron Forged bot. Every route needs
+ * Service-to-service endpoints for sesh-calendar-worker. Every route needs
  * the X-Service-Key header to equal SERVICE_KEY (else 403):
- * POST /internal/sheets/write, POST /internal/sheets/read, POST /internal/sesh-hosts/resolve,
- * POST /internal/forge-heat/run, GET /internal/status.
+ * POST /internal/sheets/write, POST /internal/sheets/read, POST /internal/sesh-hosts/resolve.
  */
 
-import { APP_NAME } from '../version.js';
 import { json, error } from '../utils/response.js';
 import { base64urlEncode } from '../utils/jwt.js';
 import { lookupSeshHostsFromCache, normalizeSeshDiscordIds } from '../lib/seshAuthorMap.js';
-import { runForgeHeatCron } from '../lib/forgeHeatSync.js';
 
 /**
  * Verify the caller presented the shared service key.
@@ -280,36 +277,6 @@ export async function handleInternalRoutes(request, env, url) {
     } catch (err) {
       return error(err.message, 500);
     }
-  }
-
-  // =========================================================================
-  // SERVICE STATUS
-  // =========================================================================
-
-  // GET /internal/status - Internal service status
-  // POST /internal/forge-heat/run - compute today's Forge Heat now.
-  // Staging deliberately has no cron triggers, so this is the only way to get
-  // a reading on dev. `{ "force": true }` recomputes a day already stored.
-  if (method === 'POST' && url.pathname === '/internal/forge-heat/run') {
-    const force = url.searchParams.get('force') === 'true';
-    try {
-      return json(await runForgeHeatCron(env, { force }));
-    } catch (err) {
-      return error(`forge-heat run failed: ${err?.message ?? err}`, 500);
-    }
-  }
-
-  if (method === 'GET' && url.pathname === '/internal/status') {
-    return json({
-      service: APP_NAME,
-      status: 'healthy',
-      capabilities: {
-        google_sheets: !!(env.GOOGLE_SERVICE_ACCOUNT_EMAIL && env.GOOGLE_PRIVATE_KEY),
-        discord_oauth: !!(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET),
-        wom_api: !!env.WOM_API_KEY,
-      },
-      timestamp: new Date().toISOString(),
-    });
   }
 
   return null;
