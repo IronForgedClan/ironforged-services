@@ -34,6 +34,7 @@ import {
   seededRoleIds,
   teamRoleIds,
   isNotFound,
+  parseJsonc,
 } from './import-lib.mjs';
 import { IF_MANAGED_ROLE_IDS, IF_PROTECTED_ROLE_IDS } from '../src/lib/ironforgedMembershipSync.js';
 
@@ -122,13 +123,9 @@ const fail = (err, creds) =>
       .join('\n'),
   );
 
-/** Bucket name for a binding, read from a wrangler.jsonc (line comments only start a line in these files). */
+/** Bucket name for a binding, read from a wrangler.jsonc. */
 function bucketName(config, binding, staging) {
-  const json = JSON.parse(
-    readFileSync(config, 'utf8')
-      .replace(/^\s*\/\/.*$/gm, '')
-      .replace(/\/\*[\s\S]*?\*\//g, ''),
-  );
+  const json = parseJsonc(readFileSync(config, 'utf8'));
   const list = (staging ? json.env?.staging?.r2_buckets : json.r2_buckets) ?? [];
   const b = list.find((x) => x.binding === binding)?.bucket_name;
   if (!b || /^todo/i.test(b)) throw new Error(`No bucket configured for ${binding} in ${config}.`);
