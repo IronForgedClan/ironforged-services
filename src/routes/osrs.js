@@ -2,6 +2,7 @@
  * Clan-level Wise Old Man and RuneProfile reads for the site, cached in the isolate and in D1. All public:
  * GET /osrs/wom/group/month-stats, GET /osrs/wom/group/botw-sotw,
  * GET /osrs/runeprofile/clans/:name/activities, GET /osrs/runeprofile/clans/:name/feed.
+ * Also public: GET|HEAD /osrs/item-icon?name= (OSRS Wiki item image, edge-cached 30 days).
  */
 
 import { json, error } from '../utils/response.js';
@@ -159,11 +160,63 @@ async function fetchLiveBotwSotw(env) {
  * @param {Request} request
  * @param {object} env
  * @param {URL} url
+ * @param {ExecutionContext} [ctx] - Keeps the edge-cache write alive after the response is sent.
  * @returns {Promise<Response|null>}
  */
-export async function handleOsrsRoutes(request, env, url) {
+export async function handleOsrsRoutes(request, env, url, ctx) {
   const { method } = request;
   const db = env.EVENT_TRACK_DB;
+
+  // =========================================================================
+  // ITEM ICONS
+  // =========================================================================
+
+  // GET|HEAD /osrs/item-icon?name=Abyssal+whip — the wiki's item image, cached. Public: it is
+  // loaded by a plain <img>, so no cookie or auth header is ever sent.
+  //
+  // The clan feed draws one icon per line from an item *name*, and there are tens of thousands of
+  // possible items, so they cannot be vendored the way the skill and boss icons are. Going through
+  // here instead of straight to the wiki means Cloudflare holds each image at the edge and the
+  // browser keeps it for a month, so the wiki is asked once per item rather than once per page load.
+  if ((method === 'GET' || method === 'HEAD') && url.pathname === '/osrs/item-icon') {
+    const name = url.searchParams.get('name');
+    if (!name) return error('name required');
+
+    // A Worker's own response is not edge-cached automatically, only its subrequest is. Without
+    // this every first-time visitor pays a Worker round trip per icon, and the homepage asks for
+    // a couple of dozen.
+    const cache = caches.default;
+    const cacheKey = new Request(`https://item-icon.internal/${encodeURIComponent(name)}`);
+    const cached = await cache.match(cacheKey);
+    if (cached) return cached;
+
+    const file = /\.(png|gif|webp)$/i.test(name) ? name : `${name}.png`;
+    const target = `https://oldschool.runescape.wiki/w/Special:FilePath/${encodeURIComponent(
+      file.trim().replace(/\s+/g, '_'),
+    )}`;
+
+    try {
+      const res = await fetch(target, {
+        headers: { 'User-Agent': 'IronForged/site (ironforged.gg)' },
+        cf: { cacheEverything: true, cacheTtl: 2592000 },
+      });
+
+      // A name the wiki does not know is ordinary: the caller hides the image.
+      if (!res.ok) return new Response(null, { status: 404 });
+
+      const out = new Response(res.body, {
+        headers: {
+          'Content-Type': res.headers.get('Content-Type') || 'image/png',
+          'Cache-Control': 'public, max-age=2592000, immutable',
+        },
+      });
+
+      if (ctx) ctx.waitUntil(cache.put(cacheKey, out.clone()));
+      return out;
+    } catch (err) {
+      return error(err.message, 502);
+    }
+  }
 
   // =========================================================================
   // WISE OLD MAN API

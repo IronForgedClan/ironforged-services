@@ -101,7 +101,7 @@ const worker = {
       } else if (url.pathname.startsWith('/clan/')) {
         response = await handleClanRoutes(request, env, url, ctx);
       } else if (url.pathname.startsWith('/osrs/')) {
-        response = await handleOsrsRoutes(request, env, url);
+        response = await handleOsrsRoutes(request, env, url, ctx);
       } else if (url.pathname === '/forge-heat') {
         response = await handleForgeHeatRoutes(request, env, ctx);
       } else if (url.pathname.startsWith('/attendance')) {
