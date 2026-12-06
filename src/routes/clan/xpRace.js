@@ -217,7 +217,7 @@ export async function handleXpRaceRoutes(request, env, url) {
     });
   }
 
-  // GET /clan/xp-race - Published clan-as-player skills snapshot (read-only; filled by cron).
+  // GET /clan/xp-race - The published clan-as-player skills snapshot, written by the staff sync below.
   if (method === 'GET' && url.pathname === '/clan/xp-race') {
     const user = await getAuthUser(request, env);
     if (!user) return error('Not authenticated', 401);
@@ -232,7 +232,7 @@ export async function handleXpRaceRoutes(request, env, url) {
   }
 
   // POST /clan/xp-race/sync-tick - One interactive sync stage (admiral+).
-  // Body: { reset?: boolean }. Client loops until done/error; cron uses the same stepper.
+  // Body: { reset?: boolean }. The staff page calls it in a loop until done or error.
   if (method === 'POST' && url.pathname === '/clan/xp-race/sync-tick') {
     const user = await getAuthUser(request, env);
     if (!user) return error('Not authenticated', 401);
@@ -245,7 +245,7 @@ export async function handleXpRaceRoutes(request, env, url) {
     }
     const reset = Boolean(body?.reset);
     const summary = await runXpRaceSyncStep(db, env, { reset });
-    // Avoid flooding activity_logs on every intermediate tick — only start + terminal.
+    // Audit only the start and the end, not every intermediate tick.
     if (reset || summary?.done || summary?.error) {
       await auditUser(
         env,

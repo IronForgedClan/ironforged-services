@@ -33,7 +33,7 @@ async function addColumn(db, table, column) {
 export async function initAuthTables(db) {
   // --- Users and sessions ---
 
-  // One row per Discord account that has logged in. Read by getUser on every authenticated request.
+  // One row per Discord account that has logged in; getAuthUser reads it on every signed-in request.
   await db
     .prepare(
       `CREATE TABLE IF NOT EXISTS users (
@@ -55,7 +55,8 @@ export async function initAuthTables(db) {
     )
     .run();
 
-  // One row per login; getUser checks the JWT's session id is here and unexpired. Logout deletes it.
+  // One row per login; getAuthUser checks the JWT's session id is here and unexpired. Logout
+  // deletes it.
   await db
     .prepare(
       `CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, discord_id TEXT NOT NULL, token_hash TEXT NOT NULL, user_agent TEXT, ip_address TEXT, expires_at TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)`,

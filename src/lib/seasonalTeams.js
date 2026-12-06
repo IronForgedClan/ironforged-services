@@ -19,8 +19,6 @@ export const MAX_TEAMS = 10;
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
 /**
- * Create the roster table when missing.
- *
  * @param {D1Database} db The EVENT_TRACK_DB binding.
  * @returns {Promise<void>}
  */
@@ -60,8 +58,6 @@ export function normalizeMember(entry) {
 }
 
 /**
- * Validate a team colour.
- *
  * @param {unknown} value
  * @returns {string|null} The colour when it is `#RRGGBB`, else null so the plugin uses its default.
  */
@@ -176,8 +172,6 @@ async function lookupEventName(db, eventId) {
 }
 
 /**
- * Read the stored roster for an event.
- *
  * @param {D1Database} db
  * @param {string} eventId
  * @returns {Promise<{ teams: object[], updatedAt: string|null }>} Empty teams when nothing is configured.

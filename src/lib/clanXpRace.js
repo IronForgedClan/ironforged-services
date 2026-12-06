@@ -82,7 +82,7 @@ function normalizeRsnKey(rsn) {
 }
 
 /**
- * Formats an ETA in hours into a short human label.
+ * Short human label for an ETA in hours.
  *
  * @param {number|null} etaHours
  * @returns {string|null}
@@ -351,11 +351,10 @@ function normalizeXpScale(value) {
 }
 
 /**
- * Loads the singleton race config.
+ * Loads the singleton race config. `endedAt` is null until every tracked skill is capped
+ * (see `stampXpRaceEndedAt`).
  *
  * @param {D1Database} db
- * `endedAt` is null until every tracked skill is capped; see `stampXpRaceEndedAt`.
- *
  * @returns {Promise<{ startAt: string|null, xpScale: number, visibilityScope: 'member'|'admiral', displayName: string, endedAt: string|null, updatedAt: string|null, updatedBy: string|null }>}
  */
 export async function readXpRaceConfig(db) {
@@ -685,15 +684,6 @@ async function fetchGroupBulkSkillGains(startIso, endIso, env, opts = {}) {
 }
 
 /**
- * Builds the clan-as-player payload from persisted member XP rows.
- *
- * @param {D1Database} db
- * @param {string} startIso
- * @param {{ memberCount?: number, syncedMembers?: number, pass?: number, lastTickAt?: string|null, cursor?: number, syncedThisPass?: number }} [syncMeta]
- * @param {number} [xpScale] XP-per-level multiplier (4 = 4× XP needed per level).
- * @returns {Promise<object>}
- */
-/**
  * Loads durable member XP rows (raw WOM + counted-toward-99) for a race window.
  *
  * @param {D1Database} db
@@ -709,7 +699,7 @@ async function loadMemberXpRows(db, startIso) {
     .bind(startIso)
     .all()
     .catch(async () => {
-      // Pre-migration DBs may lack counted_skills_json — fall back to raw-only.
+      // If the counted column can't be read, serve raw gains only.
       const fallback = await db
         .prepare(
           `SELECT rsn_key, rsn, skills_json, fetched_at FROM clan_xp_race_member_xp WHERE start_at = ?`,
@@ -733,11 +723,8 @@ async function loadMemberXpRows(db, startIso) {
  * tracked skill's clan counted total has reached `xpFor99Scaled`. Takes the frozen-skill
  * list straight from `computeCountedMerge` so "is it capped" has exactly one definition.
  *
- * This is an observation timestamp, not the instant the last XP was earned. The cron
- * completes a full roster pass roughly every 20 minutes, so for any future race the
- * stamp lands within ~20 minutes of the real event. The first John Ironforged race is
- * the exception: it capped days before this detection shipped, so its `ended_at` is the
- * deploy date — when completion was noticed, not when it happened.
+ * This is an observation timestamp, not the instant the last XP was earned: it trails the
+ * real moment by up to one staff sync.
  *
  * Both guards live in SQL so the write is atomic:
  * - `ended_at IS NULL` — first detection wins; later passes never overwrite it.
@@ -799,12 +786,21 @@ async function recomputeCountedXp(db, startIso, xpScale) {
       ),
     );
   }
-  // Both publish paths (cron/admin sync and republish) funnel through here, so this is the
+  // Both publish paths (staff sync and republish) funnel through here, so this is the
   // one place completion has to be detected.
   await stampXpRaceEndedAt(db, startIso, frozenSkills);
   return { frozenSkills, memberCount: rows.length };
 }
 
+/**
+ * Builds the clan-as-player payload from persisted member XP rows.
+ *
+ * @param {D1Database} db
+ * @param {string} startIso
+ * @param {{ memberCount?: number, syncedMembers?: number, pass?: number, lastTickAt?: string|null, cursor?: number, syncedThisPass?: number }} [syncMeta]
+ * @param {number} [xpScale] XP-per-level multiplier (4 = 4× XP needed per level).
+ * @returns {Promise<object>}
+ */
 async function buildSnapshotFromDb(db, startIso, syncMeta = {}, xpScale = 1) {
   const startMs = Date.parse(startIso);
   const endMs = Date.now();
@@ -1373,8 +1369,8 @@ export async function getXpRaceResponse(db, _env = {}) {
     };
   }
 
-  // Rebuild when scale changes, or when an older snapshot predates the leaderboard /
-  // counted-XP freeze fields (skills show XP but topContributors is missing/empty).
+  // Rebuild when the scale changed, or when the snapshot has XP but no leaderboard
+  // (topContributors missing or empty).
   const scaleChanged = normalizeXpScale(snapshot.xpScale) !== xpScale;
   const missingLeaderboard =
     !Array.isArray(snapshot.topContributors) ||

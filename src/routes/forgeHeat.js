@@ -36,10 +36,8 @@ export async function handleForgeHeatRoutes(request, env, ctx) {
   }
 
   if (!data) {
-    // Staging deliberately runs no cron triggers, so without this the table
-    // stays empty forever and the orb never shows a number. Seed it in the
-    // background on a completely empty table and answer the next request
-    // from storage — the endpoint still never computes for the caller.
+    // Staging runs no cron triggers, so an empty table would stay empty. Seed it in the
+    // background and answer the next request from storage; the caller never waits on a compute.
     if (db && ctx && !seeding) {
       seeding = runForgeHeatCron(env)
         .catch((error) => console.error('forge-heat: seed failed', error?.message ?? error))

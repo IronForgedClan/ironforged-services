@@ -4,8 +4,7 @@
  */
 
 /**
- * Every tunable number lives here. These will be adjusted once there is real
- * data behind them, so nothing below inlines a constant.
+ * Every tunable number lives here, so tuning never means hunting through the maths below.
  */
 export const FORGE_HEAT_CONFIG = {
   windowDays: 7,

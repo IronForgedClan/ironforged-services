@@ -34,8 +34,8 @@ async function ensureAttendanceTables(db) {
 }
 
 /**
- * Whether the caller may insert/update attendance records.
- * Events team members and legacy Cruddy editors both qualify.
+ * Whether the caller may insert/update attendance records: super admin, edit_cruddy or
+ * is_events_team_member.
  *
  * @param {{ permissions: string[], isSuper: boolean }} auth
  * @returns {boolean}
@@ -109,7 +109,7 @@ async function resolveAttendanceUser(request, env) {
 }
 
 /**
- * Handle attendance routes.
+ * Attendance routes. Returns null when no route here matches.
  *
  * @param {Request} request
  * @param {object} env - Worker environment.
@@ -655,8 +655,7 @@ export async function handleAttendanceRoutes(request, env, url) {
   // BULK INSERTS
   // ===========================================================================
 
-  // POST /attendance/bulk - Authenticated bulk insert (event parser submissions)
-  // Replaces the legacy `POST /` endpoint the standalone worker exposed at its root.
+  // POST /attendance/bulk - Bulk insert from the staff event parser
   if (method === 'POST' && url.pathname === '/attendance/bulk') {
     const auth = await resolveAttendanceUser(request, env);
     if (!auth) return error('Not authenticated', 401);
@@ -673,7 +672,7 @@ export async function handleAttendanceRoutes(request, env, url) {
       }
       if (!date || !isValidDate(date)) return error('Valid date (YYYY-MM-DD) is required');
 
-      // One D1 batch (single round-trip) instead of an await-per-name insert loop.
+      // One D1 batch, so a large parser submission is a single round-trip.
       const statements = [];
       for (const name of names) {
         if (!name || typeof name !== 'string') continue;

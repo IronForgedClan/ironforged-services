@@ -57,7 +57,7 @@ async function delveApproveBlock(db, id) {
 }
 
 /**
- * Events team (or Cruddy editors / super-admins) may review inbox rows.
+ * Who may review inbox rows: super admin, edit_cruddy, is_events_team_member or is_seasonal_team_member.
  *
  * @param {Request} request
  * @param {object} env
@@ -139,7 +139,7 @@ export async function handleDropInboxRoutes(request, env, url) {
     return new Response(object.body, {
       status: 200,
       headers: {
-        // Objects stored before 2.38.2 may carry a client-chosen type; only image types render here.
+        // Older objects may carry a client-chosen type; only image types render inline.
         'Content-Type': /^image\/(png|jpe?g|webp)$/i.test(object.httpMetadata?.contentType || '')
           ? object.httpMetadata.contentType
           : 'application/octet-stream',

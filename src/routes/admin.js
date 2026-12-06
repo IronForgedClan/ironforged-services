@@ -36,7 +36,7 @@ let healthBoardCache = { at: 0, value: null };
 let outboundCache = { at: 0, value: null };
 
 /**
- * Handle admin routes
+ * Admin routes. Returns null when no route here matches.
  * @param {Request} request
  * @param {object} env
  * @param {URL} url
@@ -45,7 +45,6 @@ let outboundCache = { at: 0, value: null };
 export async function handleAdminRoutes(request, env, url) {
   const { method } = request;
 
-  // All admin routes require authentication
   const auth = await requireAuth(request, env);
   if (auth.error) {
     return error(auth.error, auth.status);
@@ -54,7 +53,7 @@ export async function handleAdminRoutes(request, env, url) {
   const { user, permissions } = auth;
 
   // ========================================================================
-  // DEVOPS — GitHub Actions + Cloudflare Pages + token probes (Phase 2)
+  // DEVOPS: the staff Health and Metrics pages
   // ========================================================================
   if (url.pathname.startsWith('/admin/devops')) {
     if (!hasDevOpsAccess(user, permissions, env)) {

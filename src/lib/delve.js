@@ -19,7 +19,7 @@ export function boardDims(board) {
   return { rows: rows || DELVE_ROWS, cols: cols || DELVE_COLS };
 }
 
-/** @param {number} row 1-9 @param {number} col 0-14 */
+/** @param {number} row 1-based @param {number} col 0-based */
 export const tileKey = (row, col) => `${row}:${col}`;
 
 /**

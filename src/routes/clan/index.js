@@ -23,7 +23,7 @@ import { handleProfileRoutes } from './profile.js';
 import { handleXpRaceRoutes } from './xpRace.js';
 
 /**
- * Handle clan routes
+ * Clan routes. Returns null when no route here matches.
  * @param {Request} request
  * @param {object} env
  * @param {URL} url
@@ -53,7 +53,7 @@ export async function handleClanRoutes(request, env, url, ctx) {
     }
   }
 
-  // Ensure tables exist (memoized once per isolate — never run the DDL flood per request).
+  // Once per isolate (see clanTablesReady in shared.js).
   await ensureClanTables(db);
 
   if (

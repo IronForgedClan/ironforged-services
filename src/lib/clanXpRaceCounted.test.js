@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Unit tests for computeCountedMerge in lib/clanXpRace.js: the XP race counts gains toward 99 and
  * freezes a skill once the clan reaches it.
  */

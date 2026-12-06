@@ -3,10 +3,9 @@
  * Fails when Wise Old Man is called anywhere but src/lib/wom.js. Run by `npm run check:wom` in CI's
  * static analysis job.
  *
- * WOM admins have contacted the clan about request volume. lib/wom.js is where
- * caching, in-flight dedupe and the 429 breaker live, so a direct fetch would
- * skip all of it. A new WOM caller goes through womGet and needs a requests/day
- * estimate first (workspace rule: .claude/rules/external-apis.md).
+ * lib/wom.js holds the cache, in-flight dedupe and 429 breaker that keep our request volume
+ * within what WOM tolerates, so a direct fetch would skip all of it. New WOM callers go through
+ * womGet.
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';

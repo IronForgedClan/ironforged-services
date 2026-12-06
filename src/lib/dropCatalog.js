@@ -325,12 +325,6 @@ export async function upsertDropCatalogItem(db, input) {
 }
 
 /**
- * @param {D1Database} db
- * @param {string} id
- * @param {boolean} enabled
- * @returns {Promise<object|null>}
- */
-/**
  * Fills missing item_id values from the Titans seed map (existing D1 rows).
  *
  * @param {D1Database} db
@@ -396,8 +390,8 @@ export async function patchDropCatalogItem(db, id, patch) {
 export const BULK_ENABLED_ID_CHUNK = 80;
 
 /**
- * One UPDATE per chunk so Enable/Disable shown is a single HTTP + D1 batch,
- * not one statement per row.
+ * One UPDATE per chunk, so bulk Enable/Disable is one request and one D1 batch rather than one
+ * statement per row.
  *
  * @param {string[]} ids
  * @param {boolean} enabled

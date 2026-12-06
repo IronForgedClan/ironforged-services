@@ -215,9 +215,8 @@ const READ_VIEWERS = {
 
 /**
  * scope × eventEnded × viewer → expected status on a seasonal read endpoint.
- * The `admiral` + ended + member cell is the regression: the ended-event relaxation used to
- * run first and hand every signed-in user access, making an admiral lock a no-op once the
- * titan died.
+ * The `admiral` + ended + member cell checks that the ended-event relaxation never runs before
+ * the scope check, which would let every signed-in user past an admiral lock.
  */
 const READ_ACCESS_MATRIX = [
   { scope: 'member', ended: false, expect: { anonymous: 200, member: 200, admiral: 200 } },

@@ -4,7 +4,7 @@ import { handleSessionRoutes } from './session.js';
 import { handleUserAdminRoutes } from './users.js';
 
 /**
- * Handle auth routes
+ * Auth routes. Returns null when no route here matches.
  * @param {Request} request
  * @param {object} env
  * @param {URL} url

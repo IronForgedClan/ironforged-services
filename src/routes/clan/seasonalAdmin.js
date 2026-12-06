@@ -60,8 +60,8 @@ export async function handleSeasonalAdminRoutes(request, env, url, ctx) {
     const sheetEventConfig = await fetchSheetEventConfig(event).catch(() => null);
     const runtimeEvent = mergeEventWithSheetRuntime(event, sheetEventConfig);
 
-    // Satellite D1 tables (teams/milestones/abilities/etc.) were removed; live config lives on
-    // seasonal_events + Google Sheets. Keep empty arrays for older admin clients.
+    // Live config is seasonal_events plus the Google Sheet; these arrays stay empty for clients
+    // that still read the fields.
     return json({
       event: runtimeEvent,
       sheet_config: {
@@ -131,7 +131,7 @@ export async function handleSeasonalAdminRoutes(request, env, url, ctx) {
     return json(result.body, result.status);
   }
 
-  // PUT /clan/seasonal-event/teams - publish the team roster the plugin syncs (admin).
+  // PUT /clan/seasonal-event/teams - publish the team roster the plugin syncs.
   // Replaces the whole roster for the event; the plugin treats the response as authoritative
   // and clears slots beyond the returned count, so a partial merge here would strand members.
   if (method === 'PUT' && url.pathname === '/clan/seasonal-event/teams') {
@@ -201,7 +201,7 @@ export async function handleSeasonalAdminRoutes(request, env, url, ctx) {
     return response;
   }
 
-  // PUT /clan/seasonal-event/visibility - update seasonal visibility scope (admin)
+  // PUT /clan/seasonal-event/visibility - update seasonal visibility scope
   if (method === 'PUT' && url.pathname === '/clan/seasonal-event/visibility') {
     const user = await getAuthUser(request, env);
     if (!user) return error('Not authenticated', 401);
@@ -243,7 +243,7 @@ export async function handleSeasonalAdminRoutes(request, env, url, ctx) {
     return json({ success: true, visibility_scope: visibilityScope });
   }
 
-  // GET /clan/seasonal-event/submission-target - where Submit Drop submissions are routed (admin)
+  // GET /clan/seasonal-event/submission-target - where Submit Drop submissions are routed
   if (method === 'GET' && url.pathname === '/clan/seasonal-event/submission-target') {
     const user = await getAuthUser(request, env);
     if (!user) return error('Not authenticated', 401);
@@ -265,7 +265,7 @@ export async function handleSeasonalAdminRoutes(request, env, url, ctx) {
     });
   }
 
-  // PUT /clan/seasonal-event/submission-target - update the drop submission destination + URLs (admin)
+  // PUT /clan/seasonal-event/submission-target - update the drop submission destination + URLs
   if (method === 'PUT' && url.pathname === '/clan/seasonal-event/submission-target') {
     const user = await getAuthUser(request, env);
     if (!user) return error('Not authenticated', 401);
@@ -308,7 +308,7 @@ export async function handleSeasonalAdminRoutes(request, env, url, ctx) {
     });
   }
 
-  // PUT /clan/seasonal-event/config - upsert event config (admin)
+  // PUT /clan/seasonal-event/config - upsert event config
   if (method === 'PUT' && url.pathname === '/clan/seasonal-event/config') {
     const user = await getAuthUser(request, env);
     if (!user) return error('Not authenticated', 401);
@@ -319,7 +319,7 @@ export async function handleSeasonalAdminRoutes(request, env, url, ctx) {
 
     const body = await request.json();
     const event = body?.event || {};
-    // Nested satellite arrays (teams/milestones/abilities/etc.) are ignored — sheet is SoT.
+    // Nested arrays (teams, milestones, abilities) in the body are ignored; the sheet holds them.
     const greenlogBonus = body?.greenlog_bonus || {};
     const antiAbuse = body?.anti_abuse || {};
     const sheetConfig = body?.sheet_config || {};

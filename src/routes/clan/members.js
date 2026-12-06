@@ -74,8 +74,8 @@ export async function handleMemberRoutes(request, env, url) {
     }
     if (requestedKeys.size === 0) return json({ map: {} });
 
-    // clan_members (EVENT_TRACK_DB) is the canonical RSN->discord bridge; users (AUTH_DB) carries the
-    // Discord username/global name. Mirror enrichRosterMembers' resolution so results stay consistent.
+    // clan_members (EVENT_TRACK_DB) maps RSN to Discord id; users (AUTH_DB) carries the Discord
+    // username/global name. Same resolution as enrichRosterMembers, so both answer alike.
     const [clanRes, authRes] = await Promise.all([
       db
         .prepare('SELECT discord_id, rsn, display_name FROM clan_members WHERE is_active = 1')

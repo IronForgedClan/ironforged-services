@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Staff rank gates (admiral+, brigadier+, events photos) for the clan, seasonal, Delve, homepage
  * and XP race routes. Like the site's hasStaffRankAtLeast, they check rank or super admin only, so
  * RBAC permissions like manage_osrs never bypass them.

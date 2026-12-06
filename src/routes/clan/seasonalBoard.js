@@ -303,8 +303,8 @@ export async function handleSeasonalBoardRoutes(request, env, url) {
   // whole event. Used by the member-facing post-event Results overview and the staff
   // "Seasonal Breakdown" tool. Heavy (one WOM /gained call per roster member), so the full
   // payload is cached in-isolate for a few minutes and shared across viewers.
-  // Auth: signed-in + same seasonal visibility scope as /state (member or admiral+).
-  // Pass ?refresh=1 to force a recompute (staff tools).
+  // Auth: signed-in + same seasonal visibility scope as /state. Staff may pass ?refresh=1 to
+  // force a recompute.
   if (method === 'GET' && url.pathname === '/clan/seasonal-event/analytics') {
     const user = await getAuthUser(request, env);
     if (!user) return error('Not authenticated', 401);
@@ -336,7 +336,7 @@ export async function handleSeasonalBoardRoutes(request, env, url) {
 
     // The compute is heavy (one paced WOM call per roster member, ~90s at WOM's 100/min limit), so
     // it NEVER runs on the request path. Layered cache: (1) in-isolate memory, (2) durable D1
-    // snapshot (survives isolate churn; warmed by the cron), else (3) launch a background compute
+    // snapshot (survives isolate churn), else (3) launch a background compute
     // and answer `computing` (or serve stale) while the client polls.
     let entry = seasonalAnalyticsCache.get(cacheKey);
 
@@ -376,7 +376,7 @@ export async function handleSeasonalBoardRoutes(request, env, url) {
   }
 
   // POST /clan/seasonal-event/submit-drop — website notable-drop submit. Catalog and
-  // relay URLs come from D1 (`drop_catalog` + `drop_inbox.*` config), not the Titans sheet.
+  // relay URLs come from D1 (`drop_catalog` and the `drop_inbox.*` config keys).
   if (method === 'POST' && url.pathname === '/clan/seasonal-event/submit-drop') {
     const user = await getAuthUser(request, env);
     if (!user) return error('Not authenticated', 401);
@@ -432,8 +432,6 @@ export async function handleSeasonalBoardRoutes(request, env, url) {
     });
     return json(result.body, result.status);
   }
-
-  // DELETE /clan/member/:discordId - Delete clan member
 
   return null;
 }

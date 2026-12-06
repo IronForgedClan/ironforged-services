@@ -153,11 +153,10 @@ export async function handleSessionRoutes(request, env, url) {
     } catch {}
 
     try {
-      // Fresh development D1 has no schema yet — CREATE IF NOT EXISTS is cheap/idempotent.
+      // A fresh database has no schema until the first login creates it; every statement is idempotent.
       await initAuthTables(env.AUTH_DB);
       await seedIronforgedRbacDefaults(env.AUTH_DB);
 
-      // Exchange code for token
       const tokenResponse = await fetch(`${DISCORD_API}/oauth2/token`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -180,7 +179,6 @@ export async function handleSessionRoutes(request, env, url) {
 
       const tokenData = await tokenResponse.json();
 
-      // Get user info
       const userResponse = await fetch(`${DISCORD_API}/users/@me`, {
         headers: { Authorization: `Bearer ${tokenData.access_token}` },
       });
@@ -191,7 +189,6 @@ export async function handleSessionRoutes(request, env, url) {
 
       const discordUser = await userResponse.json();
 
-      // Upsert user in database
       await env.AUTH_DB.prepare(
         `
         INSERT INTO users (discord_id, username, global_name, avatar, first_login_at, last_login_at, login_count, created_at)
@@ -208,7 +205,6 @@ export async function handleSessionRoutes(request, env, url) {
         .bind(discordUser.id, discordUser.username, discordUser.global_name, discordUser.avatar)
         .run();
 
-      // Check if banned
       const user = await env.AUTH_DB.prepare(
         'SELECT is_banned, ban_reason FROM users WHERE discord_id = ?',
       )
@@ -251,7 +247,6 @@ export async function handleSessionRoutes(request, env, url) {
         }
       }
 
-      // Create session
       const sessionId = generateUUID();
       const expiresAt = new Date(Date.now() + JWT_EXPIRY).toISOString();
 
@@ -271,7 +266,6 @@ export async function handleSessionRoutes(request, env, url) {
         )
         .run();
 
-      // Create JWT
       const jwt = await createJWT(
         {
           sub: discordUser.id,
@@ -281,7 +275,6 @@ export async function handleSessionRoutes(request, env, url) {
         env.JWT_SECRET,
       );
 
-      // Log activity
       await logActivity(
         discordUser.id,
         discordUser.username,
@@ -384,7 +377,6 @@ export async function handleSessionRoutes(request, env, url) {
 
     const user = await getAuthUser(request, env);
     if (user) {
-      // Delete session from DB
       const token =
         request.headers.get('Authorization')?.slice(7) ||
         request.headers.get('Cookie')?.match(/auth_token=([^;]+)/)?.[1];
@@ -443,10 +435,9 @@ export async function handleSessionRoutes(request, env, url) {
       return json({ results });
     }
 
-    // Batch-load every resource and its required permissions in two sets of queries rather
-    // than 2 sequential D1 round-trips per resource. This endpoint is called with many
-    // resource ids on page load, so the old per-resource N+1 dominated its latency.
-    // Chunked because D1 caps bound parameters per query — chunks run in parallel.
+    // The site sends many resource ids on page load, so load every resource and its required
+    // permissions in two sets of queries instead of two round-trips per resource. Chunked because
+    // D1 caps bound parameters per query; chunks run in parallel.
     const PARAM_CHUNK = 90;
     const chunks = [];
     for (let i = 0; i < uniqueIds.length; i += PARAM_CHUNK) {

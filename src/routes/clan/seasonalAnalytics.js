@@ -92,7 +92,7 @@ export const seasonalAnalyticsCache = new Map();
 
 /**
  * Reads a persisted analytics snapshot from D1 (`clan_app_config`). Snapshots survive isolate churn,
- * so any warm worker (or a fresh one after the cron warms it) can serve instantly. Freshness is
+ * so any isolate, warm or fresh, can serve one instantly. Freshness is
  * derived from the payload's own `meta.generated_at`.
  *
  * @param {object} db D1 database binding (`env.EVENT_TRACK_DB`).

@@ -14,7 +14,6 @@ const DEV_ORIGINS = [
 ];
 
 /**
- * Check if origin is allowed
  * @param {string} origin - Request origin
  * @param {object} env
  * @returns {boolean}
@@ -31,7 +30,7 @@ export function isAllowedOrigin(origin, env) {
 }
 
 /**
- * Get CORS headers for a request
+ * Credentialed CORS. A disallowed origin gets the site's own origin back, so the browser refuses it.
  * @param {Request} request - Incoming request
  * @param {object} env
  * @returns {object} CORS headers
@@ -50,7 +49,6 @@ function getCorsHeaders(request, env) {
 }
 
 /**
- * Handle CORS preflight request
  * @param {Request} request - Incoming request
  * @param {object} env
  * @returns {Response}
@@ -63,9 +61,9 @@ export function handlePreflight(request, env) {
 }
 
 /**
- * Add CORS headers to a response
- * @param {Response} response - Original response
- * @param {Request} request - Incoming request
+ * @param {Response} response
+ * @param {Request} request
+ * @param {object} env
  * @returns {Response}
  */
 export function withCors(response, request, env) {

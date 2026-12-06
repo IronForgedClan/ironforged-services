@@ -14,7 +14,7 @@ export const IF_MANAGED_ROLE_IDS = new Set([
   'owners',
   'marshal',
   'brigadier',
-  // Legacy; always removed when present.
+  // Retired role id: listed so the sync revokes it wherever it is still held.
   'ironforged_member',
 ]);
 

@@ -102,7 +102,7 @@ function activityItemIconUrl(activity) {
 }
 
 /**
- * Enrich a raw account/clan activity for UI consumption.
+ * Adds the display fields the site's clan feed shows (description, item icon, profile links).
  *
  * @param {Record<string, any>} activity
  * @returns {Record<string, any>}

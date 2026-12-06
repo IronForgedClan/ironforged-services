@@ -9,14 +9,12 @@ import { isDelveEnded } from '../../lib/delve.js';
 import { fetchSheetScoreboard } from './seasonalSheet.js';
 
 /**
- * Loads the current seasonal event, preferring active > ended > draft, and within a status the
- * most recently updated one. Ended events must stay selectable so post-event Results still
- * resolve the real War of the Titans row (not an older draft leftover).
+ * The event staff are working on: active first, then a draft being set up, then the most recently
+ * updated ended one (so post-event Results still resolve).
  *
  * @param {D1Database} db The EVENT_TRACK_DB binding.
  * @returns {Promise<Record<string, any>|null>} The event row, or null when none exists.
  */
-/** The event staff are working on: active first, then a draft being set up, then the newest ended one. */
 export async function getActiveSeasonalEvent(db) {
   return db
     .prepare(
@@ -176,16 +174,15 @@ export async function resolveSeasonalEventEndedByHp(event, db = null) {
  * Precedence — the order of these two checks is the whole contract, do not swap them:
  *
  * 1. An explicit `admiral` visibility scope wins, ended or not. It is the staff kill switch for
- *    the seasonal page, so callers must be authenticated and hold an admiral+ staff rank (via
- *    RBAC role) or be super admin. The rank path keeps this aligned with the frontend gate so
+ *    the seasonal page, so callers must be signed in and hold an admiral+ rank (via RBAC role),
+ *    be super admin, or hold is_seasonal_team_member. The rank path matches the site's gate, so
  *    ranked Marshals/Admirals without an admin permission are not blocked. Checking `eventEnded`
- *    first (as this used to) silently made the lock a no-op the moment a titan died.
- * 2. Otherwise, once the event has ended, any signed-in user may read (Results page). This
- *    branch deliberately drops the clan_members/RBAC requirement: the site shell is already
- *    auth-gated, and an earlier membership check here 403'd general members whenever D1 HP was
- *    stale. Keep it below the admiral gate, not above it.
+ *    first would make the lock a no-op once the event ends.
+ * 2. Otherwise, once the event has ended, any signed-in user may read (Results page). There is
+ *    deliberately no clan_members/RBAC check: the site shell is already sign-in gated, and such a
+ *    check 403s general members whenever D1 HP is stale.
  *
- * Member-scoped live events stay open to anonymous readers, as before.
+ * Member-scoped live events stay open to anonymous readers.
  *
  * @param {Request} request
  * @param {Record<string, unknown>} env
@@ -214,8 +211,7 @@ export async function requireSeasonalReadAccess(request, env, event, db) {
     return { allowed: true };
   }
 
-  // Post-event Results under member scope: signed-in is sufficient. No clan_members/RBAC check
-  // here on purpose — it was 403'ing general members whenever D1 HP was stale.
+  // Post-event Results under member scope: signed-in is sufficient (see the JSDoc above).
   if (eventEnded) {
     const user = await getAuthUser(request, env);
     if (!user) {

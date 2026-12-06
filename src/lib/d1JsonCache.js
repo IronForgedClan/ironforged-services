@@ -7,7 +7,7 @@
 import { createClanAppConfigTable } from '../db/init.js';
 
 /**
- * Ensure the generic config/cache table exists (idempotent).
+ * Creates clan_app_config if missing. Errors are swallowed: the cache is best-effort.
  *
  * @param {D1Database} db
  */

@@ -75,7 +75,7 @@ export async function handleSuggestionRoutes(request, env, url) {
       console.warn(`Suggestion archive failed (non-fatal): ${String(archiveError).slice(0, 300)}`);
     }
 
-    // Relay to Discord when a webhook is configured (Web Admin console). Non-fatal.
+    // Relay to Discord when a webhook is configured. Non-fatal.
     const webhookRow = await db
       .prepare(`SELECT value FROM clan_app_config WHERE key = 'suggestion_discord_webhook_url'`)
       .first()
@@ -119,8 +119,8 @@ export async function handleSuggestionRoutes(request, env, url) {
   }
 
   // GET/PUT /clan/app-config/suggestion-webhook - Read/update the suggestion Discord webhook URL.
-  // Access: Web Admin only (super admin, or the developer/super_admin role) to mirror the frontend
-  // staff.web-admin gate. Stored in the generic clan_app_config key/value table.
+  // Access: Web Admin only (super admin, or the developer/super_admin role), the same gate as the
+  // site's staff Web Admin page. Stored in clan_app_config.
   if (
     (method === 'GET' || method === 'PUT') &&
     url.pathname === '/clan/app-config/suggestion-webhook'

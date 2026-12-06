@@ -8,7 +8,6 @@ import { verifyJWT } from './jwt.js';
 const JWT_EXPIRY = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 /**
- * Parse cookies from request
  * @param {Request} request
  * @returns {object}
  */
@@ -23,7 +22,6 @@ function parseCookies(request) {
 }
 
 /**
- * Create a cookie string
  * @param {string} name
  * @param {string} value
  * @param {object} options
@@ -41,12 +39,11 @@ export function createCookie(name, value, options = {}) {
 }
 
 /**
- * Get auth token from request (cookie or header)
+ * The session token: the auth_token cookie, else an `Authorization: Bearer` header.
  * @param {Request} request
  * @returns {string|null}
  */
 function getAuthToken(request) {
-  // Try cookie first
   const cookies = parseCookies(request);
   if (cookies.auth_token) return cookies.auth_token;
 
@@ -69,9 +66,7 @@ export async function getAuthUser(request, env) {
   const token = getAuthToken(request);
   if (!token) return null;
 
-  // Validate the JWT locally, then confirm the session and user still exist. ironforged-services issues
-  // and stores these sessions itself (see /auth/callback), so this is the sole auth path;
-  // the legacy fallback to the retired auth-api worker has been removed.
+  // The JWT alone isn't enough: the session row must still exist, so logout revokes it at once.
   const payload = await verifyJWT(token, env.JWT_SECRET);
   if (!payload) return null;
 
@@ -126,7 +121,7 @@ export async function canActOnUser(env, actorDiscordId, targetDiscordId, roleId 
 }
 
 /**
- * Check if user is super admin
+ * True for Discord ids listed in the SUPER_ADMIN_IDS secret.
  * @param {string} discordId
  * @param {object} env
  * @returns {boolean}
@@ -137,7 +132,6 @@ export function isSuperAdmin(discordId, env) {
 }
 
 /**
- * Get user's permissions
  * @param {string} discordId
  * @param {object} env
  * @returns {Promise<string[]>}
@@ -165,7 +159,6 @@ export async function getUserPermissions(discordId, env) {
 }
 
 /**
- * Get user's roles
  * @param {string} discordId
  * @param {object} env
  * @returns {Promise<object[]>}
@@ -219,20 +212,8 @@ export async function logActivity(discordId, username, action, details, request,
 }
 
 /**
- * Check rate limit
- * @param {string} key
- * @param {number} limit - Requests per minute
- * @param {object} env
- * @returns {Promise<boolean>} - true if allowed
- */
-/**
- * Per-isolate rate-limit counters, keyed `${key}:${minute}`.
- *
- * The previous implementation did two sequential D1 *writes* on every single
- * request — a `DELETE ... WHERE expires_at < ?` scan plus an upsert — which
- * measured at over a second per call and meant a busy seasonal night turned
- * into write contention on one table. Counting in the isolate keeps D1 off
- * the request path entirely.
+ * Per-isolate rate-limit counters, keyed `${key}:${minute}`. Counting in the isolate keeps D1
+ * writes off the request path; two writes per request measured over a second each on busy nights.
  *
  * @type {Map<string, { count: number }>}
  */
@@ -290,8 +271,7 @@ export async function checkRateLimit(key, limit, env, ctx) {
 }
 
 /**
- * Deletes expired rate-limit rows. Called from the cron; this used to run on
- * every request, which is what made the limiter the slowest thing in the API.
+ * Deletes expired rate-limit rows. Called from the cron, never per request.
  *
  * @param {object} env - Worker environment.
  * @returns {Promise<void>}
@@ -305,10 +285,9 @@ export async function sweepRateLimits(env) {
 }
 
 /**
- * Require authentication middleware
  * @param {Request} request
  * @param {object} env
- * @returns {Promise<{user: object, permissions: string[]} | Response>}
+ * @returns {Promise<{user: object, permissions: string[]} | {error: string, status: number}>}
  */
 export async function requireAuth(request, env) {
   const user = await getAuthUser(request, env);
@@ -321,7 +300,7 @@ export async function requireAuth(request, env) {
 }
 
 /**
- * Require admin access
+ * Super admins, or anyone holding one of `requiredPermissions`.
  * @param {object} user
  * @param {string[]} permissions
  * @param {object} env

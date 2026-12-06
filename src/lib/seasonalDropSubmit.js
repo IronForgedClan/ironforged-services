@@ -119,7 +119,7 @@ export function validateScreenshot(screenshot, { requireImageType = false } = {}
 }
 
 /**
- * @param {object|null|undefined} config Inbox config or legacy seasonal_events row.
+ * @param {object|null|undefined} config Inbox config, or the active seasonal_events row without one.
  * @param {object} env
  * @returns {{ target: 'discord'|'sheet'|'api', destinationUrl: string, logWebhookUrl: string }}
  */

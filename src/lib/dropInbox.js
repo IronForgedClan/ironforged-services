@@ -12,7 +12,7 @@ const DROP_INBOX_SOURCES = ['plugin', 'web'];
 const LIST_MAX = 100;
 const LIST_DEFAULT = 40;
 
-/** @type {Promise<void>|null} */
+/** @type {boolean} */
 let dropInboxReady = false;
 
 /**
@@ -41,8 +41,8 @@ function parseDataJson(raw) {
 }
 
 /**
- * Creates the inbox table (idempotent). Safe to call from plugin submit, which
- * does not go through clan `ensureClanTables`.
+ * Creates drop_inbox once per isolate. Plugin submits never pass through the clan router's
+ * ensureClanTables, so every inbox entry point calls this.
  *
  * @param {D1Database} db
  * @returns {Promise<void>}

@@ -9,7 +9,6 @@ import { error } from './utils/response.js';
 import { checkRateLimit, sweepRateLimits } from './utils/auth.js';
 import { isPublicApiPath, isPublicIronforgedApiHost } from './lib/publicApiHost.js';
 
-// Route handlers
 import { handlePublicApiRoutes } from './routes/publicApi.js';
 import { handleHealthRoutes } from './routes/health.js';
 import { handleMediaRoutes } from './routes/media.js';
@@ -30,9 +29,8 @@ import { initMetrics, recordRequest } from './lib/metrics.js';
 
 const worker = {
   /**
-   * Worker entrypoint. Handles CORS preflight, applies per-IP rate limiting, dispatches the
-   * request to the matching route handler by path prefix, and wraps every response (including
-   * 404s and unhandled errors) with CORS headers.
+   * Handles CORS preflight, the maintenance pause and per-IP rate limiting, dispatches by path
+   * prefix, and wraps every response (404s and unhandled errors included) with CORS headers.
    *
    * @param {Request} request - The incoming request.
    * @param {object} env - Worker environment (DB bindings, secrets, config).
@@ -66,7 +64,6 @@ const worker = {
       }
     }
 
-    // Handle CORS preflight
     if (method === 'OPTIONS') {
       return handlePreflight(request, env);
     }
@@ -86,7 +83,6 @@ const worker = {
     try {
       let response = null;
 
-      // Route to appropriate handler based on path prefix
       if (
         url.pathname === '/' ||
         url.pathname === '/health' ||
@@ -120,7 +116,6 @@ const worker = {
         response = await handleInternalRoutes(request, env, url);
       }
 
-      // Return response with CORS headers or 404
       if (response) {
         return withCors(response, request, env);
       }
@@ -132,15 +127,6 @@ const worker = {
     }
   },
 
-  /**
-   * Cron entrypoint. Refreshes the durable Google Sheets mirror (sheet_cache in EVENT_TRACK_DB) so
-   * seasonal-event reads serve from D1 instead of hitting Google on the request path. Runs on the
-   * schedule declared in wrangler.jsonc (triggers.crons).
-   *
-   * @param {ScheduledController} _event - The scheduled event (unused).
-   * @param {object} env - Worker environment (DB bindings, secrets, config).
-   * @param {ExecutionContext} ctx - Worker execution context.
-   */
   /**
    * Counts the request (lib/metrics.js) around the router.
    *
@@ -157,25 +143,32 @@ const worker = {
     return response;
   },
 
+  /**
+   * Cron entry, every minute (wrangler.jsonc triggers.crons). Each job decides for itself whether
+   * it is due, so this only fans out. CRONS_ENABLED off skips them all.
+   *
+   * @param {ScheduledController} _event - Unused.
+   * @param {object} env
+   * @param {ExecutionContext} ctx
+   */
   async scheduled(_event, env, ctx) {
     if (!cronsEnabled(env)) return;
     initMetrics(env);
     const { runAuditedCron } = await import('./lib/audit.js');
 
+    // Refreshes the Google Sheets mirror (sheet_cache) so seasonal reads never wait on Google.
     ctx.waitUntil(runAuditedCron(env, 'sheet_mirror', () => runSheetMirrorCron(env)));
-    // Mirror Iron Forged API (mithril/runite) into D1 — members, scores, breakdowns, ingots.
-    // Rate-limited (30/min/route); cursor sync targets ~1h freshness.
+    // Iron Forged API → D1 (members, scores, breakdowns, ingots), within its 30/min/route limit;
+    // the cursor sync aims for about an hour's freshness.
     ctx.waitUntil(runAuditedCron(env, 'ironforged_mirror', () => runIronforgedMirrorCron(env)));
-    // Attendance: once a day, WOM group name-change feed → auto-rename attendance name + host rows.
+    // Once a day: renames attendance name and host rows from the WOM group name-change feed.
     ctx.waitUntil(
       runAuditedCron(env, 'attendance_name_sync', () => runAttendanceNameSyncCron(env)),
     );
-    // Forge Heat: once a day. Self-throttling — returns immediately unless
-    // today's row is still missing.
+    // Returns at once unless today's Forge Heat row is still missing.
     ctx.waitUntil(runAuditedCron(env, 'forge_heat', () => runForgeHeatCron(env)));
 
-    // Expired rate-limit rows used to be swept by every request; one pass a
-    // minute here does the same job without taxing the request path.
+    // Sweeping expired rate-limit rows here keeps that D1 write off the request path.
     ctx.waitUntil(sweepRateLimits(env));
   },
 };
