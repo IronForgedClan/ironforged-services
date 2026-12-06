@@ -1,6 +1,6 @@
 {
 	"name": "ironforged-services",
-	"version": "1.7.0",
+	"version": "1.7.1",
 	"private": true,
 	"scripts": {
 		"deploy:staging": "wrangler deploy --env staging",
@@ -16,7 +16,9 @@
 		"test": "vitest run",
 		"test:ci": "vitest run --reporter=default --reporter=verbose --reporter=json --outputFile.json=tmp/vitest-report.json",
 		"test:coverage": "vitest run --config vitest.config.node.js --coverage --reporter=default --reporter=verbose --reporter=json --outputFile.json=tmp/vitest-report.json",
-		"ci:summary": "node scripts/ci-summary.mjs tmp/vitest-report.json"
+		"ci:summary": "node scripts/ci-summary.mjs tmp/vitest-report.json",
+		"secrets:staging:doppler": "doppler secrets download --no-file --format json --project ironforged-services --config stg | node scripts/doppler-to-worker.mjs | doppler run --project ironforged-ci --config prd -- wrangler secret bulk --env staging",
+		"secrets:prod:doppler": "doppler secrets download --no-file --format json --project ironforged-services --config prd | node scripts/doppler-to-worker.mjs | doppler run --project ironforged-ci --config prd -- wrangler secret bulk"
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-pool-workers": "~0.8.71",
