@@ -219,9 +219,9 @@ export async function handleProfileRoutes(request, env, url) {
         }
       }
 
-      const { syncIronforgedPointsForMember } = await import('../lib/ironforgedMirror.js');
+      const { syncIronforgedPointsForMember } = await import('../../lib/ironforgedMirror.js');
       const { mapIronforgedBreakdownToPoints } =
-        await import('../lib/ironforgedBreakdownPoints.js');
+        await import('../../lib/ironforgedBreakdownPoints.js');
       const result = await syncIronforgedPointsForMember(env, db, { discordId, rsn });
       if (!result.ok) {
         return error(result.error || 'Failed to sync clan points', result.status || 502);
@@ -301,7 +301,7 @@ export async function handleProfileRoutes(request, env, url) {
         }
       }
 
-      const { syncIronforgedIngotsForMember } = await import('../lib/ironforgedMirror.js');
+      const { syncIronforgedIngotsForMember } = await import('../../lib/ironforgedMirror.js');
       const result = await syncIronforgedIngotsForMember(env, db, { discordId, rsn });
       if (!result.ok) {
         return error(result.error || 'Failed to sync clan ingots', result.status || 502);
@@ -442,9 +442,9 @@ export async function handleProfileRoutes(request, env, url) {
           syncIronforgedPointsForMember,
           syncIronforgedIngotsForMember,
           syncIronforgedMemberRecord,
-        } = await import('../lib/ironforgedMirror.js');
+        } = await import('../../lib/ironforgedMirror.js');
         const { mapIronforgedBreakdownToPoints } =
-          await import('../lib/ironforgedBreakdownPoints.js');
+          await import('../../lib/ironforgedBreakdownPoints.js');
 
         const mirrorIdentity = {
           discordId: prospectDiscordId || member?.discord_id || null,
