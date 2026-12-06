@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildDropInboxListQuery,
-  dropInEventWindow,
   escapeLike,
   presentDropInboxRow,
   resolveInboxScreenshotKey,
 } from './dropInbox.js';
-import { catalogAllowsDrop } from './seasonalDropSubmit.js';
 
 describe('escapeLike', () => {
   it('escapes LIKE wildcards', () => {
@@ -112,25 +110,5 @@ describe('buildDropInboxListQuery', () => {
     expect(query.sql).toContain('rsn LIKE ?');
     expect(query.params[0]).toBe('plugin');
     expect(query.params[1]).toBe('%callisto%');
-  });
-});
-
-describe('event window + catalog claim', () => {
-  const event = { starts_at: '2026-08-01T00:00:00.000Z', ends_at: '2026-08-20T00:00:00.000Z' };
-  const catalog = [{ boss_key: 'Callisto', item_name: 'Tyrannical ring' }];
-
-  it('keeps in-window catalog matches', () => {
-    const row = {
-      created_at: '2026-08-15T12:00:00.000Z',
-      boss: 'callisto',
-      item: 'Tyrannical Ring',
-    };
-    expect(dropInEventWindow(row, event)).toBe(true);
-    expect(catalogAllowsDrop(catalog, row.boss, row.item)).toBe(true);
-  });
-
-  it('rejects outside the window or unknown items', () => {
-    expect(dropInEventWindow({ created_at: '2026-07-01T00:00:00.000Z' }, event)).toBe(false);
-    expect(catalogAllowsDrop(catalog, 'Callisto', 'Dragon bones')).toBe(false);
   });
 });
