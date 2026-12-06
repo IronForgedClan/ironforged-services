@@ -124,8 +124,7 @@ export function createRuneProfileClient({
         raw(`/accounts/${seg(username)}/collection-log/${seg(tab)}`),
       collectionLogPage: (username, tab, page) =>
         raw(`/accounts/${seg(username)}/collection-log/${seg(tab)}/${seg(page)}`),
-      activities: (username, query = {}) =>
-        raw(`/accounts/${seg(username)}/activities`, query),
+      activities: (username, query = {}) => raw(`/accounts/${seg(username)}/activities`, query),
       full: (username) => raw(`/accounts/${seg(username)}/full`),
     },
 

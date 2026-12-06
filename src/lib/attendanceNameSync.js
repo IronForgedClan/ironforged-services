@@ -10,7 +10,6 @@
 import { normalizeRsnKey } from './ironforgedApi.js';
 import { WOM_GROUP_ID, womGet } from './wom.js';
 
-
 /** WOM's page size cap for group name changes. */
 const FEED_PAGE_SIZE = 50;
 
@@ -46,9 +45,7 @@ export async function ensureAttendanceNameSyncState(db) {
     )
     .run();
   try {
-    await db
-      .prepare(`ALTER TABLE attendance_name_sync_state ADD COLUMN roster_json TEXT`)
-      .run();
+    await db.prepare(`ALTER TABLE attendance_name_sync_state ADD COLUMN roster_json TEXT`).run();
   } catch {
     // Column already exists.
   }
@@ -147,11 +144,15 @@ export async function listAttendanceNameKeys(db) {
  */
 async function fetchGroupNameChangePage(env, offset) {
   // A staff scan right after the cron reads the same first page from cache.
-  const res = await womGet(env, `/groups/${WOM_GROUP_ID}/name-changes?limit=${FEED_PAGE_SIZE}&offset=${offset}`, {
-    agent: 'AttendanceNameSync',
-    ttlMs: 10 * 60 * 1000,
-    timeoutMs: 10000,
-  });
+  const res = await womGet(
+    env,
+    `/groups/${WOM_GROUP_ID}/name-changes?limit=${FEED_PAGE_SIZE}&offset=${offset}`,
+    {
+      agent: 'AttendanceNameSync',
+      ttlMs: 10 * 60 * 1000,
+      timeoutMs: 10000,
+    },
+  );
   return { ok: res.ok, status: res.status, rows: Array.isArray(res.data) ? res.data : [] };
 }
 
@@ -236,9 +237,10 @@ export function buildProposalsForPlayer(currentRsn, changes, attendance) {
       if (oldName.length > existing.display.length) existing.display = oldName;
     } else {
       olds.set(oldKey, {
-        display: attendance.nameCounts.get(oldKey)?.display
-          || attendance.hostCounts.get(oldKey)?.display
-          || oldName,
+        display:
+          attendance.nameCounts.get(oldKey)?.display ||
+          attendance.hostCounts.get(oldKey)?.display ||
+          oldName,
         history: [{ oldName: change.oldName, newName: change.newName }],
       });
     }

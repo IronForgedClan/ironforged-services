@@ -6,8 +6,18 @@ import { getActiveSeasonalEvent } from './clan.js';
 import { isDelveStaff } from './delve.js';
 import { prioritizeIngotSync } from '../lib/ironforgedMirror.js';
 import {
-  answerInvite, disbandGroup, getMyStatus, getReport, invite, leaveGroup, removeMember,
-  searchRoster, signUp, signupWindow, staffAddToGroup, withdraw,
+  answerInvite,
+  disbandGroup,
+  getMyStatus,
+  getReport,
+  invite,
+  leaveGroup,
+  removeMember,
+  searchRoster,
+  signUp,
+  signupWindow,
+  staffAddToGroup,
+  withdraw,
 } from '../lib/seasonalSignups.js';
 
 const BASE = '/clan/seasonal-event/signups';
@@ -36,8 +46,11 @@ export async function handleSeasonalSignupRoutes(request, env, url) {
       return json({
         window: win,
         event: {
-          name: event.name, starts_at: event.starts_at, signups_open_at: event.signups_open_at,
-          signups_close_at: event.signups_close_at, cost: event.entry_cost_ingots ?? 50000,
+          name: event.name,
+          starts_at: event.starts_at,
+          signups_open_at: event.signups_open_at,
+          signups_close_at: event.signups_close_at,
+          cost: event.entry_cost_ingots ?? 50000,
         },
         status: await getMyStatus(db, event, me),
       });
@@ -49,7 +62,8 @@ export async function handleSeasonalSignupRoutes(request, env, url) {
 
     if (path.startsWith('/staff/') || path === '/report') {
       if (!staff) return error('Forbidden', 403);
-      const audit = (action, details) => auditUser(env, user, action, { event_id: event.id, ...details }, request);
+      const audit = (action, details) =>
+        auditUser(env, user, action, { event_id: event.id, ...details }, request);
       if (is('GET', /^\/report$/)) return json(await getReport(db, event));
       if (is('POST', /^\/staff\/sync-ingots$/)) {
         // Front of the mirror's ingot queue, no calls of our own (prod cron only; staging has none).
@@ -59,7 +73,12 @@ export async function handleSeasonalSignupRoutes(request, env, url) {
           )
           .bind(event.id)
           .all();
-        return json({ queued: await prioritizeIngotSync(db, (results || []).map((r) => r.id)) });
+        return json({
+          queued: await prioritizeIngotSync(
+            db,
+            (results || []).map((r) => r.id),
+          ),
+        });
       }
       if (is('DELETE', /^\/staff\/signups\/[^/]+$/)) {
         await withdraw(db, event, seg[2]);
@@ -86,34 +105,63 @@ export async function handleSeasonalSignupRoutes(request, env, url) {
     }
 
     const player = [
-      is('POST', /^$/), is('DELETE', /^$/), is('POST', /^\/group\/invites$/), is('DELETE', /^\/group\/members\/[^/]+$/),
-      is('DELETE', /^\/group$/), is('POST', /^\/group\/leave$/), is('POST', /^\/invites\/[^/]+$/),
+      is('POST', /^$/),
+      is('DELETE', /^$/),
+      is('POST', /^\/group\/invites$/),
+      is('DELETE', /^\/group\/members\/[^/]+$/),
+      is('DELETE', /^\/group$/),
+      is('POST', /^\/group\/leave$/),
+      is('POST', /^\/invites\/[^/]+$/),
     ];
     if (!player.some(Boolean)) return null;
     if (win !== 'open') return error('Sign-ups are not open', 409);
 
     // Leader-only actions act on the group the caller leads.
     const ledGroup = async () => {
-      const g = await db.prepare('SELECT id FROM seasonal_signup_groups WHERE event_id = ? AND leader_discord_id = ?').bind(event.id, me).first();
+      const g = await db
+        .prepare(
+          'SELECT id FROM seasonal_signup_groups WHERE event_id = ? AND leader_discord_id = ?',
+        )
+        .bind(event.id, me)
+        .first();
       if (g) return g.id;
-      return (await getMyStatus(db, event, me)).group ? error('Only the group leader can do that', 403) : error("You don't lead a group", 404);
+      return (await getMyStatus(db, event, me)).group
+        ? error('Only the group leader can do that', 403)
+        : error("You don't lead a group", 404);
     };
     const gid = async (fn) => {
       const id = await ledGroup();
       return id instanceof Response ? id : fn(id);
     };
 
-    if (is('POST', /^$/)) { await signUp(db, event, me); return json({ status: await getMyStatus(db, event, me) }, 201); }
-    if (is('DELETE', /^$/)) { await withdraw(db, event, me); return json({ success: true }); }
+    if (is('POST', /^$/)) {
+      await signUp(db, event, me);
+      return json({ status: await getMyStatus(db, event, me) }, 201);
+    }
+    if (is('DELETE', /^$/)) {
+      await withdraw(db, event, me);
+      return json({ success: true });
+    }
     if (is('POST', /^\/group\/invites$/)) {
       const { rsn } = await body();
       if (!String(rsn || '').trim()) return error('rsn is required', 400);
       await invite(db, event, me, rsn);
       return json({ status: await getMyStatus(db, event, me) }, 201);
     }
-    if (is('DELETE', /^\/group\/members\/[^/]+$/)) return gid(async (id) => { await removeMember(db, event, id, seg[2]); return json({ success: true }); });
-    if (is('DELETE', /^\/group$/)) return gid(async (id) => { await disbandGroup(db, event, id); return json({ success: true }); });
-    if (is('POST', /^\/group\/leave$/)) { await leaveGroup(db, event, me); return json({ success: true }); }
+    if (is('DELETE', /^\/group\/members\/[^/]+$/))
+      return gid(async (id) => {
+        await removeMember(db, event, id, seg[2]);
+        return json({ success: true });
+      });
+    if (is('DELETE', /^\/group$/))
+      return gid(async (id) => {
+        await disbandGroup(db, event, id);
+        return json({ success: true });
+      });
+    if (is('POST', /^\/group\/leave$/)) {
+      await leaveGroup(db, event, me);
+      return json({ success: true });
+    }
     const { accept } = await body();
     if (typeof accept !== 'boolean') return error('accept must be true or false', 400);
     await answerInvite(db, event, me, seg[1], accept);

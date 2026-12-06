@@ -71,7 +71,7 @@ export function handlePreflight(request, env) {
 export function withCors(response, request, env) {
   const corsHeaders = getCorsHeaders(request, env);
   const newHeaders = new Headers(response.headers);
-  
+
   Object.entries(corsHeaders).forEach(([key, value]) => {
     newHeaders.set(key, value);
   });

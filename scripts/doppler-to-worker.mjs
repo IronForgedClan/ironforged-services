@@ -4,8 +4,12 @@ let raw = '';
 process.stdin.setEncoding('utf8');
 process.stdin.on('data', (c) => (raw += c));
 process.stdin.on('end', () => {
-	const all = JSON.parse(raw);
-	const out = Object.fromEntries(Object.entries(all).filter(([k, v]) => !k.startsWith('DOPPLER_') && v !== ''));
-	process.stderr.write(`pushing ${Object.keys(out).length} secrets: ${Object.keys(out).sort().join(', ')}\n`);
-	process.stdout.write(JSON.stringify(out));
+  const all = JSON.parse(raw);
+  const out = Object.fromEntries(
+    Object.entries(all).filter(([k, v]) => !k.startsWith('DOPPLER_') && v !== ''),
+  );
+  process.stderr.write(
+    `pushing ${Object.keys(out).length} secrets: ${Object.keys(out).sort().join(', ')}\n`,
+  );
+  process.stdout.write(JSON.stringify(out));
 });

@@ -23,12 +23,20 @@ const selfHealth = {
   },
 };
 
-const env = { ENVIRONMENT: 'staging', SITE_DOMAIN: 'ironforged.dev', SESH_WORKER_URL: 'https://sesh.example' };
+const env = {
+  ENVIRONMENT: 'staging',
+  SITE_DOMAIN: 'ironforged.dev',
+  SESH_WORKER_URL: 'https://sesh.example',
+};
 
 describe('buildHealthBoard', () => {
   it('reports both APIs, both sites, the calendar and the bot', async () => {
     const fetchImpl = stubFetch({
-      'https://api.ironforged.dev/health': ok({ status: 'healthy', version: '2.19.1', checks: { auth_db: 'healthy' } }),
+      'https://api.ironforged.dev/health': ok({
+        status: 'healthy',
+        version: '2.19.1',
+        checks: { auth_db: 'healthy' },
+      }),
       'https://ironforged.dev/version.json': ok({ version: '1.58.0' }),
       'https://dev.ironforged.dev/version.json': ok({ version: '1.63.0' }),
       'https://sesh.example/health': ok({ status: 'healthy', version: '1.0.9' }),
@@ -49,7 +57,9 @@ describe('buildHealthBoard', () => {
   });
 
   it('marks an unreachable service down without failing the rest', async () => {
-    const fetchImpl = stubFetch({ 'https://ironforged.dev/version.json': ok({ version: '1.58.0' }) });
+    const fetchImpl = stubFetch({
+      'https://ironforged.dev/version.json': ok({ version: '1.58.0' }),
+    });
     const board = await buildHealthBoard(env, { selfHealth, fetchImpl, outbound: [] });
     const byId = Object.fromEntries(board.rows.map((r) => [r.id, r]));
     expect(byId['api-prod'].status).toBe('down');
@@ -59,7 +69,11 @@ describe('buildHealthBoard', () => {
 
   it('flags an API whose database check fails as degraded', async () => {
     const board = await buildHealthBoard(env, {
-      selfHealth: { ...selfHealth, status: 'degraded', checks: { auth_db: 'unhealthy', event_db: 'healthy' } },
+      selfHealth: {
+        ...selfHealth,
+        status: 'degraded',
+        checks: { auth_db: 'unhealthy', event_db: 'healthy' },
+      },
       fetchImpl: stubFetch({}),
       outbound: [],
     });
@@ -80,7 +94,10 @@ describe('outboundRows', () => {
     ]);
     const by = Object.fromEntries(rows.map((r) => [r.label, r]));
     expect(by['Wise Old Man']).toMatchObject({ status: 'ok', detail: '15 calls · 1 failed' });
-    expect(by.RuneProfile).toMatchObject({ status: 'degraded', detail: '43 calls · 3 rate-limited' });
+    expect(by.RuneProfile).toMatchObject({
+      status: 'degraded',
+      detail: '43 calls · 3 rate-limited',
+    });
     expect(by['Iron Forged']).toMatchObject({ status: 'down', detail: '9 calls · 9 failed' });
     expect(by['OSRS Wiki']).toMatchObject({ status: 'idle', detail: 'no calls in 24h' });
   });
@@ -88,7 +105,10 @@ describe('outboundRows', () => {
 
 describe('score mirror on prod', () => {
   it('keeps the real status where the sync runs', async () => {
-    const board = await buildHealthBoard({ ...env, ENVIRONMENT: 'production' }, { selfHealth, fetchImpl: stubFetch({}), outbound: [] });
+    const board = await buildHealthBoard(
+      { ...env, ENVIRONMENT: 'production' },
+      { selfHealth, fetchImpl: stubFetch({}), outbound: [] },
+    );
     expect(board.rows.find((r) => r.id === 'mirror')).toMatchObject({ status: 'degraded' });
   });
 });
@@ -103,11 +123,23 @@ describe('board contents', () => {
       plugins: [{ bucket: '2xx', n: 10 }],
     });
     const ids = board.rows.map((r) => r.id);
-    expect(ids).toEqual(expect.arrayContaining([
-      'api-prod', 'api-staging', 'site-prod', 'site-staging', 'calendar',
-      'cron-sheet_mirror', 'cron-ironforged_mirror', 'cron-attendance_name_sync', 'cron-forge_heat', 'plugins',
-    ]));
-    expect(board.rows.map((r) => `${r.id} ${r.label}`).join(' ')).not.toMatch(/firebase|github|rfl|bronzeman|yumekui|emuy/i);
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        'api-prod',
+        'api-staging',
+        'site-prod',
+        'site-staging',
+        'calendar',
+        'cron-sheet_mirror',
+        'cron-ironforged_mirror',
+        'cron-attendance_name_sync',
+        'cron-forge_heat',
+        'plugins',
+      ]),
+    );
+    expect(board.rows.map((r) => `${r.id} ${r.label}`).join(' ')).not.toMatch(
+      /firebase|github|rfl|bronzeman|yumekui|emuy/i,
+    );
   });
 
   it('turns 24h cron ticks and plugin requests into rows', () => {
@@ -122,6 +154,9 @@ describe('board contents', () => {
     expect(by['cron-sheet_mirror'].status).toBe('down');
     expect(by['cron-sheet_mirror'].detail).toContain('·');
     expect(by['cron-attendance_name_sync'].status).toBe('degraded');
-    expect(by['cron-ironforged_mirror']).toMatchObject({ status: 'idle', detail: 'no ticks in 24h' });
+    expect(by['cron-ironforged_mirror']).toMatchObject({
+      status: 'idle',
+      detail: 'no ticks in 24h',
+    });
   });
 });

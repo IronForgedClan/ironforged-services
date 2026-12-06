@@ -62,7 +62,11 @@ export async function viewerHasAdmiralPlusAccess(user, env) {
 }
 
 /** Brigadier and every rank above it (role id/name, case-insensitive). */
-const BRIGADIER_PLUS_ROLE_IDENTIFIERS = new Set([...ADMIRAL_PLUS_ROLE_IDENTIFIERS, 'brigadier', 'brigadiers']);
+const BRIGADIER_PLUS_ROLE_IDENTIFIERS = new Set([
+  ...ADMIRAL_PLUS_ROLE_IDENTIFIERS,
+  'brigadier',
+  'brigadiers',
+]);
 
 /**
  * @param {Array<{ id?: string, name?: string }>} roles
@@ -70,7 +74,13 @@ const BRIGADIER_PLUS_ROLE_IDENTIFIERS = new Set([...ADMIRAL_PLUS_ROLE_IDENTIFIER
  */
 export function hasBrigadierPlusRank(roles) {
   return (roles || []).some((role) =>
-    [role?.id, role?.name].some((v) => BRIGADIER_PLUS_ROLE_IDENTIFIERS.has(String(v || '').trim().toLowerCase())),
+    [role?.id, role?.name].some((v) =>
+      BRIGADIER_PLUS_ROLE_IDENTIFIERS.has(
+        String(v || '')
+          .trim()
+          .toLowerCase(),
+      ),
+    ),
   );
 }
 
@@ -90,7 +100,13 @@ export async function viewerHasEventsPhotoAccess(user, env) {
   const roles = await getUserRoles(user.discord_id, env);
   if (!hasBrigadierPlusRank(roles)) return false;
   const onTeamByRole = roles.some((r) =>
-    [r?.id, r?.name].some((v) => EVENTS_TEAM_ROLE_IDENTIFIERS.has(String(v || '').trim().toLowerCase())),
+    [r?.id, r?.name].some((v) =>
+      EVENTS_TEAM_ROLE_IDENTIFIERS.has(
+        String(v || '')
+          .trim()
+          .toLowerCase(),
+      ),
+    ),
   );
   if (onTeamByRole) return true;
   const perms = await getUserPermissions(user.discord_id, env);

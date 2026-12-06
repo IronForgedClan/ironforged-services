@@ -11,10 +11,7 @@ import { json, error } from '../utils/response.js';
 import { getAuthUser, getUserPermissions, isSuperAdmin } from '../utils/auth.js';
 import { initAttendanceTables } from '../db/init.js';
 import { auditUser } from '../lib/audit.js';
-import {
-  applyRenames,
-  runAttendanceNameSyncScan,
-} from '../lib/attendanceNameSync.js';
+import { applyRenames, runAttendanceNameSyncScan } from '../lib/attendanceNameSync.js';
 
 let attendanceTablesReady = false;
 
@@ -43,8 +40,7 @@ async function ensureAttendanceTables(db) {
 function canEditAttendance(auth) {
   if (auth.isSuper) return true;
   return (
-    auth.permissions.includes('edit_cruddy') ||
-    auth.permissions.includes('is_events_team_member')
+    auth.permissions.includes('edit_cruddy') || auth.permissions.includes('is_events_team_member')
   );
 }
 
@@ -158,7 +154,10 @@ export async function handleAttendanceRoutes(request, env, url) {
     query += ' GROUP BY name ORDER BY count DESC LIMIT ?';
     params.push(top);
 
-    const results = await db.prepare(query).bind(...params).all();
+    const results = await db
+      .prepare(query)
+      .bind(...params)
+      .all();
     return json({ results: results.results || [] });
   }
 
@@ -170,7 +169,12 @@ export async function handleAttendanceRoutes(request, env, url) {
   if (method === 'GET' && url.pathname === '/attendance/records') {
     const auth = await resolveAttendanceUser(request, env);
     if (!auth) return error('Not authenticated', 401);
-    if (!auth.isSuper && !auth.permissions.includes('view_cruddy') && !auth.permissions.includes('edit_cruddy') && !auth.permissions.includes('is_events_team_member')) {
+    if (
+      !auth.isSuper &&
+      !auth.permissions.includes('view_cruddy') &&
+      !auth.permissions.includes('edit_cruddy') &&
+      !auth.permissions.includes('is_events_team_member')
+    ) {
       return error('Forbidden - needs Events Team or view_cruddy', 403);
     }
 
@@ -215,8 +219,14 @@ export async function handleAttendanceRoutes(request, env, url) {
 
     query += ' ORDER BY date DESC, id DESC LIMIT ? OFFSET ?';
 
-    const records = await db.prepare(query).bind(...params, limit, offset).all();
-    const total = await db.prepare(countQuery).bind(...params).first();
+    const records = await db
+      .prepare(query)
+      .bind(...params, limit, offset)
+      .all();
+    const total = await db
+      .prepare(countQuery)
+      .bind(...params)
+      .first();
 
     return json({
       results: records.results || [],
@@ -241,16 +251,21 @@ export async function handleAttendanceRoutes(request, env, url) {
       if (!name || !date) return error('name and date are required');
       if (!isValidDate(date)) return error('Invalid date format. Use YYYY-MM-DD');
 
-      const result = await db.prepare(`
+      const result = await db
+        .prepare(
+          `
         INSERT INTO attendance (name, event, date, host, recorded_by)
         VALUES (?, ?, ?, ?, ?)
-      `).bind(
-        sanitizeString(name, 50),
-        event ? sanitizeString(event, 100) : null,
-        date,
-        host ? sanitizeString(host, 50) : null,
-        auth.user.discord_id
-      ).run();
+      `,
+        )
+        .bind(
+          sanitizeString(name, 50),
+          event ? sanitizeString(event, 100) : null,
+          date,
+          host ? sanitizeString(host, 50) : null,
+          auth.user.discord_id,
+        )
+        .run();
 
       await auditUser(
         env,
@@ -282,16 +297,21 @@ export async function handleAttendanceRoutes(request, env, url) {
       if (!name || !date) return error('name and date are required');
       if (!isValidDate(date)) return error('Invalid date format. Use YYYY-MM-DD');
 
-      await db.prepare(`
+      await db
+        .prepare(
+          `
         UPDATE attendance SET name = ?, event = ?, date = ?, host = ?
         WHERE id = ?
-      `).bind(
-        sanitizeString(name, 50),
-        event ? sanitizeString(event, 100) : null,
-        date,
-        host ? sanitizeString(host, 50) : null,
-        id
-      ).run();
+      `,
+        )
+        .bind(
+          sanitizeString(name, 50),
+          event ? sanitizeString(event, 100) : null,
+          date,
+          host ? sanitizeString(host, 50) : null,
+          id,
+        )
+        .run();
 
       await auditUser(
         env,
@@ -323,9 +343,10 @@ export async function handleAttendanceRoutes(request, env, url) {
       // Scoped bulk delete for one event/date group.
       if (scopedEvent && scopedDate) {
         if (!isValidDate(scopedDate)) return error('Invalid date format. Use YYYY-MM-DD');
-        const scopedResult = await db.prepare(
-          'DELETE FROM attendance WHERE event = ? AND date = ?'
-        ).bind(scopedEvent, scopedDate).run();
+        const scopedResult = await db
+          .prepare('DELETE FROM attendance WHERE event = ? AND date = ?')
+          .bind(scopedEvent, scopedDate)
+          .run();
         const deleted = scopedResult?.meta?.changes || 0;
         await auditUser(
           env,
@@ -346,9 +367,10 @@ export async function handleAttendanceRoutes(request, env, url) {
       for (let index = 0; index < candidateIds.length; index += CHUNK_SIZE) {
         const chunk = candidateIds.slice(index, index + CHUNK_SIZE);
         const placeholders = chunk.map(() => '?').join(', ');
-        const result = await db.prepare(
-          `DELETE FROM attendance WHERE id IN (${placeholders})`
-        ).bind(...chunk).run();
+        const result = await db
+          .prepare(`DELETE FROM attendance WHERE id IN (${placeholders})`)
+          .bind(...chunk)
+          .run();
         deleted += Number(result?.meta?.changes || 0);
       }
 
@@ -405,7 +427,10 @@ export async function handleAttendanceRoutes(request, env, url) {
         params.push(date);
       }
 
-      const result = await db.prepare(query).bind(...params).run();
+      const result = await db
+        .prepare(query)
+        .bind(...params)
+        .run();
       const updated = result.meta?.changes || 0;
       await auditUser(
         env,
@@ -434,9 +459,14 @@ export async function handleAttendanceRoutes(request, env, url) {
 
       if (!event || !date || !host) return error('event, date, and host are required');
 
-      const result = await db.prepare(`
+      const result = await db
+        .prepare(
+          `
         UPDATE attendance SET host = ? WHERE event = ? AND date = ?
-      `).bind(sanitizeString(host, 50), event, date).run();
+      `,
+        )
+        .bind(sanitizeString(host, 50), event, date)
+        .run();
 
       const updated = result.meta?.changes || 0;
       await auditUser(
@@ -466,9 +496,14 @@ export async function handleAttendanceRoutes(request, env, url) {
 
       if (!old_host || !new_host) return error('old_host and new_host are required');
 
-      const result = await db.prepare(`
+      const result = await db
+        .prepare(
+          `
         UPDATE attendance SET host = ? WHERE host = ?
-      `).bind(sanitizeString(new_host, 50), old_host).run();
+      `,
+        )
+        .bind(sanitizeString(new_host, 50), old_host)
+        .run();
 
       const updated = result.meta?.changes || 0;
       await auditUser(
@@ -620,22 +655,30 @@ export async function handleAttendanceRoutes(request, env, url) {
       params.push(end);
     }
 
-    const totalRecords = await db.prepare(
-      `SELECT COUNT(*) as count FROM attendance ${whereClause}`
-    ).bind(...params).first();
+    const totalRecords = await db
+      .prepare(`SELECT COUNT(*) as count FROM attendance ${whereClause}`)
+      .bind(...params)
+      .first();
 
-    const uniquePlayers = await db.prepare(
-      `SELECT COUNT(DISTINCT name) as count FROM attendance ${whereClause}`
-    ).bind(...params).first();
+    const uniquePlayers = await db
+      .prepare(`SELECT COUNT(DISTINCT name) as count FROM attendance ${whereClause}`)
+      .bind(...params)
+      .first();
 
-    const uniqueEvents = await db.prepare(
-      `SELECT COUNT(DISTINCT event) as count FROM attendance ${whereClause}`
-    ).bind(...params).first();
+    const uniqueEvents = await db
+      .prepare(`SELECT COUNT(DISTINCT event) as count FROM attendance ${whereClause}`)
+      .bind(...params)
+      .first();
 
-    const topEvents = await db.prepare(`
+    const topEvents = await db
+      .prepare(
+        `
       SELECT event, COUNT(*) as count FROM attendance ${whereClause}
       GROUP BY event ORDER BY count DESC LIMIT 10
-    `).bind(...params).all();
+    `,
+      )
+      .bind(...params)
+      .all();
 
     return json({
       total_records: totalRecords?.count || 0,
@@ -672,16 +715,20 @@ export async function handleAttendanceRoutes(request, env, url) {
       for (const name of names) {
         if (!name || typeof name !== 'string') continue;
         statements.push(
-          db.prepare(`
+          db
+            .prepare(
+              `
             INSERT INTO attendance (name, event, date, host, recorded_by)
             VALUES (?, ?, ?, ?, ?)
-          `).bind(
-            sanitizeString(name.trim(), 50),
-            event ? sanitizeString(event, 100) : null,
-            date,
-            host ? sanitizeString(host, 50) : null,
-            auth.user.discord_id
-          )
+          `,
+            )
+            .bind(
+              sanitizeString(name.trim(), 50),
+              event ? sanitizeString(event, 100) : null,
+              date,
+              host ? sanitizeString(host, 50) : null,
+              auth.user.discord_id,
+            ),
         );
       }
       if (statements.length > 0) {

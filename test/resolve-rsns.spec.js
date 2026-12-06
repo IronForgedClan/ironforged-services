@@ -9,7 +9,11 @@ let testEnv;
 const tokens = {};
 const resolve = (who) =>
   worker.fetch(
-    apiRequest('/clan/resolve-rsns', { method: 'POST', token: tokens[who], body: { rsns: ['Some Name'] } }),
+    apiRequest('/clan/resolve-rsns', {
+      method: 'POST',
+      token: tokens[who],
+      body: { rsns: ['Some Name'] },
+    }),
     testEnv,
     createExecutionContext(),
   );
@@ -17,10 +21,14 @@ const resolve = (who) =>
 beforeAll(async () => {
   testEnv = { ...env, JWT_SECRET: env.JWT_SECRET || 'test-jwt-secret' };
   await initTestTables(testEnv);
-  const seed = async (key, id, opts) => (tokens[key] = (await seedAuthUser(testEnv, { discordId: id, ...opts })).token);
+  const seed = async (key, id, opts) =>
+    (tokens[key] = (await seedAuthUser(testEnv, { discordId: id, ...opts })).token);
   await seed('member', '410000000000000001', { roleNames: ['member'] });
   await seed('brigNoTeam', '410000000000000002', { roleNames: ['brigadier'] });
-  await seed('recap', '410000000000000003', { roleNames: ['brigadier'], permissions: ['is_events_team_member'] });
+  await seed('recap', '410000000000000003', {
+    roleNames: ['brigadier'],
+    permissions: ['is_events_team_member'],
+  });
 });
 
 describe('POST /clan/resolve-rsns access', () => {

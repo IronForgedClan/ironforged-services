@@ -17,7 +17,13 @@ import {
   reviewDropInbox,
 } from '../lib/dropInbox.js';
 import { boardDims, computeUnlocked, tileKey } from '../lib/delve.js';
-import { completedTileKeys, getDelveBoard, getDelveClaimStatus, listDelveTasks, petRowsUsed } from '../lib/delveStore.js';
+import {
+  completedTileKeys,
+  getDelveBoard,
+  getDelveClaimStatus,
+  listDelveTasks,
+  petRowsUsed,
+} from '../lib/delveStore.js';
 
 /**
  * Why approving Delve claim `id` must be refused, or null. Counts every other claim (this row left out):
@@ -44,7 +50,9 @@ async function delveApproveBlock(db, id) {
     return 'Pet already used in this row';
   }
   const done = completedTileKeys(board, tasksById, status);
-  return computeUnlocked(done, boardDims(board)).has(tileKey(tile.row_index, tile.col_index)) ? null : 'Tile is locked';
+  return computeUnlocked(done, boardDims(board)).has(tileKey(tile.row_index, tile.col_index))
+    ? null
+    : 'Tile is locked';
 }
 
 /**
@@ -66,7 +74,11 @@ async function requireDropInboxAccess(request, env) {
   ) {
     return { ok: true, user };
   }
-  return { ok: false, status: 403, error: 'Forbidden - needs Seasonal Team, Events Team, or edit_cruddy' };
+  return {
+    ok: false,
+    status: 403,
+    error: 'Forbidden - needs Seasonal Team, Events Team, or edit_cruddy',
+  };
 }
 
 /**
@@ -169,9 +181,14 @@ export async function handleDropInboxRoutes(request, env, url) {
       } catch {
         return error('Invalid JSON body', 400);
       }
-      const status = String(body?.status || '').trim().toLowerCase();
+      const status = String(body?.status || '')
+        .trim()
+        .toLowerCase();
       if (status !== 'approved' && status !== 'rejected') {
-        return error(`status must be approved or rejected (not ${DROP_INBOX_STATUSES.join('/')})`, 400);
+        return error(
+          `status must be approved or rejected (not ${DROP_INBOX_STATUSES.join('/')})`,
+          400,
+        );
       }
       if (status === 'approved') {
         const blocked = await delveApproveBlock(db, id);
@@ -196,4 +213,7 @@ export async function handleDropInboxRoutes(request, env, url) {
   return error('Not found', 404);
 }
 
-const withImageUrl = (row, origin) => ({ ...row, imageUrl: mediaUrl(origin, row.screenshot_key || row.screenshot_url) });
+const withImageUrl = (row, origin) => ({
+  ...row,
+  imageUrl: mediaUrl(origin, row.screenshot_key || row.screenshot_url),
+});

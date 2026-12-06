@@ -34,7 +34,11 @@ import {
   XP_RACE_MODEL_MAX_BYTES,
 } from '../lib/clanXpRaceModel.js';
 import { rankIconUrl } from '../lib/media.js';
-import { catalogAllowsDrop, submitSeasonalDrop, validateScreenshot } from '../lib/seasonalDropSubmit.js';
+import {
+  catalogAllowsDrop,
+  submitSeasonalDrop,
+  validateScreenshot,
+} from '../lib/seasonalDropSubmit.js';
 import { handleDropInboxRoutes } from './dropInbox.js';
 import { handleDelveRoutes } from './delve.js';
 import { handleSeasonalSignupRoutes } from './seasonalSignups.js';
@@ -106,7 +110,9 @@ const PROFILE_WOM_FINISHED_TTL_MS = 24 * 60 * 60 * 1000;
 // cuts most of the per-request round-trips (shared across all viewers). Edits surface within ~TTL.
 const SHEET_CSV_CACHE_TTL_SECONDS = 25;
 /** fetch() init that caches every sheet CSV subrequest at Cloudflare's edge for the TTL above. */
-const SHEET_CSV_FETCH_INIT = { cf: { cacheEverything: true, cacheTtl: SHEET_CSV_CACHE_TTL_SECONDS } };
+const SHEET_CSV_FETCH_INIT = {
+  cf: { cacheEverything: true, cacheTtl: SHEET_CSV_CACHE_TTL_SECONDS },
+};
 
 // Stale-while-revalidate layer on top of the edge cache. The edge cache (above) dedupes CSV reads
 // across requests within a colo, but once its TTL lapses the next request pays the full Google
@@ -355,12 +361,14 @@ function parseRepeatDiminishing(jsonText) {
  * @returns {string} Sanitized icon key, or 'dragon' when nothing usable remains.
  */
 function normalizeRankIconKey(value) {
-  return String(value || '')
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, '-')
-    .replace(/_/g, '-')
-    .replace(/[^a-z0-9-]/g, '') || 'dragon';
+  return (
+    String(value || '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, '-')
+      .replace(/_/g, '-')
+      .replace(/[^a-z0-9-]/g, '') || 'dragon'
+  );
 }
 
 /**
@@ -373,7 +381,9 @@ function normalizeRankIconKey(value) {
  */
 /** The event staff are working on: active first, then a draft being set up, then the newest ended one. */
 export async function getActiveSeasonalEvent(db) {
-  return db.prepare(`
+  return db
+    .prepare(
+      `
     SELECT * FROM seasonal_events
     WHERE status IN ('active', 'draft', 'ended', 'complete', 'completed')
     ORDER BY CASE status
@@ -382,7 +392,9 @@ export async function getActiveSeasonalEvent(db) {
       ELSE 2
     END, updated_at DESC
     LIMIT 1
-  `).first();
+  `,
+    )
+    .first();
 }
 
 /**
@@ -392,7 +404,9 @@ export async function getActiveSeasonalEvent(db) {
  * @returns {'member' | 'admiral'}
  */
 function normalizeSeasonalVisibilityScope(value) {
-  const scope = String(value || '').trim().toLowerCase();
+  const scope = String(value || '')
+    .trim()
+    .toLowerCase();
   return scope === 'admiral' ? 'admiral' : 'member';
 }
 
@@ -413,7 +427,8 @@ function remainingTitanHpFromSources(event, sheetScore = null) {
   const safeDmgA = Number.isFinite(teamADmg) ? Math.max(0, teamADmg) : 0;
   const safeDmgB = Number.isFinite(teamBDmg) ? Math.max(0, teamBDmg) : 0;
 
-  const sheetMaxHp = sheetScore && Number(sheetScore.titan_max_hp) > 0 ? Number(sheetScore.titan_max_hp) : 0;
+  const sheetMaxHp =
+    sheetScore && Number(sheetScore.titan_max_hp) > 0 ? Number(sheetScore.titan_max_hp) : 0;
   const dbMaxHp = Number(event?.titan_max_hp) > 0 ? Number(event.titan_max_hp) : 0;
   const fallbackMaxHp = sheetMaxHp || dbMaxHp || 1000000;
   const teamAMaxHp =
@@ -624,7 +639,9 @@ function parseCsvRows(csvText) {
  * @returns {boolean} True when the value reads as affirmative.
  */
 function normalizeBool(v) {
-  const s = String(v ?? '').trim().toLowerCase();
+  const s = String(v ?? '')
+    .trim()
+    .toLowerCase();
   return s === '1' || s === 'true' || s === 'yes' || s === 'y';
 }
 
@@ -635,7 +652,10 @@ function normalizeBool(v) {
  * @returns {string} Normalized header key.
  */
 function normalizeHeaderName(value) {
-  return String(value || '').trim().toLowerCase().replace(/\s+/g, '_');
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '_');
 }
 
 /**
@@ -657,14 +677,20 @@ function parseSingleScoreboardRow(csvText, eventId) {
     return obj;
   };
   const candidates = rows.slice(1).map(toObj);
-  const selected = candidates.find((r) => String(r.event_id || '').trim() === String(eventId || '').trim()) || candidates[0];
+  const selected =
+    candidates.find((r) => String(r.event_id || '').trim() === String(eventId || '').trim()) ||
+    candidates[0];
   if (!selected) return null;
 
   const num = (v, fallback = 0) => {
     const n = Number(v);
     return Number.isFinite(n) ? n : fallback;
   };
-  const slug = (v) => String(v || '').trim().toLowerCase().replace(/\s+/g, '_') || null;
+  const slug = (v) =>
+    String(v || '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, '_') || null;
   return {
     // Sheet-defined team identifiers (e.g. "molten"/"frost"). These drive the dynamic mapping to
     // the site's fixed team_a/team_b slots so a new season can rename teams without code changes.
@@ -682,8 +708,10 @@ function parseSingleScoreboardRow(csvText, eventId) {
     titan_max_hp: Number(selected.titan_max_hp) > 0 ? Number(selected.titan_max_hp) : null,
     // Optional per-titan starting health. When present these let each titan have a distinct max;
     // when absent (null) the runtime falls back to titan_max_hp / the D1 value.
-    team_a_starting_health: Number(selected.team_a_starting_health) > 0 ? Number(selected.team_a_starting_health) : null,
-    team_b_starting_health: Number(selected.team_b_starting_health) > 0 ? Number(selected.team_b_starting_health) : null,
+    team_a_starting_health:
+      Number(selected.team_a_starting_health) > 0 ? Number(selected.team_a_starting_health) : null,
+    team_b_starting_health:
+      Number(selected.team_b_starting_health) > 0 ? Number(selected.team_b_starting_health) : null,
     team_a_hp: num(selected.team_a_hp, 1000000),
     team_b_hp: num(selected.team_b_hp, 1000000),
     team_a_damage: num(selected.team_a_damage, 0),
@@ -704,7 +732,10 @@ function parseSingleScoreboardRow(csvText, eventId) {
  * @returns {''|'team_a'|'team_b'} The resolved slot, or '' if it cannot be mapped.
  */
 function mapSheetTeamId(value, scoreboard) {
-  const raw = String(value || '').trim().toLowerCase().replace(/\s+/g, '_');
+  const raw = String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '_');
   if (!raw) return '';
   if (scoreboard) {
     if (scoreboard.team_a_id && raw === scoreboard.team_a_id) return 'team_a';
@@ -730,42 +761,48 @@ function mapSheetTeamId(value, scoreboard) {
 async function readTeamSheetSubmissions(event, teamSlot, resources) {
   const tab = teamSlot === 'team_a' ? 'submissions_team_a' : 'submissions_team_b';
   const rows = await fetchSheetTabObjects(event, tab).catch(() => []);
-  return (rows || [])
-    .map((row) => {
-      const playerRsn = String(pickFirstNonEmpty(row, ['player_rsn', 'rsn']) || '').trim() || null;
-      const itemName = String(pickFirstNonEmpty(row, ['item_name', 'item', 'name']) || '').trim() || null;
-      const bossKey = String(row.boss_key || '').trim() || null;
-      const reviewedStatus = String(
-        pickFirstNonEmpty(row, ['reviewed_status', 'approval_status', 'status']) || 'pending'
-      ).trim().toLowerCase();
-      const itemImageUrl = itemName ? resources.byItemName.get(normalizeRsnKey(itemName)) : null;
-      // Submission time from the sheet (Apps Script writes `submitted_at`). Used by Results
-      // damage-over-time charts; tolerate common aliases.
-      const rawTs = pickFirstNonEmpty(row, [
-        'submitted_at',
-        'timestamp',
-        'created_at',
-        'dropped_at',
-        'time',
-        'datetime',
-        'date_time',
-      ]);
-      const timestamp = parseLooseDateToIso(rawTs) || (String(rawTs || '').trim() || null);
-      return {
-        player_rsn: playerRsn,
-        team_id: teamSlot,
-        boss_key: bossKey,
-        item_name: itemName,
-        item_image_url: String(itemImageUrl || '').trim() || null,
-        reviewed_status: reviewedStatus,
-        reviewed_by: String(row.reviewed_by || '').trim() || null,
-        screenshot_url: String(row.screenshot_url || '').trim() || null,
-        notes: String(row.notes || '').trim() || null,
-        timestamp,
-      };
-    })
-    // Surface pending + approved only; rejected drops stay hidden from members.
-    .filter((row) => (row.player_rsn || row.item_name) && row.reviewed_status !== 'rejected');
+  return (
+    (rows || [])
+      .map((row) => {
+        const playerRsn =
+          String(pickFirstNonEmpty(row, ['player_rsn', 'rsn']) || '').trim() || null;
+        const itemName =
+          String(pickFirstNonEmpty(row, ['item_name', 'item', 'name']) || '').trim() || null;
+        const bossKey = String(row.boss_key || '').trim() || null;
+        const reviewedStatus = String(
+          pickFirstNonEmpty(row, ['reviewed_status', 'approval_status', 'status']) || 'pending',
+        )
+          .trim()
+          .toLowerCase();
+        const itemImageUrl = itemName ? resources.byItemName.get(normalizeRsnKey(itemName)) : null;
+        // Submission time from the sheet (Apps Script writes `submitted_at`). Used by Results
+        // damage-over-time charts; tolerate common aliases.
+        const rawTs = pickFirstNonEmpty(row, [
+          'submitted_at',
+          'timestamp',
+          'created_at',
+          'dropped_at',
+          'time',
+          'datetime',
+          'date_time',
+        ]);
+        const timestamp = parseLooseDateToIso(rawTs) || String(rawTs || '').trim() || null;
+        return {
+          player_rsn: playerRsn,
+          team_id: teamSlot,
+          boss_key: bossKey,
+          item_name: itemName,
+          item_image_url: String(itemImageUrl || '').trim() || null,
+          reviewed_status: reviewedStatus,
+          reviewed_by: String(row.reviewed_by || '').trim() || null,
+          screenshot_url: String(row.screenshot_url || '').trim() || null,
+          notes: String(row.notes || '').trim() || null,
+          timestamp,
+        };
+      })
+      // Surface pending + approved only; rejected drops stay hidden from members.
+      .filter((row) => (row.player_rsn || row.item_name) && row.reviewed_status !== 'rejected')
+  );
 }
 
 // The scoreboard tab is a single summary row (row 2) under a header. We constrain the gviz
@@ -830,7 +867,9 @@ function parseLooseDateToIso(value) {
  * @returns {boolean|null} true/false for recognized tokens, or null when blank/unrecognized.
  */
 function toSheetBoolean(value) {
-  const raw = String(value ?? '').trim().toLowerCase();
+  const raw = String(value ?? '')
+    .trim()
+    .toLowerCase();
   if (!raw) return null;
   if (['1', 'true', 'yes', 'y', 'on', 'enabled'].includes(raw)) return true;
   if (['0', 'false', 'no', 'n', 'off', 'disabled'].includes(raw)) return false;
@@ -897,8 +936,7 @@ function mergeEventWithSheetRuntime(event, sheetConfig) {
     const dbStart = String(event.starts_at || '');
     const sheetMidnightUtc = /T00:00:00(\.0+)?Z$/i.test(sheetStart);
     const dbTimed = Boolean(dbStart) && !/T00:00:00(\.0+)?Z$/i.test(dbStart);
-    const sameUtcDay =
-      dbTimed && sheetStart.slice(0, 10) === dbStart.slice(0, 10);
+    const sameUtcDay = dbTimed && sheetStart.slice(0, 10) === dbStart.slice(0, 10);
     if (!(sheetMidnightUtc && sameUtcDay)) merged.starts_at = sheetStart;
   } else {
     applyString('starts_at', sheetConfig.event_start);
@@ -941,18 +979,22 @@ function mergeEventWithSheetRuntime(event, sheetConfig) {
  * @returns {string} Resolved tab name.
  */
 function resolveMirrorSheetTab(event, payload, sheetConfig) {
-  const pluginTab = String(
-    sheetConfig?.sheet_tab_plugin_submissions ||
-    event?.sheet_tab_plugin_submissions ||
-    'submissions_plugin'
-  ).trim() || 'submissions_plugin';
-  const manualTab = String(
-    sheetConfig?.sheet_tab_manual_submissions ||
-    event?.sheet_tab_manual_submissions ||
-    'submissions_manual'
-  ).trim() || 'submissions_manual';
+  const pluginTab =
+    String(
+      sheetConfig?.sheet_tab_plugin_submissions ||
+        event?.sheet_tab_plugin_submissions ||
+        'submissions_plugin',
+    ).trim() || 'submissions_plugin';
+  const manualTab =
+    String(
+      sheetConfig?.sheet_tab_manual_submissions ||
+        event?.sheet_tab_manual_submissions ||
+        'submissions_manual',
+    ).trim() || 'submissions_manual';
   const explicitTab = String(payload?.sheet_tab || '').trim();
-  const type = String(payload?.type || '').trim().toLowerCase();
+  const type = String(payload?.type || '')
+    .trim()
+    .toLowerCase();
   if (type === 'plugin_submission') return pluginTab;
   if (type === 'manual_submission') return manualTab;
   return explicitTab || manualTab;
@@ -973,9 +1015,9 @@ function buildWebhookUrlWithSecret(rawWebhookUrl, sheetConfig) {
   if (!webhook) return webhook;
   const secret = String(
     sheetConfig?.sheet_write_secret ||
-    sheetConfig?.webhook_secret ||
-    sheetConfig?.write_secret ||
-    ''
+      sheetConfig?.webhook_secret ||
+      sheetConfig?.write_secret ||
+      '',
   ).trim();
   if (!secret) return webhook;
   try {
@@ -1000,31 +1042,56 @@ function parseSheetEventConfigRow(row) {
   const eventId = String(pickFirstNonEmpty(row, ['event_id', 'eventid', 'id']) || '').trim();
   const eventName = String(pickFirstNonEmpty(row, ['event_name', 'name']) || '').trim();
   const eventPassphrase = String(
-    pickFirstNonEmpty(row, ['event_passphrase', 'passphrase', 'eventpassphrase', 'plugin_passphrase']) || ''
+    pickFirstNonEmpty(row, [
+      'event_passphrase',
+      'passphrase',
+      'eventpassphrase',
+      'plugin_passphrase',
+    ]) || '',
   ).trim();
   const eventStartRaw = pickFirstNonEmpty(row, ['event_start', 'starts_at', 'start', 'start_date']);
   const eventEndRaw = pickFirstNonEmpty(row, ['event_end', 'ends_at', 'end', 'end_date']);
   const status = String(pickFirstNonEmpty(row, ['status', 'event_status']) || '').trim();
-  const pluginKeyword = String(pickFirstNonEmpty(row, ['plugin_keyword', 'pluginkeyword']) || '').trim();
+  const pluginKeyword = String(
+    pickFirstNonEmpty(row, ['plugin_keyword', 'pluginkeyword']) || '',
+  ).trim();
   const sheetTabPluginSubmissions = String(
-    pickFirstNonEmpty(row, ['sheet_tab_plugin_submissions', 'plugin_submissions_tab', 'submissions_plugin_tab']) || ''
+    pickFirstNonEmpty(row, [
+      'sheet_tab_plugin_submissions',
+      'plugin_submissions_tab',
+      'submissions_plugin_tab',
+    ]) || '',
   ).trim();
   const sheetTabManualSubmissions = String(
-    pickFirstNonEmpty(row, ['sheet_tab_manual_submissions', 'manual_submissions_tab', 'submissions_manual_tab']) || ''
+    pickFirstNonEmpty(row, [
+      'sheet_tab_manual_submissions',
+      'manual_submissions_tab',
+      'submissions_manual_tab',
+    ]) || '',
   ).trim();
   const sheetTabScoreboard = String(
-    pickFirstNonEmpty(row, ['sheet_tab_scoreboard', 'scoreboard_tab']) || ''
+    pickFirstNonEmpty(row, ['sheet_tab_scoreboard', 'scoreboard_tab']) || '',
   ).trim();
   const sheetTabEventConfig = String(
-    pickFirstNonEmpty(row, ['sheet_tab_event_config', 'event_config_tab']) || ''
+    pickFirstNonEmpty(row, ['sheet_tab_event_config', 'event_config_tab']) || '',
   ).trim();
   const sheetWriteSecret = String(
-    pickFirstNonEmpty(row, ['sheet_write_secret', 'webhook_secret', 'write_secret', 'secret']) || ''
+    pickFirstNonEmpty(row, ['sheet_write_secret', 'webhook_secret', 'write_secret', 'secret']) ||
+      '',
   ).trim();
   const repeatDiminishing = parseSheetJsonArray(
-    pickFirstNonEmpty(row, ['repeat_diminishing_json', 'repeat_diminishing', 'repeat_rules_json', 'repeat_rules'])
+    pickFirstNonEmpty(row, [
+      'repeat_diminishing_json',
+      'repeat_diminishing',
+      'repeat_rules_json',
+      'repeat_rules',
+    ]),
   );
-  const enableGreenlogBonusRaw = pickFirstNonEmpty(row, ['enable_greenlog_bonus', 'greenlog_enabled', 'greenlog_bonus_enabled']);
+  const enableGreenlogBonusRaw = pickFirstNonEmpty(row, [
+    'enable_greenlog_bonus',
+    'greenlog_enabled',
+    'greenlog_bonus_enabled',
+  ]);
   return {
     event_id: eventId || null,
     event_name: eventName || null,
@@ -1041,14 +1108,25 @@ function parseSheetEventConfigRow(row) {
     sheet_tab_event_config: sheetTabEventConfig || null,
     sheet_write_secret: sheetWriteSecret || null,
     titan_max_hp: parseNumberish(pickFirstNonEmpty(row, ['titan_max_hp', 'titan_hp', 'max_hp'])),
-    captains_per_team: parseNumberish(pickFirstNonEmpty(row, ['captains_per_team', 'team_captains', 'captains'])),
+    captains_per_team: parseNumberish(
+      pickFirstNonEmpty(row, ['captains_per_team', 'team_captains', 'captains']),
+    ),
     daily_damage_cap_per_player: parseNumberish(
-      pickFirstNonEmpty(row, ['daily_damage_cap_per_player', 'daily_cap_per_player', 'daily_damage_cap'])
+      pickFirstNonEmpty(row, [
+        'daily_damage_cap_per_player',
+        'daily_cap_per_player',
+        'daily_damage_cap',
+      ]),
     ),
     greenlog_default_bonus_damage: parseNumberish(
-      pickFirstNonEmpty(row, ['greenlog_default_bonus_damage', 'greenlog_bonus_damage', 'default_greenlog_bonus'])
+      pickFirstNonEmpty(row, [
+        'greenlog_default_bonus_damage',
+        'greenlog_bonus_damage',
+        'default_greenlog_bonus',
+      ]),
     ),
-    enable_greenlog_bonus: enableGreenlogBonusRaw == null ? null : toSheetBoolean(enableGreenlogBonusRaw),
+    enable_greenlog_bonus:
+      enableGreenlogBonusRaw == null ? null : toSheetBoolean(enableGreenlogBonusRaw),
     repeat_diminishing: repeatDiminishing,
   };
 }
@@ -1062,7 +1140,8 @@ function parseSheetEventConfigRow(row) {
  * @returns {Promise<object|null>} Parsed sheet event config, or null when none is readable.
  */
 export async function fetchSheetEventConfig(event) {
-  const configuredTab = String(event?.sheet_tab_event_config || 'event_config').trim() || 'event_config';
+  const configuredTab =
+    String(event?.sheet_tab_event_config || 'event_config').trim() || 'event_config';
   const tabCandidates = Array.from(
     new Set([
       configuredTab,
@@ -1079,7 +1158,7 @@ export async function fetchSheetEventConfig(event) {
       'seasonal_event_config',
       'seasonal event config',
       'seasonal-event-config',
-    ])
+    ]),
   );
   const targetEventId = String(event?.id || '').trim();
   let fallbackConfig = null;
@@ -1088,7 +1167,9 @@ export async function fetchSheetEventConfig(event) {
     const rows = await fetchSheetTabObjects(event, tab).catch(() => []);
     if (Array.isArray(rows) && rows.length > 0) {
       const parsed = rows.map(parseSheetEventConfigRow).filter(Boolean);
-      const exact = parsed.find((r) => r.event_id && targetEventId && String(r.event_id) === targetEventId);
+      const exact = parsed.find(
+        (r) => r.event_id && targetEventId && String(r.event_id) === targetEventId,
+      );
       const candidate = exact || parsed[0] || null;
       if (candidate?.event_passphrase) return candidate;
       if (!fallbackConfig && candidate) fallbackConfig = candidate;
@@ -1222,7 +1303,10 @@ function resolveResourceIcon(resources, itemName) {
     const words = itemName.split(/\s+/);
     const slashIdx = words.findIndex((w) => w.includes('/'));
     if (slashIdx !== -1) {
-      const options = words[slashIdx].split('/').map((s) => s.trim()).filter(Boolean);
+      const options = words[slashIdx]
+        .split('/')
+        .map((s) => s.trim())
+        .filter(Boolean);
       for (const opt of options) {
         const variant = words.slice();
         variant[slashIdx] = opt;
@@ -1527,7 +1611,9 @@ async function loadProfileCompetitionStandings(env, rsn, finishedWithinDays) {
         ttlMs: ended ? PROFILE_WOM_FINISHED_TTL_MS : PROFILE_WOM_TTL_MS,
         timeoutMs: 8000,
       });
-      const participations = Array.isArray(detail.data?.participations) ? detail.data.participations : [];
+      const participations = Array.isArray(detail.data?.participations)
+        ? detail.data.participations
+        : [];
       // WOM returns the leaderboard sorted by gained, highest first.
       const index = participations.findIndex(
         (p) =>
@@ -1557,7 +1643,8 @@ async function loadProfileCompetitionStandings(env, rsn, finishedWithinDays) {
  */
 function mapProfileBotwSotwCompetitions(ongoingStandings, finishedStandings, opts = {}) {
   const groupId = Number(opts.groupId || WOM_GROUP_ID);
-  const finishedWithinDays = Number(opts.finishedWithinDays) > 0 ? Number(opts.finishedWithinDays) : 14;
+  const finishedWithinDays =
+    Number(opts.finishedWithinDays) > 0 ? Number(opts.finishedWithinDays) : 14;
   const limit = Number(opts.limit) > 0 ? Number(opts.limit) : 8;
   const finishedCutoffMs = Date.now() - finishedWithinDays * 24 * 60 * 60 * 1000;
 
@@ -1804,7 +1891,11 @@ export async function runSeasonalAnalyticsCron(env) {
   const persisted = await readSeasonalAnalyticsFromD1(db, cacheKey);
   if (persisted?.data && Date.now() - persisted.ts < SEASONAL_ANALYTICS_D1_TTL_MS) {
     // Still fresh — nothing to do this tick.
-    seasonalAnalyticsCache.set(cacheKey, { data: persisted.data, ts: persisted.ts, inflight: null });
+    seasonalAnalyticsCache.set(cacheKey, {
+      data: persisted.data,
+      ts: persisted.ts,
+      inflight: null,
+    });
     return { skipped: true, reason: 'fresh' };
   }
 
@@ -1836,7 +1927,9 @@ export async function runSeasonalAnalyticsCron(env) {
     // Release the lock so a failed pass can retry on the next tick (a successful pass won't reach
     // here again until the fresh snapshot expires).
     await db
-      .prepare('INSERT OR REPLACE INTO clan_app_config (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)')
+      .prepare(
+        'INSERT OR REPLACE INTO clan_app_config (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)',
+      )
       .bind(lockKey, '0')
       .run()
       .catch(() => {});
@@ -1866,7 +1959,11 @@ function titleizeWomMetric(metric) {
  * @returns {string} Join key.
  */
 function seasonalDropKey(boss, item) {
-  const norm = (v) => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const norm = (v) =>
+    String(v || '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, ' ');
   return `${norm(boss)}||${norm(item)}`;
 }
 
@@ -1932,7 +2029,8 @@ async function fetchSeasonalWomGained(rsn, startIso, endIso, env, pacer) {
     retries: 1,
   });
   // WOM answered 429 or the shared breaker is open: stop, so a partial result is not cached.
-  if (res.status === 429 || res.source === 'blocked') throw new Error('Wise Old Man rate limit; try again later');
+  if (res.status === 429 || res.source === 'blocked')
+    throw new Error('Wise Old Man rate limit; try again later');
   if (!res.ok || !res.data) return null;
   // WOM's /gained response nests everything under a top-level `data` key
   // (matching the profile endpoint's `gainedResult.data?.data?.…` reads).
@@ -2120,7 +2218,8 @@ async function computeSeasonalAnalytics(event, env, window = {}) {
     for (const [metric, kills] of Object.entries(gained.bosses)) {
       totalKills += kills;
       playerKills += kills;
-      if (member.team_id === 'team_a' || member.team_id === 'team_b') kcByTeam[member.team_id] += kills;
+      if (member.team_id === 'team_a' || member.team_id === 'team_b')
+        kcByTeam[member.team_id] += kills;
       if (!kcByBoss.has(metric)) {
         const type = classifySeasonalBossType(metric);
         kcByBoss.set(metric, {
@@ -2136,8 +2235,13 @@ async function computeSeasonalAnalytics(event, env, window = {}) {
     // Include 0-kill members so the kill leaderboard covers the full WOM-tracked roster.
     kcByPlayer.push({ rsn: member.rsn, team_id: member.team_id, kills: playerKills });
     totalEhb += gained.ehb;
-    if (member.team_id === 'team_a' || member.team_id === 'team_b') ehbByTeam[member.team_id] += gained.ehb;
-    ehbPlayers.push({ rsn: member.rsn, team_id: member.team_id, ehb: Number(gained.ehb.toFixed(3)) });
+    if (member.team_id === 'team_a' || member.team_id === 'team_b')
+      ehbByTeam[member.team_id] += gained.ehb;
+    ehbPlayers.push({
+      rsn: member.rsn,
+      team_id: member.team_id,
+      ehb: Number(gained.ehb.toFixed(3)),
+    });
     if (gained.ehb >= 0.05) participated += 1;
   });
 
@@ -2215,14 +2319,16 @@ async function enrichRosterMembers(rosterRows, db, env) {
     .prepare('SELECT discord_id, rsn, display_name, rank FROM clan_members WHERE is_active = 1')
     .all()
     .catch(() => ({ results: [] }));
-  const authRows = await env.AUTH_DB
-    .prepare('SELECT discord_id, username, global_name, avatar, rsn FROM users WHERE is_banned = 0')
+  const authRows = await env.AUTH_DB.prepare(
+    'SELECT discord_id, username, global_name, avatar, rsn FROM users WHERE is_banned = 0',
+  )
     .all()
     .catch(() => ({ results: [] }));
   // Prospects are tracked via the `prospect` RBAC role (not clan_members.rank), so pull the
   // full set once and flag matching roster members below. Non-fatal on failure.
-  const prospectRows = await env.AUTH_DB
-    .prepare("SELECT discord_id FROM rbac_user_roles WHERE role_id = 'prospect'")
+  const prospectRows = await env.AUTH_DB.prepare(
+    "SELECT discord_id FROM rbac_user_roles WHERE role_id = 'prospect'",
+  )
     .all()
     .catch(() => ({ results: [] }));
   const prospectDiscordIds = new Set(
@@ -2247,12 +2353,17 @@ async function enrichRosterMembers(rosterRows, db, env) {
     const clan = rsnKey ? clanByRsn.get(rsnKey) : null;
     const auth = clan?.discord_id
       ? authByDiscord.get(String(clan.discord_id)) || (rsnKey ? authByRsn.get(rsnKey) : null)
-      : (rsnKey ? authByRsn.get(rsnKey) : null);
+      : rsnKey
+        ? authByRsn.get(rsnKey)
+        : null;
     const discordId = String(clan?.discord_id || auth?.discord_id || '').trim() || null;
     return {
       ...entry,
       discord_id: discordId,
-      display_name: String(clan?.display_name || auth?.global_name || auth?.username || entry.rsn || '').trim() || null,
+      display_name:
+        String(
+          clan?.display_name || auth?.global_name || auth?.username || entry.rsn || '',
+        ).trim() || null,
       clan_rank: String(clan?.rank || '').trim() || null,
       avatar: String(auth?.avatar || '').trim() || null,
       global_name: String(auth?.global_name || '').trim() || null,
@@ -2295,15 +2406,20 @@ async function maybeMirrorToSheet(event, payload) {
     });
     const bodyText = await res.text().catch(() => '');
     let bodyJson = null;
-    try { bodyJson = JSON.parse(bodyText); } catch {}
-    const appOk = bodyJson && typeof bodyJson === 'object' ? (bodyJson.ok !== false) : true;
-    const appStatus = bodyJson && typeof bodyJson === 'object' && Number.isFinite(Number(bodyJson.statusCode))
-      ? Number(bodyJson.statusCode)
-      : (res.ok ? 200 : res.status);
+    try {
+      bodyJson = JSON.parse(bodyText);
+    } catch {}
+    const appOk = bodyJson && typeof bodyJson === 'object' ? bodyJson.ok !== false : true;
+    const appStatus =
+      bodyJson && typeof bodyJson === 'object' && Number.isFinite(Number(bodyJson.statusCode))
+        ? Number(bodyJson.statusCode)
+        : res.ok
+          ? 200
+          : res.status;
     const effectiveOk = Boolean(res.ok && appOk && appStatus < 400);
     if (!effectiveOk) {
       console.warn(
-        `Seasonal sheet mirror failed: http=${res.status} appStatus=${appStatus} tab=${resolvedTab} response=${String(bodyText || '').slice(0, 400)}`
+        `Seasonal sheet mirror failed: http=${res.status} appStatus=${appStatus} tab=${resolvedTab} response=${String(bodyText || '').slice(0, 400)}`,
       );
     }
     return {
@@ -2355,7 +2471,10 @@ export async function handleClanRoutes(request, env, url, ctx) {
   // Ensure tables exist (memoized once per isolate — never run the DDL flood per request).
   await ensureClanTables(db);
 
-  if (url.pathname === '/clan/homepage-slides' || url.pathname.startsWith('/clan/homepage-slides/')) {
+  if (
+    url.pathname === '/clan/homepage-slides' ||
+    url.pathname.startsWith('/clan/homepage-slides/')
+  ) {
     return (await handleHomepageSlideRoutes(request, env, url)) ?? error('Not found', 404);
   }
   if (url.pathname.startsWith('/clan/seasonal-event/delve/')) {
@@ -2400,7 +2519,10 @@ export async function handleClanRoutes(request, env, url, ctx) {
     if (message.length > MAX_MESSAGE_LEN) {
       return error(`Suggestion is too long (max ${MAX_MESSAGE_LEN} characters).`, 400);
     }
-    const category = String(body?.category || '').trim().slice(0, MAX_CATEGORY_LEN) || 'Other';
+    const category =
+      String(body?.category || '')
+        .trim()
+        .slice(0, MAX_CATEGORY_LEN) || 'Other';
     const isAnonymous = body?.anonymous === true;
 
     const submitterRsn = String(user.rsn || '').trim() || null;
@@ -2464,7 +2586,9 @@ export async function handleClanRoutes(request, env, url, ctx) {
           body: JSON.stringify({ embeds: [embed] }),
         });
       } catch (webhookError) {
-        console.warn(`Suggestion webhook failed (non-fatal): ${String(webhookError).slice(0, 300)}`);
+        console.warn(
+          `Suggestion webhook failed (non-fatal): ${String(webhookError).slice(0, 300)}`,
+        );
       }
     }
 
@@ -2546,9 +2670,9 @@ export async function handleClanRoutes(request, env, url, ctx) {
       return error('Forbidden', 403);
     }
 
-    const { results: members } = await db.prepare(
-      'SELECT * FROM clan_members WHERE is_active = 1 ORDER BY rsn'
-    ).all();
+    const { results: members } = await db
+      .prepare('SELECT * FROM clan_members WHERE is_active = 1 ORDER BY rsn')
+      .all();
 
     return json({ members: members || [] });
   }
@@ -2643,9 +2767,10 @@ export async function handleClanRoutes(request, env, url, ctx) {
       return error('Forbidden', 403);
     }
 
-    const member = await db.prepare(
-      'SELECT * FROM clan_members WHERE discord_id = ?'
-    ).bind(discordId).first();
+    const member = await db
+      .prepare('SELECT * FROM clan_members WHERE discord_id = ?')
+      .bind(discordId)
+      .first();
 
     if (!member) {
       return error('Member not found', 404);
@@ -2671,7 +2796,9 @@ export async function handleClanRoutes(request, env, url, ctx) {
       return error('rsn is required');
     }
 
-    await db.prepare(`
+    await db
+      .prepare(
+        `
       INSERT INTO clan_members (discord_id, rsn, display_name, rank, created_at, updated_at)
       VALUES (?, ?, ?, ?, datetime('now'), datetime('now'))
       ON CONFLICT(discord_id) DO UPDATE SET
@@ -2679,7 +2806,10 @@ export async function handleClanRoutes(request, env, url, ctx) {
         display_name = COALESCE(excluded.display_name, display_name),
         rank = COALESCE(excluded.rank, rank),
         updated_at = datetime('now')
-    `).bind(discord_id || null, rsn, display_name || rsn, rank || null).run();
+    `,
+      )
+      .bind(discord_id || null, rsn, display_name || rsn, rank || null)
+      .run();
 
     return json({ success: true });
   }
@@ -2710,11 +2840,17 @@ export async function handleClanRoutes(request, env, url, ctx) {
         event_id: String(event.id || ''),
         sheet_id: String(event.sheet_id || ''),
         sheet_tab_scoreboard: String(event.sheet_tab_scoreboard || 'scoreboard'),
-        sheet_tab_plugin_submissions: String(event.sheet_tab_plugin_submissions || 'submissions_plugin'),
-        sheet_tab_manual_submissions: String(event.sheet_tab_manual_submissions || 'submissions_manual'),
+        sheet_tab_plugin_submissions: String(
+          event.sheet_tab_plugin_submissions || 'submissions_plugin',
+        ),
+        sheet_tab_manual_submissions: String(
+          event.sheet_tab_manual_submissions || 'submissions_manual',
+        ),
         sheet_tab_event_config: String(event.sheet_tab_event_config || 'event_config'),
         sheet_tab_drop_values: String(event.sheet_tab_drop_values || 'drop_values'),
-        sheet_tab_greenlog_requirements: String(event.sheet_tab_greenlog_requirements || 'greenlog_requirements'),
+        sheet_tab_greenlog_requirements: String(
+          event.sheet_tab_greenlog_requirements || 'greenlog_requirements',
+        ),
         sheet_write_webhook: String(event.sheet_write_webhook || ''),
       },
       sheet_event_config: sheetEventConfig
@@ -2732,7 +2868,9 @@ export async function handleClanRoutes(request, env, url, ctx) {
             daily_damage_cap_per_player: sheetEventConfig.daily_damage_cap_per_player,
             greenlog_default_bonus_damage: sheetEventConfig.greenlog_default_bonus_damage,
             enable_greenlog_bonus: sheetEventConfig.enable_greenlog_bonus,
-            repeat_diminishing: Array.isArray(sheetEventConfig.repeat_diminishing) ? sheetEventConfig.repeat_diminishing : [],
+            repeat_diminishing: Array.isArray(sheetEventConfig.repeat_diminishing)
+              ? sheetEventConfig.repeat_diminishing
+              : [],
             event_passphrase_configured: !!sheetEventConfig.event_passphrase,
           }
         : null,
@@ -2777,7 +2915,10 @@ export async function handleClanRoutes(request, env, url, ctx) {
     }
 
     const body = await request.json().catch(() => ({}));
-    const { eventId } = await resolveRosterEventId(env, body?.event_id ?? url.searchParams.get('event_id'));
+    const { eventId } = await resolveRosterEventId(
+      env,
+      body?.event_id ?? url.searchParams.get('event_id'),
+    );
     if (!eventId) return error('No active seasonal event config found', 404);
 
     const result = await saveSeasonalTeams(db, eventId, body?.teams);
@@ -2785,7 +2926,13 @@ export async function handleClanRoutes(request, env, url, ctx) {
       return json({ error: 'Invalid team roster', details: result.errors }, 400);
     }
 
-    await auditUser(env, user, 'seasonal_teams_publish', { event_id: eventId, team_count: result.teams.length }, request);
+    await auditUser(
+      env,
+      user,
+      'seasonal_teams_publish',
+      { event_id: eventId, team_count: result.teams.length },
+      request,
+    );
     return json({ success: true, event_id: eventId, teams: result.teams });
   }
 
@@ -2840,16 +2987,23 @@ export async function handleClanRoutes(request, env, url, ctx) {
     await caches.default.delete(seasonalVisibilityCacheKey());
 
     const body = await request.json();
-    const visibilityScopeRaw = String(body?.visibility_scope || '').trim().toLowerCase();
+    const visibilityScopeRaw = String(body?.visibility_scope || '')
+      .trim()
+      .toLowerCase();
     const visibilityScope = visibilityScopeRaw === 'admiral' ? 'admiral' : 'member';
     const event = await getActiveSeasonalEvent(db);
     if (!event?.id) return error('No active seasonal event config found', 404);
 
-    await db.prepare(`
+    await db
+      .prepare(
+        `
       UPDATE seasonal_events
       SET seasonal_visibility_scope = ?, updated_at = datetime('now')
       WHERE id = ?
-    `).bind(visibilityScope, event.id).run();
+    `,
+      )
+      .bind(visibilityScope, event.id)
+      .run();
 
     await auditUser(
       env,
@@ -2947,30 +3101,51 @@ export async function handleClanRoutes(request, env, url, ctx) {
       : null;
     const nowIso = new Date().toISOString();
     const defaultEndsAtIso = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-    const resolvedEventName = String(event.name || existingEvent?.name || `Seasonal Event ${resolvedEventId || 'draft'}`).trim();
-    const resolvedEventStartsAt = String(event.starts_at || existingEvent?.starts_at || nowIso).trim();
-    const resolvedEventEndsAt = String(event.ends_at || existingEvent?.ends_at || defaultEndsAtIso).trim();
+    const resolvedEventName = String(
+      event.name || existingEvent?.name || `Seasonal Event ${resolvedEventId || 'draft'}`,
+    ).trim();
+    const resolvedEventStartsAt = String(
+      event.starts_at || existingEvent?.starts_at || nowIso,
+    ).trim();
+    const resolvedEventEndsAt = String(
+      event.ends_at || existingEvent?.ends_at || defaultEndsAtIso,
+    ).trim();
 
     if (!resolvedEventId) {
       return error('event.id (or sheet_config.event_id) is required');
     }
 
     const titanMaxHp = Number(event.titan_max_hp || 1000000);
-    const repeatDiminishingJson = JSON.stringify(Array.isArray(antiAbuse.repeat_diminishing) ? antiAbuse.repeat_diminishing : []);
-    const dailyCap = antiAbuse.daily_damage_cap_per_player != null ? Number(antiAbuse.daily_damage_cap_per_player) : null;
-    const captainsPerTeam = Number(event.captains_per_team || 0);
-    const enableGreenlogBonus = greenlogBonus.enabled != null ? (greenlogBonus.enabled ? 1 : 0) : (event.enable_greenlog_bonus ? 1 : 0);
-    const greenlogDefaultBonusDamage = Number(
-      greenlogBonus.default_bonus_damage ??
-      event.greenlog_default_bonus_damage ??
-      5000
+    const repeatDiminishingJson = JSON.stringify(
+      Array.isArray(antiAbuse.repeat_diminishing) ? antiAbuse.repeat_diminishing : [],
     );
-    const pluginKeyword = String(event.plugin_keyword || 'if_event_list_rl_v1').trim() || 'if_event_list_rl_v1';
-    const visibilityScopeRaw = String(event.seasonal_visibility_scope || existingEvent?.seasonal_visibility_scope || 'member')
+    const dailyCap =
+      antiAbuse.daily_damage_cap_per_player != null
+        ? Number(antiAbuse.daily_damage_cap_per_player)
+        : null;
+    const captainsPerTeam = Number(event.captains_per_team || 0);
+    const enableGreenlogBonus =
+      greenlogBonus.enabled != null
+        ? greenlogBonus.enabled
+          ? 1
+          : 0
+        : event.enable_greenlog_bonus
+          ? 1
+          : 0;
+    const greenlogDefaultBonusDamage = Number(
+      greenlogBonus.default_bonus_damage ?? event.greenlog_default_bonus_damage ?? 5000,
+    );
+    const pluginKeyword =
+      String(event.plugin_keyword || 'if_event_list_rl_v1').trim() || 'if_event_list_rl_v1';
+    const visibilityScopeRaw = String(
+      event.seasonal_visibility_scope || existingEvent?.seasonal_visibility_scope || 'member',
+    )
       .trim()
       .toLowerCase();
     const seasonalVisibilityScope = visibilityScopeRaw === 'admiral' ? 'admiral' : 'member';
-    const eventType = ['titan', 'delve'].includes(event.event_type) ? event.event_type : existingEvent?.event_type || 'titan';
+    const eventType = ['titan', 'delve'].includes(event.event_type)
+      ? event.event_type
+      : existingEvent?.event_type || 'titan';
 
     // Delve board size: validated up front so a bad value saves nothing. Changing it clears generated
     // boards (every row pool must then match the new column count) and is refused once the event starts.
@@ -2980,14 +3155,17 @@ export async function handleClanRoutes(request, env, url, ctx) {
       const cols = Number(event.board_cols ?? existingEvent?.board_cols ?? DELVE_COLS);
       const [rMin, rMax] = DELVE_LIMITS.rows;
       const [cMin, cMax] = DELVE_LIMITS.cols;
-      if (!Number.isInteger(rows) || rows < rMin || rows > rMax) return error(`board_rows must be ${rMin}-${rMax}`, 400);
-      if (!Number.isInteger(cols) || cols < cMin || cols > cMax) return error(`board_cols must be ${cMin}-${cMax}`, 400);
+      if (!Number.isInteger(rows) || rows < rMin || rows > rMax)
+        return error(`board_rows must be ${rMin}-${rMax}`, 400);
+      if (!Number.isInteger(cols) || cols < cMin || cols > cMax)
+        return error(`board_cols must be ${cMin}-${cMax}`, 400);
       const curRows = Number(existingEvent?.board_rows) || DELVE_ROWS;
       const curCols = Number(existingEvent?.board_cols) || DELVE_COLS;
       if (rows !== curRows || cols !== curCols) {
         const startMs = Date.parse(String(existingEvent?.starts_at ?? ''));
         const started = existingEvent && (!Number.isFinite(startMs) || startMs <= Date.now());
-        if (started && env.ENVIRONMENT !== 'staging') return error('Board size is locked once the event starts', 409);
+        if (started && env.ENVIRONMENT !== 'staging')
+          return error('Board size is locked once the event starts', 409);
       }
       boardSize = { rows, cols, changed: rows !== curRows || cols !== curCols };
     }
@@ -2995,29 +3173,62 @@ export async function handleClanRoutes(request, env, url, ctx) {
     const signupSets = [];
     for (const k of ['signups_open_at', 'signups_close_at']) {
       if (event[k] === undefined) continue;
-      if (event[k] !== null && !Number.isFinite(Date.parse(event[k]))) return error(`${k} must be an ISO date`, 400);
+      if (event[k] !== null && !Number.isFinite(Date.parse(event[k])))
+        return error(`${k} must be an ISO date`, 400);
       signupSets.push([k, event[k]]);
     }
-    const signupOpen = event.signups_open_at !== undefined ? event.signups_open_at : existingEvent?.signups_open_at;
-    const signupClose = event.signups_close_at !== undefined ? event.signups_close_at : existingEvent?.signups_close_at;
+    const signupOpen =
+      event.signups_open_at !== undefined ? event.signups_open_at : existingEvent?.signups_open_at;
+    const signupClose =
+      event.signups_close_at !== undefined
+        ? event.signups_close_at
+        : existingEvent?.signups_close_at;
     if (signupOpen && signupClose && Date.parse(signupClose) <= Date.parse(signupOpen)) {
       return error('signups_close_at must be after signups_open_at', 400);
     }
     if (event.entry_cost_ingots !== undefined) {
       const c = event.entry_cost_ingots;
-      if (c !== null && (!Number.isInteger(c) || c < 0)) return error('entry_cost_ingots must be a non-negative integer', 400);
+      if (c !== null && (!Number.isInteger(c) || c < 0))
+        return error('entry_cost_ingots must be a non-negative integer', 400);
       signupSets.push(['entry_cost_ingots', c]);
     }
     const sheetId = String(sheetConfig.sheet_id || event.sheet_id || '').trim() || null;
-    const sheetTabScoreboard = String(sheetConfig.sheet_tab_scoreboard || event.sheet_tab_scoreboard || 'scoreboard').trim() || 'scoreboard';
-    const sheetTabPluginSubmissions = String(sheetConfig.sheet_tab_plugin_submissions || event.sheet_tab_plugin_submissions || 'submissions_plugin').trim() || 'submissions_plugin';
-    const sheetTabManualSubmissions = String(sheetConfig.sheet_tab_manual_submissions || event.sheet_tab_manual_submissions || 'submissions_manual').trim() || 'submissions_manual';
-    const sheetTabEventConfig = String(sheetConfig.sheet_tab_event_config || event.sheet_tab_event_config || 'event_config').trim() || 'event_config';
-    const sheetTabDropValues = String(sheetConfig.sheet_tab_drop_values || event.sheet_tab_drop_values || 'drop_values').trim() || 'drop_values';
-    const sheetTabGreenlogRequirements = String(sheetConfig.sheet_tab_greenlog_requirements || event.sheet_tab_greenlog_requirements || 'greenlog_requirements').trim() || 'greenlog_requirements';
-    const sheetWriteWebhook = String(sheetConfig.sheet_write_webhook || event.sheet_write_webhook || '').trim() || null;
+    const sheetTabScoreboard =
+      String(
+        sheetConfig.sheet_tab_scoreboard || event.sheet_tab_scoreboard || 'scoreboard',
+      ).trim() || 'scoreboard';
+    const sheetTabPluginSubmissions =
+      String(
+        sheetConfig.sheet_tab_plugin_submissions ||
+          event.sheet_tab_plugin_submissions ||
+          'submissions_plugin',
+      ).trim() || 'submissions_plugin';
+    const sheetTabManualSubmissions =
+      String(
+        sheetConfig.sheet_tab_manual_submissions ||
+          event.sheet_tab_manual_submissions ||
+          'submissions_manual',
+      ).trim() || 'submissions_manual';
+    const sheetTabEventConfig =
+      String(
+        sheetConfig.sheet_tab_event_config || event.sheet_tab_event_config || 'event_config',
+      ).trim() || 'event_config';
+    const sheetTabDropValues =
+      String(
+        sheetConfig.sheet_tab_drop_values || event.sheet_tab_drop_values || 'drop_values',
+      ).trim() || 'drop_values';
+    const sheetTabGreenlogRequirements =
+      String(
+        sheetConfig.sheet_tab_greenlog_requirements ||
+          event.sheet_tab_greenlog_requirements ||
+          'greenlog_requirements',
+      ).trim() || 'greenlog_requirements';
+    const sheetWriteWebhook =
+      String(sheetConfig.sheet_write_webhook || event.sheet_write_webhook || '').trim() || null;
 
-    await db.prepare(`
+    await db
+      .prepare(
+        `
       INSERT INTO seasonal_events (
         id, name, starts_at, ends_at, titan_max_hp, team_a_hp, team_b_hp, team_a_damage, team_b_damage,
         status, daily_damage_cap_per_player, repeat_diminishing_json, captains_per_team, enable_greenlog_bonus, greenlog_default_bonus_damage, plugin_keyword, seasonal_visibility_scope, sheet_id, sheet_tab_scoreboard, sheet_tab_plugin_submissions, sheet_tab_manual_submissions, sheet_tab_event_config, sheet_tab_drop_values, sheet_tab_greenlog_requirements, sheet_write_webhook, event_type, created_at, updated_at
@@ -3046,36 +3257,41 @@ export async function handleClanRoutes(request, env, url, ctx) {
         sheet_write_webhook = excluded.sheet_write_webhook,
         event_type = excluded.event_type,
         updated_at = datetime('now')
-    `).bind(
-      resolvedEventId,
-      resolvedEventName,
-      resolvedEventStartsAt,
-      resolvedEventEndsAt,
-      titanMaxHp,
-      titanMaxHp,
-      titanMaxHp,
-      event.status || 'draft',
-      dailyCap,
-      repeatDiminishingJson,
-      captainsPerTeam,
-      enableGreenlogBonus,
-      greenlogDefaultBonusDamage,
-      pluginKeyword,
-      seasonalVisibilityScope,
-      sheetId,
-      sheetTabScoreboard,
-      sheetTabPluginSubmissions,
-      sheetTabManualSubmissions,
-      sheetTabEventConfig,
-      sheetTabDropValues,
-      sheetTabGreenlogRequirements,
-      sheetWriteWebhook,
-      eventType
-    ).run();
+    `,
+      )
+      .bind(
+        resolvedEventId,
+        resolvedEventName,
+        resolvedEventStartsAt,
+        resolvedEventEndsAt,
+        titanMaxHp,
+        titanMaxHp,
+        titanMaxHp,
+        event.status || 'draft',
+        dailyCap,
+        repeatDiminishingJson,
+        captainsPerTeam,
+        enableGreenlogBonus,
+        greenlogDefaultBonusDamage,
+        pluginKeyword,
+        seasonalVisibilityScope,
+        sheetId,
+        sheetTabScoreboard,
+        sheetTabPluginSubmissions,
+        sheetTabManualSubmissions,
+        sheetTabEventConfig,
+        sheetTabDropValues,
+        sheetTabGreenlogRequirements,
+        sheetWriteWebhook,
+        eventType,
+      )
+      .run();
 
     if (signupSets.length) {
       await db
-        .prepare(`UPDATE seasonal_events SET ${signupSets.map(([k]) => `${k} = ?`).join(', ')} WHERE id = ?`)
+        .prepare(
+          `UPDATE seasonal_events SET ${signupSets.map(([k]) => `${k} = ?`).join(', ')} WHERE id = ?`,
+        )
         .bind(...signupSets.map(([, v]) => v), resolvedEventId)
         .run();
     }
@@ -3085,7 +3301,8 @@ export async function handleClanRoutes(request, env, url, ctx) {
         .prepare('UPDATE seasonal_events SET board_rows = ?, board_cols = ? WHERE id = ?')
         .bind(boardSize.rows, boardSize.cols, resolvedEventId)
         .run();
-      if (boardSize.changed) await db.prepare('DELETE FROM delve_boards WHERE event_id = ?').bind(resolvedEventId).run();
+      if (boardSize.changed)
+        await db.prepare('DELETE FROM delve_boards WHERE event_id = ?').bind(resolvedEventId).run();
     }
 
     // The event save carries who can see it too; drop the edge-cached visibility answer so the site
@@ -3114,21 +3331,32 @@ export async function handleClanRoutes(request, env, url, ctx) {
       fetchSheetEventConfig(event).catch(() => null),
     ]);
     const runtimeEvent = mergeEventWithSheetRuntime(event, sheetEventConfig);
-    const teamADmg = sheetScore ? Number(sheetScore.team_a_damage) : Number(runtimeEvent.team_a_damage);
-    const teamBDmg = sheetScore ? Number(sheetScore.team_b_damage) : Number(runtimeEvent.team_b_damage);
+    const teamADmg = sheetScore
+      ? Number(sheetScore.team_a_damage)
+      : Number(runtimeEvent.team_a_damage);
+    const teamBDmg = sheetScore
+      ? Number(sheetScore.team_b_damage)
+      : Number(runtimeEvent.team_b_damage);
     const safeDmgA = Number.isFinite(teamADmg) ? Math.max(0, teamADmg) : 0;
     const safeDmgB = Number.isFinite(teamBDmg) ? Math.max(0, teamBDmg) : 0;
 
     // Shared max-HP fallback: scoreboard titan_max_hp column if present, else the D1-configured
     // value, else 1M. Used when a titan has no explicit per-team starting health.
-    const sheetMaxHp = sheetScore && Number(sheetScore.titan_max_hp) > 0 ? Number(sheetScore.titan_max_hp) : 0;
+    const sheetMaxHp =
+      sheetScore && Number(sheetScore.titan_max_hp) > 0 ? Number(sheetScore.titan_max_hp) : 0;
     const dbMaxHp = Number(runtimeEvent.titan_max_hp) > 0 ? Number(runtimeEvent.titan_max_hp) : 0;
     const fallbackMaxHp = sheetMaxHp || dbMaxHp || 1000000;
 
     // Per-titan starting health from the scoreboard's team_a/b_starting_health columns, each falling
     // back to the shared max when its column is absent.
-    const teamAMaxHp = sheetScore && Number(sheetScore.team_a_starting_health) > 0 ? Number(sheetScore.team_a_starting_health) : fallbackMaxHp;
-    const teamBMaxHp = sheetScore && Number(sheetScore.team_b_starting_health) > 0 ? Number(sheetScore.team_b_starting_health) : fallbackMaxHp;
+    const teamAMaxHp =
+      sheetScore && Number(sheetScore.team_a_starting_health) > 0
+        ? Number(sheetScore.team_a_starting_health)
+        : fallbackMaxHp;
+    const teamBMaxHp =
+      sheetScore && Number(sheetScore.team_b_starting_health) > 0
+        ? Number(sheetScore.team_b_starting_health)
+        : fallbackMaxHp;
 
     // Each titan's remaining HP is its own starting health minus the OPPOSING team's cumulative
     // damage (team A's drops damage team B's titan and vice versa — this matches the scoreboard's
@@ -3140,9 +3368,7 @@ export async function handleClanRoutes(request, env, url, ctx) {
     const titanMaxHp = Math.max(teamAMaxHp, teamBMaxHp);
     const winner =
       String(sheetScore?.winner || '').trim() ||
-      (teamAHp <= 0 ? 'team_b' :
-      teamBHp <= 0 ? 'team_a' :
-      null);
+      (teamAHp <= 0 ? 'team_b' : teamBHp <= 0 ? 'team_a' : null);
 
     return json({
       event: {
@@ -3249,10 +3475,7 @@ export async function handleClanRoutes(request, env, url, ctx) {
     // Concluded = a titan reached 0 HP (same rule as Results access). Ignore ends_at.
     const eventConcluded = isSeasonalEventEndedByHp(event, sheetScore);
     let teamId;
-    if (
-      wantsSpecificTeam &&
-      (eventConcluded || (await viewerHasAdmiralPlusAccess(user, env)))
-    ) {
+    if (wantsSpecificTeam && (eventConcluded || (await viewerHasAdmiralPlusAccess(user, env)))) {
       teamId = requestedTeam;
     } else {
       const candidateRsns = await buildViewerRosterKeys(user, db);
@@ -3343,7 +3566,13 @@ export async function handleClanRoutes(request, env, url, ctx) {
     // Serve stale data immediately if we have any (flagged so the UI keeps polling for fresh);
     // otherwise tell the client we're still computing.
     if (entry?.data) {
-      return json({ status: 'ready', ...entry.data, cached: true, stale: true, cache_age_ms: ageMs });
+      return json({
+        status: 'ready',
+        ...entry.data,
+        cached: true,
+        stale: true,
+        cache_age_ms: ageMs,
+      });
     }
     return json({ status: 'computing' });
   }
@@ -3431,7 +3660,9 @@ export async function handleClanRoutes(request, env, url, ctx) {
     }
 
     const resources = buildResourceImageLookup(resourceRows);
-    const submissions = (await readTeamSheetSubmissions(event, rosterMatch.team_id, resources)).slice(0, limit);
+    const submissions = (
+      await readTeamSheetSubmissions(event, rosterMatch.team_id, resources)
+    ).slice(0, limit);
     return json({ event_id: event.id, team_id: rosterMatch.team_id, submissions });
   }
 
@@ -3457,7 +3688,8 @@ export async function handleClanRoutes(request, env, url, ctx) {
       sheet_tab_scoreboard: event.sheet_tab_scoreboard || 'scoreboard',
       sheet_tab_event_config: event.sheet_tab_event_config || 'event_config',
       sheet_tab_drop_values: event.sheet_tab_drop_values || 'drop_values',
-      sheet_tab_greenlog_requirements: event.sheet_tab_greenlog_requirements || 'greenlog_requirements',
+      sheet_tab_greenlog_requirements:
+        event.sheet_tab_greenlog_requirements || 'greenlog_requirements',
       sheet_write_webhook_configured: !!String(event.sheet_write_webhook || '').trim(),
       read_ok: false,
       read_error: null,
@@ -3543,13 +3775,16 @@ export async function handleClanRoutes(request, env, url, ctx) {
     if (!mirrorResult?.attempted) {
       return error('Webhook write test skipped: webhook not configured', 400);
     }
-    return json({
-      success: !!mirrorResult.ok,
-      status: mirrorResult.status || 0,
-      resolved_tab: mirrorResult.tab || resolvedTab,
-      response_body_preview: String(mirrorResult.response_body_preview || '').slice(0, 200),
-      mirror: mirrorResult,
-    }, mirrorResult.ok ? 200 : 502);
+    return json(
+      {
+        success: !!mirrorResult.ok,
+        status: mirrorResult.status || 0,
+        resolved_tab: mirrorResult.tab || resolvedTab,
+        response_body_preview: String(mirrorResult.response_body_preview || '').slice(0, 200),
+        mirror: mirrorResult,
+      },
+      mirrorResult.ok ? 200 : 502,
+    );
   }
   // DELETE /clan/member/:discordId - Delete clan member
   if (method === 'DELETE' && url.pathname.match(/^\/clan\/member\/\d{17,20}$/)) {
@@ -3574,7 +3809,9 @@ export async function handleClanRoutes(request, env, url, ctx) {
 
   // GET /clan/ranks/config - Get rank configuration
   if (method === 'GET' && url.pathname === '/clan/ranks/config') {
-    const dbRanks = await db.prepare('SELECT * FROM clan_rank_config ORDER BY min_points DESC').all();
+    const dbRanks = await db
+      .prepare('SELECT * FROM clan_rank_config ORDER BY min_points DESC')
+      .all();
     const ranks = dbRanks.results || [];
     const normalizedRanks = (ranks || []).map((row) => {
       const iconKey = normalizeRankIconKey(row?.icon || row?.rank_name || row?.id || 'iron');
@@ -3624,7 +3861,8 @@ export async function handleClanRoutes(request, env, url, ctx) {
       }
 
       const { syncIronforgedPointsForMember } = await import('../lib/ironforgedMirror.js');
-      const { mapIronforgedBreakdownToPoints } = await import('../lib/ironforgedBreakdownPoints.js');
+      const { mapIronforgedBreakdownToPoints } =
+        await import('../lib/ironforgedBreakdownPoints.js');
       const result = await syncIronforgedPointsForMember(env, db, { discordId, rsn });
       if (!result.ok) {
         return error(result.error || 'Failed to sync clan points', result.status || 502);
@@ -3632,8 +3870,7 @@ export async function handleClanRoutes(request, env, url, ctx) {
 
       let pointDetails = emptyClanPointDetails();
       let pointsSource = 'unavailable';
-      const mirroredTotal =
-        result.breakdown?.total_points ?? result.score?.total_points ?? null;
+      const mirroredTotal = result.breakdown?.total_points ?? result.score?.total_points ?? null;
       const mapped = mapIronforgedBreakdownToPoints(result.breakdown?.data);
       if (mapped) {
         if (mirroredTotal != null && Number.isFinite(Number(mirroredTotal))) {
@@ -3738,26 +3975,43 @@ export async function handleClanRoutes(request, env, url, ctx) {
       // Iron Forged D1 mirror below. Each call is cached per RSN (womGet), so repeat views and
       // refreshes within the ttl cost WOM nothing. Tight timeouts keep a slow WOM off the spinner.
       // Get clan member data
-      const member = await db.prepare(
-        'SELECT * FROM clan_members WHERE rsn = ? COLLATE NOCASE OR display_name = ? COLLATE NOCASE'
-      ).bind(rsn, rsn).first();
+      const member = await db
+        .prepare(
+          'SELECT * FROM clan_members WHERE rsn = ? COLLATE NOCASE OR display_name = ? COLLATE NOCASE',
+        )
+        .bind(rsn, rsn)
+        .first();
       // Per-player WOM calls only for known clan RSNs, so arbitrary strings cost WOM nothing.
-      const knownRsn = Boolean(member) || Boolean(
-        await db.prepare('SELECT 1 FROM ironforged_members WHERE nickname = ? COLLATE NOCASE LIMIT 1')
-          .bind(rsn).first().catch(() => null),
-      );
+      const knownRsn =
+        Boolean(member) ||
+        Boolean(
+          await db
+            .prepare('SELECT 1 FROM ironforged_members WHERE nickname = ? COLLATE NOCASE LIMIT 1')
+            .bind(rsn)
+            .first()
+            .catch(() => null),
+        );
       const encodedRsn = encodeURIComponent(rsn);
       const womOpts = { agent: 'Profile', ttlMs: PROFILE_WOM_TTL_MS, timeoutMs: 3500, retries: 0 };
       const notQueried = Promise.resolve({ ok: false, status: 0, data: null });
-      const womPlayerPromise = knownRsn ? womGet(env, `/players/${encodedRsn}`, womOpts) : notQueried;
+      const womPlayerPromise = knownRsn
+        ? womGet(env, `/players/${encodedRsn}`, womOpts)
+        : notQueried;
       // period=month is WOM's rolling month; a fixed path keeps the cache key stable.
-      const womGainedPromise = knownRsn ? womGet(env, `/players/${encodedRsn}/gained?period=month`, womOpts) : notQueried;
+      const womGainedPromise = knownRsn
+        ? womGet(env, `/players/${encodedRsn}/gained?period=month`, womOpts)
+        : notQueried;
       // BOTW/SOTW standings for the profile sidebar (fail soft if WOM is slow/down).
       const PROFILE_FINISHED_WITHIN_DAYS = 14;
-      const standingsPromise = loadProfileCompetitionStandings(env, rsn, PROFILE_FINISHED_WITHIN_DAYS)
-        .catch(() => ({ ongoing: [], finished: [] }));
+      const standingsPromise = loadProfileCompetitionStandings(
+        env,
+        rsn,
+        PROFILE_FINISHED_WITHIN_DAYS,
+      ).catch(() => ({ ongoing: [], finished: [] }));
 
-      const dbRanks = await db.prepare('SELECT * FROM clan_rank_config ORDER BY min_points ASC').all();
+      const dbRanks = await db
+        .prepare('SELECT * FROM clan_rank_config ORDER BY min_points ASC')
+        .all();
       const rankConfig = dbRanks.results || [];
 
       // Await the WOM calls fired in parallel at the top of the handler.
@@ -3794,8 +4048,9 @@ export async function handleClanRoutes(request, env, url, ctx) {
       let prospectDiscordId = member?.discord_id ? String(member.discord_id) : null;
       if (!prospectDiscordId) {
         try {
-          const authUser = await env.AUTH_DB
-            .prepare('SELECT discord_id FROM users WHERE rsn = ? COLLATE NOCASE LIMIT 1')
+          const authUser = await env.AUTH_DB.prepare(
+            'SELECT discord_id FROM users WHERE rsn = ? COLLATE NOCASE LIMIT 1',
+          )
             .bind(rsn)
             .first();
           prospectDiscordId = authUser?.discord_id ? String(authUser.discord_id) : null;
@@ -3806,8 +4061,9 @@ export async function handleClanRoutes(request, env, url, ctx) {
       let isProspect = false;
       if (prospectDiscordId) {
         try {
-          const prospectRow = await env.AUTH_DB
-            .prepare("SELECT 1 AS ok FROM rbac_user_roles WHERE discord_id = ? AND role_id = 'prospect' LIMIT 1")
+          const prospectRow = await env.AUTH_DB.prepare(
+            "SELECT 1 AS ok FROM rbac_user_roles WHERE discord_id = ? AND role_id = 'prospect' LIMIT 1",
+          )
             .bind(prospectDiscordId)
             .first();
           isProspect = !!prospectRow;
@@ -3828,7 +4084,8 @@ export async function handleClanRoutes(request, env, url, ctx) {
           syncIronforgedIngotsForMember,
           syncIronforgedMemberRecord,
         } = await import('../lib/ironforgedMirror.js');
-        const { mapIronforgedBreakdownToPoints } = await import('../lib/ironforgedBreakdownPoints.js');
+        const { mapIronforgedBreakdownToPoints } =
+          await import('../lib/ironforgedBreakdownPoints.js');
 
         const mirrorIdentity = {
           discordId: prospectDiscordId || member?.discord_id || null,
@@ -3893,7 +4150,7 @@ export async function handleClanRoutes(request, env, url, ctx) {
         }
 
         const currentRankKey = normalizeRankIconKey(
-          currentRank.icon || currentRank.rank_name || currentRank.id || 'iron'
+          currentRank.icon || currentRank.rank_name || currentRank.id || 'iron',
         );
         const nextRankKey = nextRank
           ? normalizeRankIconKey(nextRank.icon || nextRank.rank_name || nextRank.id || 'iron')
@@ -3901,19 +4158,29 @@ export async function handleClanRoutes(request, env, url, ctx) {
 
         rankInfo = {
           current: {
-            name: currentRank.display_name || currentRank.rank_name || currentRank.name || String(currentRank.id || 'Iron'),
+            name:
+              currentRank.display_name ||
+              currentRank.rank_name ||
+              currentRank.name ||
+              String(currentRank.id || 'Iron'),
             minPoints: currentRank.min_points,
             xpRequired: currentRank.xp_required || 0,
             icon: currentRankKey,
             iconUrl: rankIconUrl(url.origin, currentRank.icon_url, currentRankKey),
           },
-          next: nextRank ? {
-            name: nextRank.display_name || nextRank.rank_name || nextRank.name || String(nextRank.id || 'Iron'),
-            minPoints: nextRank.min_points,
-            xpRequired: nextRank.xp_required || 0,
-            icon: nextRankKey || 'iron',
-            iconUrl: rankIconUrl(url.origin, nextRank.icon_url, nextRankKey || 'iron'),
-          } : null,
+          next: nextRank
+            ? {
+                name:
+                  nextRank.display_name ||
+                  nextRank.rank_name ||
+                  nextRank.name ||
+                  String(nextRank.id || 'Iron'),
+                minPoints: nextRank.min_points,
+                xpRequired: nextRank.xp_required || 0,
+                icon: nextRankKey || 'iron',
+                iconUrl: rankIconUrl(url.origin, nextRank.icon_url, nextRankKey || 'iron'),
+              }
+            : null,
           pointsToNext: nextRank ? nextRank.min_points - pointDetails.total : 0,
         };
       }
@@ -3957,30 +4224,34 @@ export async function handleClanRoutes(request, env, url, ctx) {
       }
 
       return json({
-        member: member ? {
-          discord_id: member.discord_id,
-          rsn: member.rsn,
-          display_name: member.display_name || member.rsn,
-          rank: member.rank,
-          join_date: member.join_date,
-          is_guest: !member.discord_id,
-          is_prospect: isProspect,
-        } : {
-          rsn: rsn,
-          display_name: rsn,
-          is_prospect: isProspect,
-          is_guest: true,
-        },
+        member: member
+          ? {
+              discord_id: member.discord_id,
+              rsn: member.rsn,
+              display_name: member.display_name || member.rsn,
+              rank: member.rank,
+              join_date: member.join_date,
+              is_guest: !member.discord_id,
+              is_prospect: isProspect,
+            }
+          : {
+              rsn: rsn,
+              display_name: rsn,
+              is_prospect: isProspect,
+              is_guest: true,
+            },
         // WOM enrichment only (not clan-points SoT): combat / activity / competitions.
-        wom: womData ? {
-          id: womData.id,
-          username: womData.username,
-          displayName: womData.displayName,
-          type: womData.type,
-          build: womData.build,
-          combatLevel: womData.combatLevel,
-          latestSnapshot: womData.latestSnapshot,
-        } : null,
+        wom: womData
+          ? {
+              id: womData.id,
+              username: womData.username,
+              displayName: womData.displayName,
+              type: womData.type,
+              build: womData.build,
+              combatLevel: womData.combatLevel,
+              latestSnapshot: womData.latestSnapshot,
+            }
+          : null,
         wom_error: womError,
         enrichment_source: womData ? 'wom' : null,
         points: pointDetails,
@@ -4147,9 +4418,7 @@ export async function handleClanRoutes(request, env, url, ctx) {
           ? normalizeXpRaceVisibilityScope(visibilityRaw)
           : existing.visibilityScope,
       displayName:
-        displayNameRaw != null
-          ? normalizeXpRaceDisplayName(displayNameRaw)
-          : existing.displayName,
+        displayNameRaw != null ? normalizeXpRaceDisplayName(displayNameRaw) : existing.displayName,
       updatedBy: String(user.discord_id || ''),
     });
     await auditUser(

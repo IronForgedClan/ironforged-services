@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  DEFAULT_XP_RACE_DISPLAY_NAME,
-  normalizeXpRaceDisplayName,
-} from './clanXpRace.js';
+import { DEFAULT_XP_RACE_DISPLAY_NAME, normalizeXpRaceDisplayName } from './clanXpRace.js';
 
 describe('normalizeXpRaceDisplayName', () => {
   it('defaults empty values', () => {

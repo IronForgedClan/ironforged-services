@@ -5,7 +5,8 @@ import { apiRequest, initTestTables, seedAuthUser } from './helpers.js';
 
 let testEnv;
 let memberToken;
-const call = (token) => worker.fetch(apiRequest('/admin/devops/health', { token }), testEnv, createExecutionContext());
+const call = (token) =>
+  worker.fetch(apiRequest('/admin/devops/health', { token }), testEnv, createExecutionContext());
 
 beforeAll(async () => {
   testEnv = { ...env, JWT_SECRET: env.JWT_SECRET || 'test-jwt-secret' };
@@ -27,7 +28,10 @@ describe('GET /admin/devops/health', () => {
 
 describe('GET /admin/devops/metrics', () => {
   it('answers "not configured" (not a 500) without a metrics token or account', async () => {
-    const { token } = await seedAuthUser(testEnv, { discordId: 'metrics-ops', permissions: ['view_devops'] });
+    const { token } = await seedAuthUser(testEnv, {
+      discordId: 'metrics-ops',
+      permissions: ['view_devops'],
+    });
     const res = await worker.fetch(
       apiRequest('/admin/devops/metrics', { token }),
       { ...testEnv, CLOUDFLARE_METRICS_TOKEN: '', CLOUDFLARE_ACCOUNT_ID: '' },

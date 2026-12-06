@@ -73,7 +73,9 @@ export async function handleAdminRoutes(request, env, url) {
       const selfHealth = selfRes ? await selfRes.json().catch(() => null) : null;
       if (!outboundCache.value || now - outboundCache.at >= OUTBOUND_TTL_MS) {
         const target = env.ENVIRONMENT === 'production' ? 'prod' : 'staging';
-        const rows = metricsConfigError(env) ? null : await activityLast24h(env, target).catch(() => null);
+        const rows = metricsConfigError(env)
+          ? null
+          : await activityLast24h(env, target).catch(() => null);
         outboundCache = { at: now, value: rows };
       }
       const activity = outboundCache.value;
@@ -93,7 +95,8 @@ export async function handleAdminRoutes(request, env, url) {
       const range = url.searchParams.get('range') || '7d';
       const target = url.searchParams.get('target') || 'prod';
       if (!(range in METRIC_RANGES)) return error('range must be 24h, 7d or 30d', 400);
-      if (target !== 'prod' && target !== 'staging') return error('target must be prod or staging', 400);
+      if (target !== 'prod' && target !== 'staging')
+        return error('target must be prod or staging', 400);
       const notConfigured = metricsConfigError(env);
       if (notConfigured) return json({ configured: false, error: notConfigured });
       try {

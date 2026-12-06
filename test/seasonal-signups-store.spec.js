@@ -16,20 +16,44 @@ import {
 } from '../src/lib/seasonalSignups.js';
 
 const db = () => env.EVENT_TRACK_DB;
-const EVENT = { id: 'ev-signups', name: 'Delve Reforged', signups_open_at: '2026-12-02T15:00:00Z', signups_close_at: '2026-12-17T03:00:00Z', entry_cost_ingots: null };
+const EVENT = {
+  id: 'ev-signups',
+  name: 'Delve Reforged',
+  signups_open_at: '2026-12-02T15:00:00Z',
+  signups_close_at: '2026-12-17T03:00:00Z',
+  entry_cost_ingots: null,
+};
 
 let seq = 0;
-async function member(discordId, nickname, { joined = '2024-05-01', banned = 0, blacklisted = 0, synced = '2026-11-28T00:00:00Z' } = {}) {
+async function member(
+  discordId,
+  nickname,
+  { joined = '2024-05-01', banned = 0, blacklisted = 0, synced = '2026-11-28T00:00:00Z' } = {},
+) {
   await db()
     .prepare(
       `INSERT INTO ironforged_members (id, discord_id, nickname, rsn_key, rank, joined_date, is_banned, is_blacklisted, synced_at)
        VALUES (?, ?, ?, ?, 'iron', ?, ?, ?, ?)`,
     )
-    .bind(`m${++seq}`, discordId, nickname, nickname.toLowerCase().replace(/_/g, ' '), joined, banned, blacklisted, synced)
+    .bind(
+      `m${++seq}`,
+      discordId,
+      nickname,
+      nickname.toLowerCase().replace(/_/g, ' '),
+      joined,
+      banned,
+      blacklisted,
+      synced,
+    )
     .run();
 }
 const ingots = (discordId, n, synced = '2026-11-28T01:00:00Z') =>
-  db().prepare('INSERT INTO ironforged_ingots (member_id, discord_id, ingots, synced_at) VALUES (?, ?, ?, ?)').bind(`i${++seq}`, discordId, n, synced).run();
+  db()
+    .prepare(
+      'INSERT INTO ironforged_ingots (member_id, discord_id, ingots, synced_at) VALUES (?, ?, ?, ?)',
+    )
+    .bind(`i${++seq}`, discordId, n, synced)
+    .run();
 
 /** Seeds and signs up `n` players d1..dn named P1..Pn. */
 async function players(n, { signedUp = true } = {}) {
@@ -39,11 +63,21 @@ async function players(n, { signedUp = true } = {}) {
   }
 }
 const groupOf = async (discordId) => (await getMyStatus(db(), EVENT, discordId)).group;
-const rejects = (p, status, text) => expect(p).rejects.toMatchObject({ status, ...(text ? { message: expect.stringContaining(text) } : {}) });
+const rejects = (p, status, text) =>
+  expect(p).rejects.toMatchObject({
+    status,
+    ...(text ? { message: expect.stringContaining(text) } : {}),
+  });
 
 beforeAll(() => initTestTables(env));
 beforeEach(async () => {
-  for (const t of ['seasonal_signups', 'seasonal_signup_groups', 'seasonal_signup_members', 'ironforged_members', 'ironforged_ingots']) {
+  for (const t of [
+    'seasonal_signups',
+    'seasonal_signup_groups',
+    'seasonal_signup_members',
+    'ironforged_members',
+    'ironforged_ingots',
+  ]) {
     await db().prepare(`DELETE FROM ${t}`).run();
   }
 });
@@ -122,7 +156,7 @@ describe('seasonal sign-up store', () => {
     expect((await groupOf('d1')).members).toHaveLength(5);
   });
 
-  it('accept cancels the player\'s other pending invites', async () => {
+  it("accept cancels the player's other pending invites", async () => {
     await players(3);
     await invite(db(), EVENT, 'd1', 'P3');
     await invite(db(), EVENT, 'd2', 'P3');
@@ -136,7 +170,7 @@ describe('seasonal sign-up store', () => {
     expect((await groupOf('d2')).members.map((m) => m.rsn)).toEqual(['P2']);
   });
 
-  it('a leader cannot accept another group\'s invite', async () => {
+  it("a leader cannot accept another group's invite", async () => {
     await players(3);
     await invite(db(), EVENT, 'd1', 'P2');
     await invite(db(), EVENT, 'd2', 'P3');
@@ -151,7 +185,9 @@ describe('seasonal sign-up store', () => {
     for (let i = 2; i <= 5; i++) await answerInvite(db(), EVENT, `d${i}`, g, true);
     // A pending row past the cap (as a lost race would leave) cannot be accepted.
     await db()
-      .prepare(`INSERT INTO seasonal_signup_members (group_id, event_id, rsn_key, rsn, state, invited_at) VALUES (?, ?, 'p6', 'P6', 'pending', ?)`)
+      .prepare(
+        `INSERT INTO seasonal_signup_members (group_id, event_id, rsn_key, rsn, state, invited_at) VALUES (?, ?, 'p6', 'P6', 'pending', ?)`,
+      )
       .bind(g, EVENT.id, new Date().toISOString())
       .run();
     await rejects(answerInvite(db(), EVENT, 'd6', g, true), 409, 'full');
@@ -184,7 +220,14 @@ describe('seasonal sign-up store', () => {
       { rsn: 'P4', state: 'pending' },
     ]);
     expect((await groupOf('d2')).is_leader).toBe(true);
-    expect((await db().prepare('SELECT leader_discord_id AS l FROM seasonal_signup_groups WHERE id = ?').bind(g).first()).l).toBe('d2');
+    expect(
+      (
+        await db()
+          .prepare('SELECT leader_discord_id AS l FROM seasonal_signup_groups WHERE id = ?')
+          .bind(g)
+          .first()
+      ).l,
+    ).toBe('d2');
     // The new leader can run the group.
     await invite(db(), EVENT, 'd2', 'P1');
   });
@@ -194,7 +237,9 @@ describe('seasonal sign-up store', () => {
     await invite(db(), EVENT, 'd1', 'P2');
     await withdraw(db(), EVENT, 'd1');
     const counts = await db()
-      .prepare('SELECT (SELECT COUNT(*) FROM seasonal_signup_groups) AS g, (SELECT COUNT(*) FROM seasonal_signup_members) AS m, (SELECT COUNT(*) FROM seasonal_signups) AS s')
+      .prepare(
+        'SELECT (SELECT COUNT(*) FROM seasonal_signup_groups) AS g, (SELECT COUNT(*) FROM seasonal_signup_members) AS m, (SELECT COUNT(*) FROM seasonal_signups) AS s',
+      )
       .first();
     expect(counts).toEqual({ g: 0, m: 0, s: 1 });
   });
@@ -241,7 +286,13 @@ describe('seasonal sign-up store', () => {
     await answerInvite(db(), EVENT, 'd3', (await groupOf('d1')).id, false);
     await ingots('d1', 70000);
     const s = await getMyStatus(db(), EVENT, 'd1');
-    expect(s).toMatchObject({ eligible: true, ingots: 70000, ingots_synced_at: '2026-11-28T01:00:00Z', cost: 50000, invites: [] });
+    expect(s).toMatchObject({
+      eligible: true,
+      ingots: 70000,
+      ingots_synced_at: '2026-11-28T01:00:00Z',
+      cost: 50000,
+      invites: [],
+    });
     expect(s.signed_up_at).toBeTruthy();
     expect(s.group.members).toEqual([
       { rsn: 'P1', state: 'leader' },
@@ -269,14 +320,22 @@ describe('seasonal sign-up store', () => {
   it('invite refuses a roster row with no linked Discord', async () => {
     await players(1);
     await member(null, 'NoDiscord');
-    await rejects(invite(db(), EVENT, 'd1', 'NoDiscord'), 409, "NoDiscord can't sign up: no Discord account linked on the roster");
+    await rejects(
+      invite(db(), EVENT, 'd1', 'NoDiscord'),
+      409,
+      "NoDiscord can't sign up: no Discord account linked on the roster",
+    );
   });
 
   it('re-inviting a declined rsn says to remove them first', async () => {
     await players(2);
     await invite(db(), EVENT, 'd1', 'P2');
     await answerInvite(db(), EVENT, 'd2', (await groupOf('d1')).id, false);
-    await rejects(invite(db(), EVENT, 'd1', 'P2'), 409, 'P2 declined — remove them first to invite again');
+    await rejects(
+      invite(db(), EVENT, 'd1', 'P2'),
+      409,
+      'P2 declined — remove them first to invite again',
+    );
   });
 
   it('report group_state prefers a later pending over an earlier declined', async () => {
@@ -292,13 +351,26 @@ describe('seasonal sign-up store', () => {
     await players(3);
     await ingots('d1', 50000);
     await ingots('d2', 49999, '2026-11-20T00:00:00Z');
-    await db().prepare('UPDATE ironforged_members SET is_banned = 1 WHERE discord_id = ?').bind('d3').run();
+    await db()
+      .prepare('UPDATE ironforged_members SET is_banned = 1 WHERE discord_id = ?')
+      .bind('d3')
+      .run();
     const r = await getReport(db(), { ...EVENT, entry_cost_ingots: 50000 });
     expect(r.event).toEqual({ id: EVENT.id, name: EVENT.name });
     expect(r.cost).toBe(50000);
     const by = Object.fromEntries(r.signups.map((s) => [s.rsn, s]));
-    expect(by.P1).toMatchObject({ ingots: 50000, can_pay: true, ingots_synced_at: '2026-11-28T01:00:00Z', roster_problem: null, rank: 'iron' });
-    expect(by.P2).toMatchObject({ ingots: 49999, can_pay: false, ingots_synced_at: '2026-11-20T00:00:00Z' });
+    expect(by.P1).toMatchObject({
+      ingots: 50000,
+      can_pay: true,
+      ingots_synced_at: '2026-11-28T01:00:00Z',
+      roster_problem: null,
+      rank: 'iron',
+    });
+    expect(by.P2).toMatchObject({
+      ingots: 49999,
+      can_pay: false,
+      ingots_synced_at: '2026-11-20T00:00:00Z',
+    });
     expect(by.P3).toMatchObject({ ingots: null, can_pay: false, roster_problem: 'banned' });
     const low = await getReport(db(), { ...EVENT, entry_cost_ingots: 100 });
     expect(low.signups.find((s) => s.rsn === 'P2').can_pay).toBe(true);

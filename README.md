@@ -25,10 +25,10 @@ downstream services never hold their own secrets.
 
 Every hostname derives from the `SITE_DOMAIN` var in `wrangler.jsonc`.
 
-| Env | URL | Notes |
-|-----|-----|--------|
-| **Production** | `https://api.<SITE_DOMAIN>` | |
-| **Staging** | `https://dev-api.<SITE_DOMAIN>` | Isolated `*-dev` D1/R2, no crons |
+| Env            | URL                             | Notes                            |
+| -------------- | ------------------------------- | -------------------------------- |
+| **Production** | `https://api.<SITE_DOMAIN>`     |                                  |
+| **Staging**    | `https://dev-api.<SITE_DOMAIN>` | Isolated `*-dev` D1/R2, no crons |
 
 ## Health check
 

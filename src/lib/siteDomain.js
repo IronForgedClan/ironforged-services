@@ -4,11 +4,16 @@
  * No domain configured means no origin or return URL is trusted.
  */
 
-const clean = (s) => String(s || '').trim().toLowerCase();
+const clean = (s) =>
+  String(s || '')
+    .trim()
+    .toLowerCase();
 
 /** @param {Record<string, any>} env @returns {string[]} */
 export function siteDomains(env) {
-  return [env?.SITE_DOMAIN, ...String(env?.EXTRA_SITE_DOMAINS || '').split(',')].map(clean).filter(Boolean);
+  return [env?.SITE_DOMAIN, ...String(env?.EXTRA_SITE_DOMAINS || '').split(',')]
+    .map(clean)
+    .filter(Boolean);
 }
 
 const hostsOf = (d) => ({ site: d, api: `api.${d}`, devSite: `dev.${d}`, devApi: `dev-api.${d}` });
@@ -22,7 +27,11 @@ export function siteHosts(env) {
 /** The configured domain that owns `hostname` (site, www., api, dev, dev-api), or null. */
 export function domainOf(env, hostname) {
   const h = clean(hostname).split(':')[0];
-  return siteDomains(env).find((d) => h === d || h === `www.${d}` || Object.values(hostsOf(d)).includes(h)) || null;
+  return (
+    siteDomains(env).find(
+      (d) => h === d || h === `www.${d}` || Object.values(hostsOf(d)).includes(h),
+    ) || null
+  );
 }
 
 export const isSiteHost = (env, hostname) => domainOf(env, hostname) !== null;

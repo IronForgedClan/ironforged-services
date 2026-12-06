@@ -17,7 +17,9 @@ const exportPath = process.argv[2];
 const dbArg = process.argv.find((a) => a.startsWith('--db='))?.slice(5) || 'both';
 
 if (!exportPath) {
-  console.error('Usage: node scripts/apply-discord-teams-from-export.mjs <export.json> [--db=auth-db|auth-db-dev|both]');
+  console.error(
+    'Usage: node scripts/apply-discord-teams-from-export.mjs <export.json> [--db=auth-db|auth-db-dev|both]',
+  );
   process.exit(1);
 }
 
@@ -118,7 +120,11 @@ console.log(
 );
 
 const databases =
-  dbArg === 'both' ? ['auth-db', 'auth-db-dev'] : dbArg === 'auth-db-dev' ? ['auth-db-dev'] : ['auth-db'];
+  dbArg === 'both'
+    ? ['auth-db', 'auth-db-dev']
+    : dbArg === 'auth-db-dev'
+      ? ['auth-db-dev']
+      : ['auth-db'];
 
 for (const database of databases) {
   console.log(`\n=== ${database} ===`);

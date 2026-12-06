@@ -36,7 +36,9 @@ async function seedAuthToken(testEnv, discordId, permissions = []) {
   )
     .bind(sessionId, discordId)
     .run();
-  await testEnv.AUTH_DB.prepare('DELETE FROM rbac_user_roles WHERE discord_id = ?').bind(discordId).run();
+  await testEnv.AUTH_DB.prepare('DELETE FROM rbac_user_roles WHERE discord_id = ?')
+    .bind(discordId)
+    .run();
 
   for (const permissionName of permissions) {
     const roleId = `role_${permissionName}`;
@@ -46,7 +48,7 @@ async function seedAuthToken(testEnv, discordId, permissions = []) {
       .bind(permissionName, permissionName)
       .run();
     await testEnv.AUTH_DB.prepare(
-      "INSERT OR IGNORE INTO rbac_roles (id, name, priority) VALUES (?, ?, 1)",
+      'INSERT OR IGNORE INTO rbac_roles (id, name, priority) VALUES (?, ?, 1)',
     )
       .bind(roleId, roleId)
       .run();

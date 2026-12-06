@@ -30,9 +30,8 @@ export function parseTimestamp(value) {
   if (!value) return null;
   const raw = String(value).trim();
   const iso =
-    raw
-      .replace(' ', 'T')
-      .replace(/(\.\d{3})\d+$/, '$1') + (/[Z+]|-\d{2}:\d{2}$/.test(raw) ? '' : 'Z');
+    raw.replace(' ', 'T').replace(/(\.\d{3})\d+$/, '$1') +
+    (/[Z+]|-\d{2}:\d{2}$/.test(raw) ? '' : 'Z');
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? null : date;
 }
@@ -74,7 +73,8 @@ export function combatLevel(skills) {
  */
 export function describeActivity(activity) {
   if (!activity || typeof activity !== 'object') return 'unknown';
-  const enriched = activity.enriched && typeof activity.enriched === 'object' ? activity.enriched : {};
+  const enriched =
+    activity.enriched && typeof activity.enriched === 'object' ? activity.enriched : {};
   const data = activity.data && typeof activity.data === 'object' ? activity.data : {};
   const diaryTiers = ['Easy', 'Medium', 'Hard', 'Elite'];
 

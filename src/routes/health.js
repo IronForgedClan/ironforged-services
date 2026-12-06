@@ -186,11 +186,7 @@ export async function handleHealthRoutes(request, env, url) {
     };
 
     const oauth = {
-      discord: !!(
-        env.DISCORD_CLIENT_ID &&
-        env.DISCORD_CLIENT_SECRET &&
-        siteHosts(env).site
-      ),
+      discord: !!(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET && siteHosts(env).site),
     };
 
     const allHealthy = Object.values(checks).every((v) => v === 'healthy');

@@ -16,10 +16,7 @@ const IF_MANAGED_ROLE_IDS = new Set([
   'brigadier',
   'ironforged_member',
 ]);
-const IF_PROTECTED_ROLE_IDS = new Set([
-  'super_admin',
-  'developer',
-]);
+const IF_PROTECTED_ROLE_IDS = new Set(['super_admin', 'developer']);
 const IF_ROLE_TO_RBAC = {
   staff: 'staff',
   owners: 'owners',
@@ -159,10 +156,7 @@ for (const t of targets) {
   rolesRemoved += 1; // statement count, not row count
 }
 
-const activeClan = d1Json(
-  EVENT_DB,
-  'SELECT discord_id FROM clan_members WHERE is_active = 1',
-);
+const activeClan = d1Json(EVENT_DB, 'SELECT discord_id FROM clan_members WHERE is_active = 1');
 let deactivated = 0;
 for (const row of activeClan) {
   const discordId = String(row.discord_id || '').trim();

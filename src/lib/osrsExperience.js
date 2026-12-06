@@ -92,4 +92,3 @@ export function progressToNextLevel(xp) {
     xpForNext: nextThreshold - value,
   };
 }
-

@@ -24,7 +24,8 @@ async function initTestTables(testEnv) {
  * @returns {Promise<void>}
  */
 async function upsertSeasonalEvent(testEnv, visibilityScope) {
-  await testEnv.EVENT_TRACK_DB.prepare(`
+  await testEnv.EVENT_TRACK_DB.prepare(
+    `
     INSERT OR REPLACE INTO seasonal_events (
       id,
       name,
@@ -34,7 +35,8 @@ async function upsertSeasonalEvent(testEnv, visibilityScope) {
       seasonal_visibility_scope,
       updated_at
     ) VALUES (?, ?, ?, ?, ?, ?, datetime('now'))
-  `)
+  `,
+  )
     .bind(
       'test-seasonal',
       'Test Seasonal',
@@ -68,7 +70,9 @@ async function seedAuthToken(testEnv, discordId, permissions = []) {
     .bind(sessionId, discordId)
     .run();
 
-  await testEnv.AUTH_DB.prepare('DELETE FROM rbac_user_roles WHERE discord_id = ?').bind(discordId).run();
+  await testEnv.AUTH_DB.prepare('DELETE FROM rbac_user_roles WHERE discord_id = ?')
+    .bind(discordId)
+    .run();
   for (const permissionName of permissions) {
     const roleId = `role_${permissionName}`;
     await testEnv.AUTH_DB.prepare(
@@ -187,11 +191,13 @@ describe('seasonal visibility access control', () => {
  */
 async function seedSeasonalReadEvent(testEnv, { id, visibilityScope, ended }) {
   await testEnv.EVENT_TRACK_DB.prepare('DELETE FROM seasonal_events').run();
-  await testEnv.EVENT_TRACK_DB.prepare(`
+  await testEnv.EVENT_TRACK_DB.prepare(
+    `
     INSERT INTO seasonal_events (
       id, name, starts_at, ends_at, status, seasonal_visibility_scope, updated_at
     ) VALUES (?, ?, '2026-01-01T00:00:00.000Z', '2099-01-01T00:00:00.000Z', ?, ?, datetime('now'))
-  `)
+  `,
+  )
     .bind(id, `Seasonal ${id}`, ended ? 'ended' : 'active', visibilityScope)
     .run();
 }
@@ -256,14 +262,22 @@ describe('delve events and seasonal team access', () => {
   it('admiral scope admits is_seasonal_team_member, still blocks plain members', async () => {
     const baseEnv = { ...env, JWT_SECRET: env.JWT_SECRET || 'test-jwt-secret' };
     await initTestTables(baseEnv);
-    await seedSeasonalReadEvent(baseEnv, { id: 'seasonal-team-gate', visibilityScope: 'admiral', ended: false });
+    await seedSeasonalReadEvent(baseEnv, {
+      id: 'seasonal-team-gate',
+      visibilityScope: 'admiral',
+      ended: false,
+    });
     const team = await seedAuthUser(baseEnv, {
       discordId: 'team-gate-1',
       permissions: ['is_seasonal_team_member'],
     });
     const plain = await seedAuthUser(baseEnv, { discordId: 'team-gate-2' });
     const get = (s) =>
-      worker.fetch(apiRequest('/clan/seasonal-event/state', { token: s.token }), s.env, createExecutionContext());
+      worker.fetch(
+        apiRequest('/clan/seasonal-event/state', { token: s.token }),
+        s.env,
+        createExecutionContext(),
+      );
     expect((await get(team)).status).toBe(200);
     expect((await get(plain)).status).toBe(403);
   });
@@ -272,10 +286,12 @@ describe('delve events and seasonal team access', () => {
     const testEnv = { ...env, JWT_SECRET: env.JWT_SECRET || 'test-jwt-secret' };
     await initTestTables(testEnv);
     await testEnv.EVENT_TRACK_DB.prepare('DELETE FROM seasonal_events').run();
-    await testEnv.EVENT_TRACK_DB.prepare(`
+    await testEnv.EVENT_TRACK_DB.prepare(
+      `
       INSERT INTO seasonal_events (id, name, starts_at, ends_at, status, seasonal_visibility_scope, event_type, updated_at)
       VALUES ('delve-vis', 'Delve', '2026-01-01T00:00:00.000Z', '2099-01-01T00:00:00.000Z', 'active', 'member', 'delve', datetime('now'))
-    `).run();
+    `,
+    ).run();
     const res = await worker.fetch(
       new Request('https://api.example.com/clan/seasonal-event/visibility'),
       testEnv,

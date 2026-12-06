@@ -42,7 +42,7 @@ export async function createHmacSignature(data, secret) {
     encoder.encode(secret),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
-    ['sign']
+    ['sign'],
   );
   const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(data));
   return base64urlEncode(signature);
@@ -85,7 +85,11 @@ export async function verifyJWT(token, secret) {
   if (parts.length !== 3) return null;
 
   const [encodedHeader, encodedPayload, signature] = parts;
-  const isValid = await verifyHmacSignature(`${encodedHeader}.${encodedPayload}`, signature, secret);
+  const isValid = await verifyHmacSignature(
+    `${encodedHeader}.${encodedPayload}`,
+    signature,
+    secret,
+  );
 
   if (!isValid) return null;
 
@@ -108,7 +112,7 @@ export async function hashString(str) {
   const data = encoder.encode(str);
   const hashBuffer = await crypto.subtle.digest('SHA-256', data);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 /**

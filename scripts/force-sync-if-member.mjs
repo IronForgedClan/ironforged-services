@@ -9,7 +9,10 @@ import { join } from 'node:path';
 
 const rsnArg = process.argv[2] || 'y u m e';
 const targetKey = normalizeRsnKey(rsnArg);
-const baseUrl = (process.env.IRONFORGED_API_BASE || 'https://runite.ironforged.cc').replace(/\/$/, '');
+const baseUrl = (process.env.IRONFORGED_API_BASE || 'https://runite.ironforged.cc').replace(
+  /\/$/,
+  '',
+);
 const apiKey = String(process.env.IRONFORGED_PROD_API_KEY || '').trim();
 if (!apiKey) {
   console.error('Missing IRONFORGED_PROD_API_KEY');
@@ -50,7 +53,12 @@ async function ifGet(path) {
   } catch {
     /* ignore */
   }
-  return { ok: res.ok, status: res.status, data: body?.data ?? null, error: body?.error?.message || `http ${res.status}` };
+  return {
+    ok: res.ok,
+    status: res.status,
+    data: body?.data ?? null,
+    error: body?.error?.message || `http ${res.status}`,
+  };
 }
 
 function d1(sql) {

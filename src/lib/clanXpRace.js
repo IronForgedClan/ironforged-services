@@ -14,11 +14,7 @@
  * The HTTP read path only serves the published D1 snapshot.
  */
 
-import {
-  XP_FOR_99,
-  levelFromXp,
-  progressToNextLevel,
-} from './osrsExperience.js';
+import { XP_FOR_99, levelFromXp, progressToNextLevel } from './osrsExperience.js';
 import { getXpRaceModelPublicFields } from './clanXpRaceModel.js';
 
 import { WOM_GROUP_ID, womGet } from './wom.js';
@@ -184,7 +180,9 @@ export async function ensureXpRaceTables(db) {
     )
     .run();
   try {
-    await db.prepare('ALTER TABLE clan_xp_race_config ADD COLUMN xp_scale REAL NOT NULL DEFAULT 1').run();
+    await db
+      .prepare('ALTER TABLE clan_xp_race_config ADD COLUMN xp_scale REAL NOT NULL DEFAULT 1')
+      .run();
   } catch {
     /* column already exists */
   }
@@ -637,14 +635,19 @@ export async function republishXpRaceSnapshot(db, startIso, xpScale) {
   const scale = normalizeXpScale(xpScale ?? (await readXpRaceConfig(db)).xpScale);
   // Re-apply freeze rules when scale changes so counted XP matches the new 99 cap.
   await recomputeCountedXp(db, startIso, scale);
-  const snapshot = await buildSnapshotFromDb(db, startIso, {
-    memberCount: Number(sync.cursor) || Number(sync.syncedThisPass) || 0,
-    syncedMembers: Number(sync.syncedThisPass) || 0,
-    pass: Number(sync.pass) || 0,
-    cursor: Number(sync.cursor) || 0,
-    syncedThisPass: Number(sync.syncedThisPass) || 0,
-    lastTickAt: sync.lastTickAt || null,
-  }, scale);
+  const snapshot = await buildSnapshotFromDb(
+    db,
+    startIso,
+    {
+      memberCount: Number(sync.cursor) || Number(sync.syncedThisPass) || 0,
+      syncedMembers: Number(sync.syncedThisPass) || 0,
+      pass: Number(sync.pass) || 0,
+      cursor: Number(sync.cursor) || 0,
+      syncedThisPass: Number(sync.syncedThisPass) || 0,
+      lastTickAt: sync.lastTickAt || null,
+    },
+    scale,
+  );
   // Prefer live tracked count from the built snapshot when sync meta was empty.
   if (!snapshot.memberCount && snapshot.trackedMembers) {
     snapshot.memberCount = snapshot.trackedMembers;
@@ -1000,8 +1003,7 @@ async function buildSnapshotFromDb(db, startIso, syncMeta = {}, xpScale = 1) {
   });
 
   const xpPerHour = elapsedHours > 0 ? totalGainedXp / elapsedHours : 0;
-  const etaHours =
-    xpPerHour > 1 && xpToMax > 0 ? xpToMax / xpPerHour : xpToMax === 0 ? 0 : null;
+  const etaHours = xpPerHour > 1 && xpToMax > 0 ? xpToMax / xpPerHour : xpToMax === 0 ? 0 : null;
 
   const memberCount = Number(syncMeta.memberCount) || trackedMembers;
 
@@ -1160,9 +1162,7 @@ async function persistStagingChunk(db, startIso, fetchedAt, offset, limit) {
        fetched_at = excluded.fetched_at`,
   );
   await db.batch(
-    rows.map((row) =>
-      stmt.bind(row.rsn_key, startIso, row.rsn, row.skills_json, fetchedAt),
-    ),
+    rows.map((row) => stmt.bind(row.rsn_key, startIso, row.rsn, row.skills_json, fetchedAt)),
   );
   return rows.length;
 }

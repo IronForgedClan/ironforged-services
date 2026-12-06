@@ -23,7 +23,11 @@ const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
 const CACHE_KEY = () => new Request('https://homepage-slides.internal/v1');
 const purge = () => caches.default.delete(CACHE_KEY());
 /** Stored image_url is an R2 key (or a static site path); responses carry a URL on the request's API host. */
-const present = (s, origin) => ({ ...s, image_url: mediaUrl(origin, s.image_url), imageUrl: mediaUrl(origin, s.image_url) });
+const present = (s, origin) => ({
+  ...s,
+  image_url: mediaUrl(origin, s.image_url),
+  imageUrl: mediaUrl(origin, s.image_url),
+});
 
 /** The cache holds raw rows (keys), so one entry serves every host. */
 async function publicList(env, origin) {
@@ -32,8 +36,15 @@ async function publicList(env, origin) {
   if (hit) rows = (await hit.json()).slides;
   else {
     await ensureHomepageSeed(env.EVENT_TRACK_DB);
-    rows = (await listSlides(env.EVENT_TRACK_DB)).map(({ id, image_url, caption }) => ({ id, image_url, caption }));
-    await caches.default.put(CACHE_KEY(), json({ slides: rows }, 200, { 'Cache-Control': 'public, max-age=60' }));
+    rows = (await listSlides(env.EVENT_TRACK_DB)).map(({ id, image_url, caption }) => ({
+      id,
+      image_url,
+      caption,
+    }));
+    await caches.default.put(
+      CACHE_KEY(),
+      json({ slides: rows }, 200, { 'Cache-Control': 'public, max-age=60' }),
+    );
   }
   const slides = rows.map((s) => {
     const { id, image_url, imageUrl, caption } = present(s, origin);
@@ -78,7 +89,9 @@ export async function handleHomepageSlideRoutes(request, env, url) {
 
   if (method === 'GET' && pathname === `${BASE}/all`) {
     await ensureHomepageSeed(db);
-    return json({ slides: (await listSlides(db, { includeHidden: true })).map((s) => present(s, url.origin)) });
+    return json({
+      slides: (await listSlides(db, { includeHidden: true })).map((s) => present(s, url.origin)),
+    });
   }
 
   if (method === 'POST' && pathname === BASE) {
@@ -103,11 +116,18 @@ export async function handleHomepageSlideRoutes(request, env, url) {
     const name = `${crypto.randomUUID()}.${ext}`;
     const key = `homepage-slides/${name}`;
     try {
-      await env.SUBMISSIONS_BUCKET.put(key, file.stream(), { httpMetadata: { contentType: file.type } });
+      await env.SUBMISSIONS_BUCKET.put(key, file.stream(), {
+        httpMetadata: { contentType: file.type },
+      });
     } catch {
       return error('Could not store the photo. Try again.', 503);
     }
-    const slide = await addSlide(db, { image_url: key, r2_key: key, caption, created_by: user.discord_id });
+    const slide = await addSlide(db, {
+      image_url: key,
+      r2_key: key,
+      caption,
+      created_by: user.discord_id,
+    });
     await purge();
     await auditUser(env, user, 'homepage_slide_add', { id: slide.id, caption }, request);
     return json({ slide: present(slide, url.origin) }, 201);
@@ -115,7 +135,8 @@ export async function handleHomepageSlideRoutes(request, env, url) {
 
   if (method === 'PUT' && pathname === `${BASE}/order`) {
     const body = await request.json().catch(() => null);
-    if (!(await reorderSlides(db, body?.ids))) return error('Order must list every photo exactly once', 400);
+    if (!(await reorderSlides(db, body?.ids)))
+      return error('Order must list every photo exactly once', 400);
     await purge();
     await auditUser(env, user, 'homepage_slide_order', { count: body.ids.length }, request);
     return json({ ok: true });

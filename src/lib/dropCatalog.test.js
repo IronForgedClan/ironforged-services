@@ -49,7 +49,9 @@ describe('presentDropCatalogRow', () => {
   });
 
   it('passes through OSRS item ids', () => {
-    expect(presentDropCatalogRow({ item: 'Tyrannical ring', item_id: '12603' }).item_id).toBe(12603);
+    expect(presentDropCatalogRow({ item: 'Tyrannical ring', item_id: '12603' }).item_id).toBe(
+      12603,
+    );
   });
 
   it('returns null for missing rows', () => {

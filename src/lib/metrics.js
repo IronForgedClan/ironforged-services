@@ -132,7 +132,13 @@ function recordExternal(target, headers, status, ms) {
   const service = serviceForHost(target.hostname);
   write({
     indexes: ['external'],
-    blobs: ['external', service, featureFor(target, headers), statusBucket(status), target.hostname],
+    blobs: [
+      'external',
+      service,
+      featureFor(target, headers),
+      statusBucket(status),
+      target.hostname,
+    ],
     doubles: [ms, status],
   });
 }

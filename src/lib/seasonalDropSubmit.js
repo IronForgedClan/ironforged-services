@@ -94,7 +94,10 @@ export function parsePluginData(raw) {
  * @returns {string}
  */
 export function sanitizeScreenshotName(rawName) {
-  return (String(rawName || 'drop.png').replace(/[^a-zA-Z0-9._-]/g, '_') || 'drop.png').slice(0, 80);
+  return (String(rawName || 'drop.png').replace(/[^a-zA-Z0-9._-]/g, '_') || 'drop.png').slice(
+    0,
+    80,
+  );
 }
 
 /**
@@ -122,9 +125,7 @@ export function validateScreenshot(screenshot, { requireImageType = false } = {}
  * @returns {{ target: 'discord'|'sheet'|'api', destinationUrl: string, logWebhookUrl: string }}
  */
 export function resolveSeasonalDropDestination(config, env) {
-  const targetRaw = String(
-    config?.submission_target || config?.seasonal_submission_target || '',
-  )
+  const targetRaw = String(config?.submission_target || config?.seasonal_submission_target || '')
     .trim()
     .toLowerCase();
   const target = targetRaw === 'sheet' || targetRaw === 'api' ? targetRaw : 'discord';
@@ -140,7 +141,9 @@ export function resolveSeasonalDropDestination(config, env) {
       env.SEASONAL_DROP_SHEET_WEBHOOK_URL ||
       '',
   ).trim();
-  const apiUrl = String(config?.api_url || config?.drop_api_url || env.SEASONAL_DROP_API_URL || '').trim();
+  const apiUrl = String(
+    config?.api_url || config?.drop_api_url || env.SEASONAL_DROP_API_URL || '',
+  ).trim();
   const destinationUrl =
     target === 'sheet' ? sheetWebhookUrl : target === 'api' ? apiUrl : discordWebhookUrl;
   const logWebhookUrl = String(
@@ -179,10 +182,11 @@ export async function sendSeasonalSubmissionLog(webhookUrl, details) {
   } = details || {};
 
   const methodLabel = SUBMISSION_METHOD_LABELS[method] || String(method || 'Unknown');
-  const statusValue = `${ok ? '✅' : '❌'} ${String(statusText || (ok ? 'Submitted successfully' : 'Error'))}`.slice(
-    0,
-    256,
-  );
+  const statusValue =
+    `${ok ? '✅' : '❌'} ${String(statusText || (ok ? 'Submitted successfully' : 'Error'))}`.slice(
+      0,
+      256,
+    );
 
   const embed = {
     title: 'Seasonal Drop Submission Attempt',
@@ -194,7 +198,11 @@ export async function sendSeasonalSubmissionLog(webhookUrl, details) {
     ...(logoUrl ? { thumbnail: { url: logoUrl } } : {}),
     fields: [
       { name: 'RSN', value: String(rsn || 'Unknown').slice(0, 256) || 'Unknown', inline: true },
-      { name: 'Team', value: String(team || 'Unassigned').slice(0, 256) || 'Unassigned', inline: true },
+      {
+        name: 'Team',
+        value: String(team || 'Unassigned').slice(0, 256) || 'Unassigned',
+        inline: true,
+      },
       { name: 'Submission Method', value: methodLabel.slice(0, 256), inline: true },
       { name: 'Boss', value: String(boss || '—').slice(0, 256) || '—', inline: true },
       { name: 'Item', value: String(item || '—').slice(0, 256) || '—', inline: true },
@@ -246,11 +254,15 @@ export async function uploadSeasonalScreenshot(env, activeEvent, screenshot, saf
     // Never store a client-chosen non-image type: the object is served from our own origins.
     const type = String(screenshot.type || '').toLowerCase();
     await env.SUBMISSIONS_BUCKET.put(key, bytes, {
-      httpMetadata: { contentType: ALLOWED_IMAGE_TYPES.has(type) ? type : 'application/octet-stream' },
+      httpMetadata: {
+        contentType: ALLOWED_IMAGE_TYPES.has(type) ? type : 'application/octet-stream',
+      },
     });
     return { key };
   } catch (uploadError) {
-    console.warn(`Seasonal drop R2 upload failed (non-fatal): ${String(uploadError).slice(0, 300)}`);
+    console.warn(
+      `Seasonal drop R2 upload failed (non-fatal): ${String(uploadError).slice(0, 300)}`,
+    );
     return { key: null };
   }
 }
@@ -292,7 +304,9 @@ export async function submitSeasonalDrop(env, db, input) {
   const uploaded = await uploadSeasonalScreenshot(env, activeEvent, screenshot, safeName);
   const screenshotKey = uploaded.key;
   // Rows store the key; only outbound relays (Discord, sheet) get a full URL.
-  const screenshotUrl = screenshotKey ? mediaUrl(`https://${siteHosts(env).api}`, screenshotKey) : null;
+  const screenshotUrl = screenshotKey
+    ? mediaUrl(`https://${siteHosts(env).api}`, screenshotKey)
+    : null;
   const incoming = pluginData && typeof pluginData === 'object' ? pluginData : {};
   const storedData = {
     ...incoming,
@@ -307,7 +321,9 @@ export async function submitSeasonalDrop(env, db, input) {
     screenshot_key: screenshotKey,
     screenshot: Boolean(screenshotKey || screenshotUrl),
   };
-  const logoUrl = String(env.IRONFORGED_LOGO_URL || `https://${siteHosts(env).site}/ironforged-icon.gif`).trim();
+  const logoUrl = String(
+    env.IRONFORGED_LOGO_URL || `https://${siteHosts(env).site}/ironforged-icon.gif`,
+  ).trim();
   const submissionId = crypto.randomUUID();
 
   try {

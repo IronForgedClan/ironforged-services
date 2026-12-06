@@ -23,7 +23,7 @@ import {
   logActivity,
   checkRateLimit,
   createCookie,
-  JWT_EXPIRY
+  JWT_EXPIRY,
 } from '../utils/auth.js';
 
 /** Base URL for Discord's REST API (v10); used for OAuth2 authorize/token exchange and user lookups. */
@@ -44,7 +44,8 @@ export function sanitizeReturnUrl(rawUrl, env) {
     const hostname = String(parsed.hostname || '').toLowerCase();
     const isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
     // Plain http only for local dev, so the query-delivered token never crosses the network in clear.
-    const isAllowedProtocol = parsed.protocol === 'https:' || (isLocal && parsed.protocol === 'http:');
+    const isAllowedProtocol =
+      parsed.protocol === 'https:' || (isLocal && parsed.protocol === 'http:');
     return isAllowedProtocol && (isLocal || isSiteHost(env, hostname)) ? parsed.toString() : null;
   } catch {
     return null;
@@ -82,7 +83,8 @@ export function resolveDiscordRedirectUri(env, requestUrl) {
 export function resolveAuthDelivery(env, returnUrl, callbackHost) {
   try {
     const domain = domainOf(env, new URL(returnUrl).hostname);
-    if (domain && domain === domainOf(env, callbackHost)) return { mode: 'cookie', domain: `.${domain}` };
+    if (domain && domain === domainOf(env, callbackHost))
+      return { mode: 'cookie', domain: `.${domain}` };
   } catch {
     // Fall through to query delivery.
   }
@@ -107,11 +109,7 @@ export async function handleAuthRoutes(request, env, url) {
   // Used by the staff health probes; browser fetch cannot safely inspect 302
   // Location headers on cross-origin login kickoffs (opaque-redirect).
   if (method === 'GET' && url.pathname === '/auth/providers') {
-    const discord = !!(
-      env.DISCORD_CLIENT_ID &&
-      env.DISCORD_CLIENT_SECRET &&
-      siteHosts(env).site
-    );
+    const discord = !!(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET && siteHosts(env).site);
     return json({
       discord: {
         configured: discord,
@@ -180,7 +178,9 @@ export async function handleAuthRoutes(request, env, url) {
       if (!tokenResponse.ok) {
         const errorData = await tokenResponse.text();
         console.error('Discord token error:', tokenResponse.status, errorData);
-        throw new Error(`Failed to exchange code for token: ${tokenResponse.status} - ${errorData}`);
+        throw new Error(
+          `Failed to exchange code for token: ${tokenResponse.status} - ${errorData}`,
+        );
       }
 
       const tokenData = await tokenResponse.json();
@@ -197,7 +197,8 @@ export async function handleAuthRoutes(request, env, url) {
       const discordUser = await userResponse.json();
 
       // Upsert user in database
-      await env.AUTH_DB.prepare(`
+      await env.AUTH_DB.prepare(
+        `
         INSERT INTO users (discord_id, username, global_name, avatar, first_login_at, last_login_at, login_count, created_at)
         VALUES (?, ?, ?, ?, datetime('now'), datetime('now'), 1, datetime('now'))
         ON CONFLICT(discord_id) DO UPDATE SET
@@ -207,17 +208,17 @@ export async function handleAuthRoutes(request, env, url) {
           last_login_at = datetime('now'),
           login_count = login_count + 1,
           updated_at = datetime('now')
-      `).bind(
-        discordUser.id,
-        discordUser.username,
-        discordUser.global_name,
-        discordUser.avatar
-      ).run();
+      `,
+      )
+        .bind(discordUser.id, discordUser.username, discordUser.global_name, discordUser.avatar)
+        .run();
 
       // Check if banned
       const user = await env.AUTH_DB.prepare(
-        'SELECT is_banned, ban_reason FROM users WHERE discord_id = ?'
-      ).bind(discordUser.id).first();
+        'SELECT is_banned, ban_reason FROM users WHERE discord_id = ?',
+      )
+        .bind(discordUser.id)
+        .first();
 
       if (user?.is_banned) {
         const banUrl = new URL(returnUrl);
@@ -230,8 +231,10 @@ export async function handleAuthRoutes(request, env, url) {
       // Prospects get `prospect` (not `member`); unknown/non-roster users get nothing —
       // IF membership sync is the source of truth for access roles.
       const existingRoles = await env.AUTH_DB.prepare(
-        'SELECT 1 FROM rbac_user_roles WHERE discord_id = ? LIMIT 1'
-      ).bind(discordUser.id).first();
+        'SELECT 1 FROM rbac_user_roles WHERE discord_id = ? LIMIT 1',
+      )
+        .bind(discordUser.id)
+        .first();
 
       if (!existingRoles && env.EVENT_TRACK_DB) {
         try {
@@ -257,27 +260,41 @@ export async function handleAuthRoutes(request, env, url) {
       const sessionId = generateUUID();
       const expiresAt = new Date(Date.now() + JWT_EXPIRY).toISOString();
 
-      await env.AUTH_DB.prepare(`
+      await env.AUTH_DB.prepare(
+        `
         INSERT INTO sessions (id, discord_id, token_hash, user_agent, ip_address, expires_at)
         VALUES (?, ?, ?, ?, ?, ?)
-      `).bind(
-        sessionId,
-        discordUser.id,
-        await hashString(sessionId),
-        request.headers.get('User-Agent')?.substring(0, 255),
-        request.headers.get('CF-Connecting-IP'),
-        expiresAt
-      ).run();
+      `,
+      )
+        .bind(
+          sessionId,
+          discordUser.id,
+          await hashString(sessionId),
+          request.headers.get('User-Agent')?.substring(0, 255),
+          request.headers.get('CF-Connecting-IP'),
+          expiresAt,
+        )
+        .run();
 
       // Create JWT
-      const jwt = await createJWT({
-        sub: discordUser.id,
-        sid: sessionId,
-        exp: Date.now() + JWT_EXPIRY,
-      }, env.JWT_SECRET);
+      const jwt = await createJWT(
+        {
+          sub: discordUser.id,
+          sid: sessionId,
+          exp: Date.now() + JWT_EXPIRY,
+        },
+        env.JWT_SECRET,
+      );
 
       // Log activity
-      await logActivity(discordUser.id, discordUser.username, 'login', { source: 'oauth' }, request, env);
+      await logActivity(
+        discordUser.id,
+        discordUser.username,
+        'login',
+        { source: 'oauth' },
+        request,
+        env,
+      );
 
       const delivery = resolveAuthDelivery(env, returnUrl, url.hostname);
       if (delivery.mode === 'cookie') {
@@ -391,10 +408,13 @@ export async function handleAuthRoutes(request, env, url) {
     const user = await getAuthUser(request, env);
     if (user) {
       // Delete session from DB
-      const token = request.headers.get('Authorization')?.slice(7) ||
-                    request.headers.get('Cookie')?.match(/auth_token=([^;]+)/)?.[1];
+      const token =
+        request.headers.get('Authorization')?.slice(7) ||
+        request.headers.get('Cookie')?.match(/auth_token=([^;]+)/)?.[1];
       if (token) {
-        const payload = await import('../utils/jwt.js').then(m => m.verifyJWT(token, env.JWT_SECRET));
+        const payload = await import('../utils/jwt.js').then((m) =>
+          m.verifyJWT(token, env.JWT_SECRET),
+        );
         if (payload?.sid) {
           await env.AUTH_DB.prepare('DELETE FROM sessions WHERE id = ?').bind(payload.sid).run();
         }
@@ -544,22 +564,28 @@ export async function handleAuthRoutes(request, env, url) {
     const resourceId = decodeURIComponent(url.pathname.split('/').pop());
 
     const resource = await env.AUTH_DB.prepare(
-      'SELECT id, type, name, is_public, is_active, require_all FROM rbac_resources WHERE id = ?'
-    ).bind(resourceId).first();
+      'SELECT id, type, name, is_public, is_active, require_all FROM rbac_resources WHERE id = ?',
+    )
+      .bind(resourceId)
+      .first();
 
     if (!resource) {
       return json({ resource: null, permissions: [] });
     }
 
-    const perms = await env.AUTH_DB.prepare(`
+    const perms = await env.AUTH_DB.prepare(
+      `
       SELECT p.id, p.name FROM rbac_permissions p
       JOIN rbac_resource_permissions rp ON p.id = rp.permission_id
       WHERE rp.resource_id = ?
-    `).bind(resourceId).all();
+    `,
+    )
+      .bind(resourceId)
+      .all();
 
     return json({
       resource,
-      permissions: (perms.results || []).map(p => p.id),
+      permissions: (perms.results || []).map((p) => p.id),
     });
   }
 
@@ -582,10 +608,14 @@ export async function handleAuthRoutes(request, env, url) {
     const limit = Math.min(parseInt(url.searchParams.get('limit')) || 100, 500);
     const offset = parseInt(url.searchParams.get('offset')) || 0;
 
-    const { results: users } = await env.AUTH_DB.prepare(`
+    const { results: users } = await env.AUTH_DB.prepare(
+      `
       SELECT id, discord_id, username, global_name, avatar, rsn, is_banned, created_at
       FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?
-    `).bind(limit, offset).all();
+    `,
+    )
+      .bind(limit, offset)
+      .all();
 
     const usersList = users || [];
     const rolesByDiscordId = new Map();
@@ -597,13 +627,17 @@ export async function handleAuthRoutes(request, env, url) {
       const chunk = userDiscordIds.slice(i, i + CHUNK_SIZE);
       if (chunk.length === 0) continue;
       const placeholders = chunk.map(() => '?').join(', ');
-      const { results: roleRows } = await env.AUTH_DB.prepare(`
+      const { results: roleRows } = await env.AUTH_DB.prepare(
+        `
         SELECT ur.discord_id, r.id, r.name, r.color, r.priority, r.is_default
         FROM rbac_user_roles ur
         JOIN rbac_roles r ON r.id = ur.role_id
         WHERE ur.discord_id IN (${placeholders})
         ORDER BY r.priority DESC
-      `).bind(...chunk).all();
+      `,
+      )
+        .bind(...chunk)
+        .all();
 
       for (const row of roleRows || []) {
         const discordId = String(row.discord_id);
@@ -648,19 +682,27 @@ export async function handleAuthRoutes(request, env, url) {
       }
     }
 
-    const { results: roles } = await env.AUTH_DB.prepare(`
+    const { results: roles } = await env.AUTH_DB.prepare(
+      `
       SELECT id, name, description, color, priority, is_default FROM rbac_roles ORDER BY priority DESC
-    `).all();
+    `,
+    ).all();
 
     // Attach each role's permission set so admin UIs can render/edit grants.
-    const rolesWithPerms = await Promise.all((roles || []).map(async (role) => {
-      const perms = await env.AUTH_DB.prepare(`
+    const rolesWithPerms = await Promise.all(
+      (roles || []).map(async (role) => {
+        const perms = await env.AUTH_DB.prepare(
+          `
         SELECT p.* FROM rbac_permissions p
         JOIN rbac_role_permissions rp ON p.id = rp.permission_id
         WHERE rp.role_id = ?
-      `).bind(role.id).all();
-      return { ...role, permissions: perms.results || [] };
-    }));
+      `,
+        )
+          .bind(role.id)
+          .all();
+        return { ...role, permissions: perms.results || [] };
+      }),
+    );
 
     return json({ roles: rolesWithPerms });
   }
@@ -706,11 +748,15 @@ export async function handleAuthRoutes(request, env, url) {
     const start = Date.now();
     await initClanTables(env.EVENT_TRACK_DB);
 
-    const { results: roles } = await env.AUTH_DB.prepare(`
+    const { results: roles } = await env.AUTH_DB.prepare(
+      `
       SELECT id, name FROM rbac_roles
-    `).all();
+    `,
+    ).all();
     const roleById = new Map((roles || []).map((r) => [String(r.id).toLowerCase(), String(r.id)]));
-    const roleByName = new Map((roles || []).map((r) => [String(r.name).toLowerCase(), String(r.id)]));
+    const roleByName = new Map(
+      (roles || []).map((r) => [String(r.name).toLowerCase(), String(r.id)]),
+    );
     // The canonical membership role is the built-in `member` role (id 'member'), which is
     // also what the login flow auto-assigns and what site access is gated on.
     const memberRoleId = enforceMemberRole
@@ -722,11 +768,7 @@ export async function handleAuthRoutes(request, env, url) {
     // exactly as-is so a manual grant like Super Admin survives every import.
     // App-only roles Discord import must never strip. Team workspace roles are Discord-managed
     // and may be added/removed from export reconciliation.
-    const PROTECTED_ROLE_IDS = new Set([
-      'super_admin',
-      'developer',
-      'seasonal_team',
-    ]);
+    const PROTECTED_ROLE_IDS = new Set(['super_admin', 'developer', 'seasonal_team']);
     // Discord role display names → canonical RBAC ids (covers legacy/export naming drift).
     const DISCORD_ROLE_ALIASES = new Map([
       ['events team', 'events_team'],
@@ -741,7 +783,8 @@ export async function handleAuthRoutes(request, env, url) {
       ['admiral', 'admirals'],
     ]);
     // Deprecated in favor of `member`; never re-assigned, and actively removed during sync.
-    const ironforgedRoleId = roleById.get('ironforged_member') || roleByName.get('iron forged member');
+    const ironforgedRoleId =
+      roleById.get('ironforged_member') || roleByName.get('iron forged member');
 
     // Load existing ban states for targeted users in chunks.
     const existingBanMap = new Map();
@@ -755,8 +798,10 @@ export async function handleAuthRoutes(request, env, url) {
       if (chunk.length === 0) continue;
       const placeholders = chunk.map(() => '?').join(', ');
       const { results } = await env.AUTH_DB.prepare(
-        `SELECT discord_id, is_banned FROM users WHERE discord_id IN (${placeholders})`
-      ).bind(...chunk).all();
+        `SELECT discord_id, is_banned FROM users WHERE discord_id IN (${placeholders})`,
+      )
+        .bind(...chunk)
+        .all();
       for (const row of results || []) {
         existingBanMap.set(String(row.discord_id), !!row.is_banned);
       }
@@ -795,19 +840,24 @@ export async function handleAuthRoutes(request, env, url) {
       const rsn = String(raw?.rsn || '').trim() || null;
       const username = String(raw?.username || '').trim() || null;
       const globalName = String(raw?.global_name || raw?.globalName || '').trim() || null;
-      const displayName = String(raw?.display_name || raw?.displayName || raw?.nick || raw?.rsn || '').trim() || null;
+      const displayName =
+        String(raw?.display_name || raw?.displayName || raw?.nick || raw?.rsn || '').trim() || null;
       const rank = String(raw?.rank || '').trim() || 'member';
       const roleInputs = Array.isArray(raw?.roles) ? raw.roles : [];
-      const normalizedRoles = Array.from(new Set(
-        roleInputs.map((r) => String(r || '').trim()).filter(Boolean)
-      ));
+      const normalizedRoles = Array.from(
+        new Set(roleInputs.map((r) => String(r || '').trim()).filter(Boolean)),
+      );
       const hasSlagRole = normalizedRoles.some((r) => r.toLowerCase() === 'slag');
       // Non-member statuses never receive the base `member` access role. `slag` is handled
       // separately below (it also triggers an auto-ban); guest/applicant/prospect are simply
       // pre-membership tags that should not grant site access.
-      const hasNonMemberRole = normalizedRoles.some((r) => NON_MEMBER_ROLE_NAMES.has(r.toLowerCase()));
+      const hasNonMemberRole = normalizedRoles.some((r) =>
+        NON_MEMBER_ROLE_NAMES.has(r.toLowerCase()),
+      );
       // Guest/applicant are purged rather than upserted (see REMOVE_ON_IMPORT_ROLE_NAMES).
-      const hasRemovableRole = normalizedRoles.some((r) => REMOVE_ON_IMPORT_ROLE_NAMES.has(r.toLowerCase()));
+      const hasRemovableRole = normalizedRoles.some((r) =>
+        REMOVE_ON_IMPORT_ROLE_NAMES.has(r.toLowerCase()),
+      );
 
       // Map export role names/ids to RBAC role ids. Skip IF-managed access/org roles so Discord
       // import cannot fight the Iron Forged membership sync. Unknown names are tallied as skipped.
@@ -856,8 +906,10 @@ export async function handleAuthRoutes(request, env, url) {
       if (chunk.length === 0) continue;
       const placeholders = chunk.map(() => '?').join(', ');
       const { results } = await env.AUTH_DB.prepare(
-        `SELECT discord_id, role_id FROM rbac_user_roles WHERE discord_id IN (${placeholders})`
-      ).bind(...chunk).all();
+        `SELECT discord_id, role_id FROM rbac_user_roles WHERE discord_id IN (${placeholders})`,
+      )
+        .bind(...chunk)
+        .all();
       for (const row of results || []) {
         const id = String(row.discord_id);
         if (!currentRolesByUser.has(id)) currentRolesByUser.set(id, new Set());
@@ -873,14 +925,27 @@ export async function handleAuthRoutes(request, env, url) {
     const canGrant = async (roleId) => {
       if (actorIsSuper) return true;
       if (!grantable.has(roleId)) {
-        grantable.set(roleId, (await getRolePermissions(env, roleId)).every((p) => actorPerms.has(p)));
+        grantable.set(
+          roleId,
+          (await getRolePermissions(env, roleId)).every((p) => actorPerms.has(p)),
+        );
       }
       return grantable.get(roleId);
     };
 
     // ---- Pass 2: upsert user/clan/ban state, then reconcile managed roles --------------
     for (const target of targets) {
-      const { discordId, rsn, username, globalName, displayName, rank, hasSlagRole, hasRemovableRole, desiredRoleIds } = target;
+      const {
+        discordId,
+        rsn,
+        username,
+        globalName,
+        displayName,
+        rank,
+        hasSlagRole,
+        hasRemovableRole,
+        desiredRoleIds,
+      } = target;
       if (!actorIsSuper && isSuperAdmin(discordId, env)) continue;
       try {
         // Guest/applicant users are purged from every store instead of being imported. Safety:
@@ -888,12 +953,17 @@ export async function handleAuthRoutes(request, env, url) {
         // Admin grant) — fall through to normal handling in that unlikely case.
         if (hasRemovableRole) {
           const currentRoles = currentRolesByUser.get(discordId) || new Set();
-          const hasProtectedRole = [...currentRoles].some((roleId) => PROTECTED_ROLE_IDS.has(roleId));
+          const hasProtectedRole = [...currentRoles].some((roleId) =>
+            PROTECTED_ROLE_IDS.has(roleId),
+          );
           if (!hasProtectedRole) {
-            await env.AUTH_DB.prepare('DELETE FROM rbac_user_roles WHERE discord_id = ?').bind(discordId).run();
-            await env.AUTH_DB.prepare('DELETE FROM users WHERE discord_id = ?').bind(discordId).run();
-            await env.EVENT_TRACK_DB
-              .prepare('DELETE FROM clan_members WHERE discord_id = ?')
+            await env.AUTH_DB.prepare('DELETE FROM rbac_user_roles WHERE discord_id = ?')
+              .bind(discordId)
+              .run();
+            await env.AUTH_DB.prepare('DELETE FROM users WHERE discord_id = ?')
+              .bind(discordId)
+              .run();
+            await env.EVENT_TRACK_DB.prepare('DELETE FROM clan_members WHERE discord_id = ?')
               .bind(discordId)
               .run();
             removed += 1;
@@ -901,12 +971,17 @@ export async function handleAuthRoutes(request, env, url) {
           }
         }
 
-        await env.AUTH_DB.prepare(`
+        await env.AUTH_DB.prepare(
+          `
           INSERT OR IGNORE INTO users (discord_id, username, global_name, created_at, updated_at)
           VALUES (?, ?, ?, datetime('now'), datetime('now'))
-        `).bind(discordId, username, globalName).run();
+        `,
+        )
+          .bind(discordId, username, globalName)
+          .run();
 
-        await env.AUTH_DB.prepare(`
+        await env.AUTH_DB.prepare(
+          `
           UPDATE users
           SET
             username = COALESCE(?, username),
@@ -914,11 +989,15 @@ export async function handleAuthRoutes(request, env, url) {
             rsn = COALESCE(?, rsn),
             updated_at = datetime('now')
           WHERE discord_id = ?
-        `).bind(username, globalName, rsn, discordId).run();
+        `,
+        )
+          .bind(username, globalName, rsn, discordId)
+          .run();
 
         // clan_members RSN/rank is owned by the Iron Forged membership sync unless opted in.
         if (syncClanMembers && rsn) {
-          await env.EVENT_TRACK_DB.prepare(`
+          await env.EVENT_TRACK_DB.prepare(
+            `
             INSERT INTO clan_members (discord_id, rsn, display_name, rank, created_at, updated_at)
             VALUES (?, ?, ?, ?, datetime('now'), datetime('now'))
             ON CONFLICT(discord_id) DO UPDATE SET
@@ -926,23 +1005,34 @@ export async function handleAuthRoutes(request, env, url) {
               display_name = COALESCE(excluded.display_name, display_name),
               rank = COALESCE(excluded.rank, rank),
               updated_at = datetime('now')
-          `).bind(discordId, rsn, displayName || rsn, rank || null).run();
+          `,
+          )
+            .bind(discordId, rsn, displayName || rsn, rank || null)
+            .run();
           clanUpserts += 1;
         }
 
         if (hasSlagRole) {
-          await env.AUTH_DB.prepare(`
+          await env.AUTH_DB.prepare(
+            `
             UPDATE users
             SET is_banned = 1, ban_reason = ?, updated_at = datetime('now')
             WHERE discord_id = ?
-          `).bind('Auto-banned from Discord role import (slag)', discordId).run();
+          `,
+          )
+            .bind('Auto-banned from Discord role import (slag)', discordId)
+            .run();
           autoBanned += 1;
         } else if (autoUnbanOnSlagRemoval && existingBanMap.get(discordId)) {
-          await env.AUTH_DB.prepare(`
+          await env.AUTH_DB.prepare(
+            `
             UPDATE users
             SET is_banned = 0, ban_reason = NULL, updated_at = datetime('now')
             WHERE discord_id = ?
-          `).bind(discordId).run();
+          `,
+          )
+            .bind(discordId)
+            .run();
           autoUnbanned += 1;
         }
 
@@ -954,10 +1044,14 @@ export async function handleAuthRoutes(request, env, url) {
         for (const roleId of desiredRoleIds) {
           if (currentRoles.has(roleId)) continue;
           if (!(await canGrant(roleId))) continue;
-          await env.AUTH_DB.prepare(`
+          await env.AUTH_DB.prepare(
+            `
             INSERT OR IGNORE INTO rbac_user_roles (discord_id, role_id, granted_by, granted_at)
             VALUES (?, ?, ?, datetime('now'))
-          `).bind(discordId, roleId, user.discord_id).run();
+          `,
+          )
+            .bind(discordId, roleId, user.discord_id)
+            .run();
           rolesAdded += 1;
         }
 
@@ -967,8 +1061,10 @@ export async function handleAuthRoutes(request, env, url) {
           if (desiredRoleIds.has(roleId)) continue;
           if (!(await canGrant(roleId))) continue;
           await env.AUTH_DB.prepare(
-            'DELETE FROM rbac_user_roles WHERE discord_id = ? AND role_id = ?'
-          ).bind(discordId, roleId).run();
+            'DELETE FROM rbac_user_roles WHERE discord_id = ? AND role_id = ?',
+          )
+            .bind(discordId, roleId)
+            .run();
           rolesRemoved += 1;
         }
 
@@ -1027,7 +1123,11 @@ export async function handleAuthRoutes(request, env, url) {
     if (!adminUser) return error('Not authenticated', 401);
     const adminPerms = await getUserPermissions(adminUser.discord_id, env);
     const adminIsSuper = isSuperAdmin(adminUser.discord_id, env);
-    if (!adminIsSuper && !adminPerms.includes('manage_users') && !adminPerms.includes('view_admin')) {
+    if (
+      !adminIsSuper &&
+      !adminPerms.includes('manage_users') &&
+      !adminPerms.includes('view_admin')
+    ) {
       return error('Forbidden', 403);
     }
     if (!env.EVENT_TRACK_DB) return error('EVENT_TRACK_DB unavailable', 503);
@@ -1111,7 +1211,10 @@ export async function handleAuthRoutes(request, env, url) {
       env,
     );
     if (!result.ok) {
-      return error(result.member?.error || result.points?.error || result.ingots?.error || 'Sync failed', result.status || 502);
+      return error(
+        result.member?.error || result.points?.error || result.ingots?.error || 'Sync failed',
+        result.status || 502,
+      );
     }
     return json({ success: true, ...result });
   }
@@ -1175,12 +1278,23 @@ export async function handleAuthRoutes(request, env, url) {
       const { discord_id } = body;
       if (!discord_id) return error('discord_id required');
 
-      await env.AUTH_DB.prepare(`
+      await env.AUTH_DB.prepare(
+        `
         INSERT OR IGNORE INTO users (discord_id, created_at)
         VALUES (?, datetime('now'))
-      `).bind(discord_id).run();
+      `,
+      )
+        .bind(discord_id)
+        .run();
 
-      await logActivity(adminUser.discord_id, adminUser.username, 'add_user', { target: discord_id }, request, env);
+      await logActivity(
+        adminUser.discord_id,
+        adminUser.username,
+        'add_user',
+        { target: discord_id },
+        request,
+        env,
+      );
       return json({ success: true });
     }
 
@@ -1189,7 +1303,8 @@ export async function handleAuthRoutes(request, env, url) {
       if (!canManageUsers) return error('Forbidden', 403);
 
       const discordId = url.pathname.split('/').pop();
-      if (!(await canActOnUser(env, adminUser.discord_id, discordId))) return error('Forbidden', 403);
+      if (!(await canActOnUser(env, adminUser.discord_id, discordId)))
+        return error('Forbidden', 403);
       const body = await request.json();
       const { rsn, is_banned, ban_reason } = body;
 
@@ -1212,8 +1327,17 @@ export async function handleAuthRoutes(request, env, url) {
       updates.push("updated_at = datetime('now')");
       params.push(discordId);
 
-      await env.AUTH_DB.prepare(`UPDATE users SET ${updates.join(', ')} WHERE discord_id = ?`).bind(...params).run();
-      await logActivity(adminUser.discord_id, adminUser.username, 'update_user', { target: discordId, fields: Object.keys(body) }, request, env);
+      await env.AUTH_DB.prepare(`UPDATE users SET ${updates.join(', ')} WHERE discord_id = ?`)
+        .bind(...params)
+        .run();
+      await logActivity(
+        adminUser.discord_id,
+        adminUser.username,
+        'update_user',
+        { target: discordId, fields: Object.keys(body) },
+        request,
+        env,
+      );
       return json({ success: true });
     }
 
@@ -1222,15 +1346,27 @@ export async function handleAuthRoutes(request, env, url) {
       if (!canManageUsers) return error('Forbidden', 403);
 
       const discordId = url.pathname.split('/')[4];
-      if (!(await canActOnUser(env, adminUser.discord_id, discordId))) return error('Forbidden', 403);
+      if (!(await canActOnUser(env, adminUser.discord_id, discordId)))
+        return error('Forbidden', 403);
       const body = await request.json();
       const { is_banned, ban_reason } = body;
 
-      await env.AUTH_DB.prepare(`
+      await env.AUTH_DB.prepare(
+        `
         UPDATE users SET is_banned = ?, ban_reason = ?, updated_at = datetime('now') WHERE discord_id = ?
-      `).bind(is_banned ? 1 : 0, ban_reason || null, discordId).run();
+      `,
+      )
+        .bind(is_banned ? 1 : 0, ban_reason || null, discordId)
+        .run();
 
-      await logActivity(adminUser.discord_id, adminUser.username, is_banned ? 'ban_user' : 'unban_user', { target: discordId, ban_reason }, request, env);
+      await logActivity(
+        adminUser.discord_id,
+        adminUser.username,
+        is_banned ? 'ban_user' : 'unban_user',
+        { target: discordId, ban_reason },
+        request,
+        env,
+      );
       return json({ success: true });
     }
 
@@ -1244,7 +1380,7 @@ export async function handleAuthRoutes(request, env, url) {
     // GET /auth/admin/permissions - List all permissions
     if (method === 'GET' && url.pathname === '/auth/admin/permissions') {
       const perms = await env.AUTH_DB.prepare(
-        'SELECT * FROM rbac_permissions ORDER BY category, name'
+        'SELECT * FROM rbac_permissions ORDER BY category, name',
       ).all();
       return json({ permissions: perms.results || [] });
     }
@@ -1272,8 +1408,12 @@ export async function handleAuthRoutes(request, env, url) {
       }
       query += ' ORDER BY timestamp DESC LIMIT ? OFFSET ?';
 
-      const logs = await env.AUTH_DB.prepare(query).bind(...params, limit, offset).all();
-      const total = await env.AUTH_DB.prepare(countQuery).bind(...params).first();
+      const logs = await env.AUTH_DB.prepare(query)
+        .bind(...params, limit, offset)
+        .all();
+      const total = await env.AUTH_DB.prepare(countQuery)
+        .bind(...params)
+        .first();
 
       return json({ logs: logs.results || [], total: total?.total || 0, page, limit });
     }
@@ -1295,15 +1435,23 @@ export async function handleAuthRoutes(request, env, url) {
       }
       query += ' ORDER BY type, name';
 
-      const resources = await env.AUTH_DB.prepare(query).bind(...params).all();
-      const resourcesWithPerms = await Promise.all((resources.results || []).map(async (resource) => {
-        const perms = await env.AUTH_DB.prepare(`
+      const resources = await env.AUTH_DB.prepare(query)
+        .bind(...params)
+        .all();
+      const resourcesWithPerms = await Promise.all(
+        (resources.results || []).map(async (resource) => {
+          const perms = await env.AUTH_DB.prepare(
+            `
           SELECT p.* FROM rbac_permissions p
           JOIN rbac_resource_permissions rp ON p.id = rp.permission_id
           WHERE rp.resource_id = ?
-        `).bind(resource.id).all();
-        return { ...resource, permissions: perms.results || [] };
-      }));
+        `,
+          )
+            .bind(resource.id)
+            .all();
+          return { ...resource, permissions: perms.results || [] };
+        }),
+      );
 
       return json({ resources: resourcesWithPerms });
     }
@@ -1314,10 +1462,14 @@ export async function handleAuthRoutes(request, env, url) {
       const { id, type, name, identifier, description, parent_id } = body;
       if (!id || !type || !name) return error('id, type, and name are required');
 
-      await env.AUTH_DB.prepare(`
+      await env.AUTH_DB.prepare(
+        `
         INSERT OR IGNORE INTO rbac_resources (id, type, name, identifier, description, parent_id, auto_registered)
         VALUES (?, ?, ?, ?, ?, ?, 1)
-      `).bind(id, type, name, identifier || id, description || null, parent_id || null).run();
+      `,
+      )
+        .bind(id, type, name, identifier || id, description || null, parent_id || null)
+        .run();
 
       return json({ success: true, registered: true });
     }
@@ -1327,39 +1479,76 @@ export async function handleAuthRoutes(request, env, url) {
       if (!canManageRoles) return error('Forbidden', 403);
 
       const body = await request.json();
-      const { id, type, name, identifier, description, parent_id, is_public, require_all, permissions: resourcePerms } = body;
-      if (!id || !type || !name || !identifier) return error('id, type, name, and identifier are required');
+      const {
+        id,
+        type,
+        name,
+        identifier,
+        description,
+        parent_id,
+        is_public,
+        require_all,
+        permissions: resourcePerms,
+      } = body;
+      if (!id || !type || !name || !identifier)
+        return error('id, type, name, and identifier are required');
 
-      await env.AUTH_DB.prepare(`
+      await env.AUTH_DB.prepare(
+        `
         INSERT INTO rbac_resources (id, type, name, identifier, description, parent_id, is_public, require_all)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      `).bind(id, type, name, identifier, description || null, parent_id || null, is_public ? 1 : 0, require_all !== false ? 1 : 0).run();
+      `,
+      )
+        .bind(
+          id,
+          type,
+          name,
+          identifier,
+          description || null,
+          parent_id || null,
+          is_public ? 1 : 0,
+          require_all !== false ? 1 : 0,
+        )
+        .run();
 
       if (Array.isArray(resourcePerms)) {
         for (const permId of resourcePerms) {
           await env.AUTH_DB.prepare(
-            'INSERT OR IGNORE INTO rbac_resource_permissions (resource_id, permission_id) VALUES (?, ?)'
-          ).bind(id, permId).run();
+            'INSERT OR IGNORE INTO rbac_resource_permissions (resource_id, permission_id) VALUES (?, ?)',
+          )
+            .bind(id, permId)
+            .run();
         }
       }
 
-      await logActivity(adminUser.discord_id, adminUser.username, 'create_resource', { resource_id: id, name }, request, env);
+      await logActivity(
+        adminUser.discord_id,
+        adminUser.username,
+        'create_resource',
+        { resource_id: id, name },
+        request,
+        env,
+      );
       return json({ success: true, id });
     }
 
     // GET /auth/admin/resources/:id - Get a single resource
     if (method === 'GET' && url.pathname.match(/^\/auth\/admin\/resources\/[^/]+$/)) {
       const resourceId = decodeURIComponent(url.pathname.split('/').pop());
-      const resource = await env.AUTH_DB.prepare(
-        'SELECT * FROM rbac_resources WHERE id = ?'
-      ).bind(resourceId).first();
+      const resource = await env.AUTH_DB.prepare('SELECT * FROM rbac_resources WHERE id = ?')
+        .bind(resourceId)
+        .first();
       if (!resource) return error('Resource not found', 404);
 
-      const perms = await env.AUTH_DB.prepare(`
+      const perms = await env.AUTH_DB.prepare(
+        `
         SELECT p.* FROM rbac_permissions p
         JOIN rbac_resource_permissions rp ON p.id = rp.permission_id
         WHERE rp.resource_id = ?
-      `).bind(resourceId).all();
+      `,
+      )
+        .bind(resourceId)
+        .all();
 
       return json({ resource: { ...resource, permissions: perms.results || [] } });
     }
@@ -1370,9 +1559,17 @@ export async function handleAuthRoutes(request, env, url) {
 
       const resourceId = decodeURIComponent(url.pathname.split('/').pop());
       const body = await request.json();
-      const { name, description, is_public, is_active, require_all, permissions: resourcePerms } = body;
+      const {
+        name,
+        description,
+        is_public,
+        is_active,
+        require_all,
+        permissions: resourcePerms,
+      } = body;
 
-      await env.AUTH_DB.prepare(`
+      await env.AUTH_DB.prepare(
+        `
         UPDATE rbac_resources
         SET name = COALESCE(?, name),
             description = COALESCE(?, description),
@@ -1381,25 +1578,39 @@ export async function handleAuthRoutes(request, env, url) {
             require_all = COALESCE(?, require_all),
             updated_at = datetime('now')
         WHERE id = ?
-      `).bind(
-        name || null,
-        description,
-        is_public !== undefined ? (is_public ? 1 : 0) : null,
-        is_active !== undefined ? (is_active ? 1 : 0) : null,
-        require_all !== undefined ? (require_all ? 1 : 0) : null,
-        resourceId
-      ).run();
+      `,
+      )
+        .bind(
+          name || null,
+          description,
+          is_public !== undefined ? (is_public ? 1 : 0) : null,
+          is_active !== undefined ? (is_active ? 1 : 0) : null,
+          require_all !== undefined ? (require_all ? 1 : 0) : null,
+          resourceId,
+        )
+        .run();
 
       if (Array.isArray(resourcePerms)) {
-        await env.AUTH_DB.prepare('DELETE FROM rbac_resource_permissions WHERE resource_id = ?').bind(resourceId).run();
+        await env.AUTH_DB.prepare('DELETE FROM rbac_resource_permissions WHERE resource_id = ?')
+          .bind(resourceId)
+          .run();
         for (const permId of resourcePerms) {
           await env.AUTH_DB.prepare(
-            'INSERT OR IGNORE INTO rbac_resource_permissions (resource_id, permission_id) VALUES (?, ?)'
-          ).bind(resourceId, permId).run();
+            'INSERT OR IGNORE INTO rbac_resource_permissions (resource_id, permission_id) VALUES (?, ?)',
+          )
+            .bind(resourceId, permId)
+            .run();
         }
       }
 
-      await logActivity(adminUser.discord_id, adminUser.username, 'update_resource', { resource_id: resourceId }, request, env);
+      await logActivity(
+        adminUser.discord_id,
+        adminUser.username,
+        'update_resource',
+        { resource_id: resourceId },
+        request,
+        env,
+      );
       return json({ success: true });
     }
 
@@ -1409,7 +1620,14 @@ export async function handleAuthRoutes(request, env, url) {
 
       const resourceId = decodeURIComponent(url.pathname.split('/').pop());
       await env.AUTH_DB.prepare('DELETE FROM rbac_resources WHERE id = ?').bind(resourceId).run();
-      await logActivity(adminUser.discord_id, adminUser.username, 'delete_resource', { resource_id: resourceId }, request, env);
+      await logActivity(
+        adminUser.discord_id,
+        adminUser.username,
+        'delete_resource',
+        { resource_id: resourceId },
+        request,
+        env,
+      );
       return json({ success: true });
     }
   }

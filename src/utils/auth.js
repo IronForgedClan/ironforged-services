@@ -15,7 +15,7 @@ const JWT_EXPIRY = 7 * 24 * 60 * 60 * 1000; // 7 days
 export function parseCookies(request) {
   const cookieHeader = request.headers.get('Cookie') || '';
   const cookies = {};
-  cookieHeader.split(';').forEach(cookie => {
+  cookieHeader.split(';').forEach((cookie) => {
     const [name, ...rest] = cookie.trim().split('=');
     if (name) cookies[name] = rest.join('=');
   });
@@ -76,13 +76,15 @@ export async function getAuthUser(request, env) {
   if (!payload) return null;
 
   const session = await env.AUTH_DB.prepare(
-    "SELECT * FROM sessions WHERE id = ? AND expires_at > datetime('now')"
-  ).bind(payload.sid).first();
+    "SELECT * FROM sessions WHERE id = ? AND expires_at > datetime('now')",
+  )
+    .bind(payload.sid)
+    .first();
   if (!session) return null;
 
-  const user = await env.AUTH_DB.prepare(
-    'SELECT * FROM users WHERE discord_id = ?'
-  ).bind(payload.sub).first();
+  const user = await env.AUTH_DB.prepare('SELECT * FROM users WHERE discord_id = ?')
+    .bind(payload.sub)
+    .first();
   // A ban takes effect on live sessions too, not only at the next login.
   return user && !user.is_banned ? user : null;
 }
@@ -95,8 +97,10 @@ export async function getAuthUser(request, env) {
  */
 export async function getRolePermissions(env, roleId) {
   const result = await env.AUTH_DB.prepare(
-    'SELECT p.name FROM rbac_permissions p JOIN rbac_role_permissions rp ON p.id = rp.permission_id WHERE rp.role_id = ?'
-  ).bind(roleId).all();
+    'SELECT p.name FROM rbac_permissions p JOIN rbac_role_permissions rp ON p.id = rp.permission_id WHERE rp.role_id = ?',
+  )
+    .bind(roleId)
+    .all();
   return (result.results || []).map((r) => r.name);
 }
 
@@ -128,7 +132,7 @@ export async function canActOnUser(env, actorDiscordId, targetDiscordId, roleId 
  * @returns {boolean}
  */
 export function isSuperAdmin(discordId, env) {
-  const adminIds = (env.SUPER_ADMIN_IDS || '').split(',').map(id => id.trim());
+  const adminIds = (env.SUPER_ADMIN_IDS || '').split(',').map((id) => id.trim());
   return adminIds.includes(discordId);
 }
 
@@ -140,22 +144,24 @@ export function isSuperAdmin(discordId, env) {
  */
 export async function getUserPermissions(discordId, env) {
   if (isSuperAdmin(discordId, env)) {
-    const allPerms = await env.AUTH_DB.prepare(
-      'SELECT name FROM rbac_permissions'
-    ).all();
-    return (allPerms.results || []).map(p => p.name);
+    const allPerms = await env.AUTH_DB.prepare('SELECT name FROM rbac_permissions').all();
+    return (allPerms.results || []).map((p) => p.name);
   }
 
-  const result = await env.AUTH_DB.prepare(`
+  const result = await env.AUTH_DB.prepare(
+    `
     SELECT DISTINCT p.name 
     FROM rbac_permissions p
     JOIN rbac_role_permissions rp ON p.id = rp.permission_id
     JOIN rbac_user_roles ur ON rp.role_id = ur.role_id
     JOIN rbac_roles r ON r.id = ur.role_id
     WHERE ur.discord_id = ?
-  `).bind(discordId).all();
+  `,
+  )
+    .bind(discordId)
+    .all();
 
-  return (result.results || []).map(r => r.name);
+  return (result.results || []).map((r) => r.name);
 }
 
 /**
@@ -165,13 +171,17 @@ export async function getUserPermissions(discordId, env) {
  * @returns {Promise<object[]>}
  */
 export async function getUserRoles(discordId, env) {
-  const result = await env.AUTH_DB.prepare(`
+  const result = await env.AUTH_DB.prepare(
+    `
     SELECT r.* 
     FROM rbac_roles r
     JOIN rbac_user_roles ur ON r.id = ur.role_id
     WHERE ur.discord_id = ?
     ORDER BY r.priority DESC
-  `).bind(discordId).all();
+  `,
+  )
+    .bind(discordId)
+    .all();
 
   return result.results || [];
 }
@@ -188,17 +198,21 @@ export async function getUserRoles(discordId, env) {
 export async function logActivity(discordId, username, action, details, request, env) {
   try {
     if (!env?.AUTH_DB) return;
-    await env.AUTH_DB.prepare(`
+    await env.AUTH_DB.prepare(
+      `
       INSERT INTO activity_logs (discord_id, discord_username, action, details, ip_address, user_agent)
       VALUES (?, ?, ?, ?, ?, ?)
-    `).bind(
-      discordId != null ? String(discordId) : 'system',
-      username != null ? String(username) : 'system',
-      String(action || 'unknown').slice(0, 120),
-      details ? JSON.stringify(details) : null,
-      request?.headers?.get?.('CF-Connecting-IP') || null,
-      request?.headers?.get?.('User-Agent')?.substring(0, 255) || null,
-    ).run();
+    `,
+    )
+      .bind(
+        discordId != null ? String(discordId) : 'system',
+        username != null ? String(username) : 'system',
+        String(action || 'unknown').slice(0, 120),
+        details ? JSON.stringify(details) : null,
+        request?.headers?.get?.('CF-Connecting-IP') || null,
+        request?.headers?.get?.('User-Agent')?.substring(0, 255) || null,
+      )
+      .run();
   } catch (e) {
     console.error('Failed to log activity:', e);
   }
@@ -319,7 +333,7 @@ export function requireAdmin(user, permissions, env, requiredPermissions = ['vie
     return { allowed: true };
   }
 
-  const hasPermission = requiredPermissions.some(p => permissions.includes(p));
+  const hasPermission = requiredPermissions.some((p) => permissions.includes(p));
   return { allowed: hasPermission };
 }
 

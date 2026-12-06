@@ -13,7 +13,9 @@ const IMAGE_BASE = 'https://oldschool.runescape.wiki/images/';
 const MAPPING_KEY = 'osrs_items.mapping.v1';
 const MAPPING_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 // The Wiki asks API users for a descriptive User-Agent.
-const HEADERS = { 'User-Agent': 'IronForged clan site (ironforged-services) - Delve Bingo tile icons' };
+const HEADERS = {
+  'User-Agent': 'IronForged clan site (ironforged-services) - Delve Bingo tile icons',
+};
 
 /**
  * The trimmed item list `[{ id, name, icon }]`, from D1 when fresh, else the Wiki. On a Wiki failure
@@ -51,7 +53,9 @@ export async function getItemMapping(env) {
  * @param {number} [limit]
  */
 export function searchItems(items, q, limit = 20) {
-  const needle = String(q || '').trim().toLowerCase();
+  const needle = String(q || '')
+    .trim()
+    .toLowerCase();
   if (needle.length < 2) return [];
   const starts = [];
   const contains = [];
@@ -76,15 +80,25 @@ export async function getItemIcon(env, itemId) {
   const key = `delve-icons/${itemId}.png`;
   const bucket = env.SUBMISSIONS_BUCKET;
   const stored = await bucket?.get(key);
-  if (stored) return { body: await stored.arrayBuffer(), type: stored.httpMetadata?.contentType || 'image/png' };
+  if (stored)
+    return {
+      body: await stored.arrayBuffer(),
+      type: stored.httpMetadata?.contentType || 'image/png',
+    };
 
   const item = (await getItemMapping(env)).find((i) => i.id === itemId);
   if (!item) return null;
-  const res = await fetch(IMAGE_BASE + encodeURIComponent(item.icon.replace(/ /g, '_')), { headers: HEADERS });
+  const res = await fetch(IMAGE_BASE + encodeURIComponent(item.icon.replace(/ /g, '_')), {
+    headers: HEADERS,
+  });
   if (!res.ok) throw new Error(`icon http ${res.status}`);
-  const type = String(res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  const type = String(res.headers.get('content-type') || '')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
   // Served from our own origin, so only plain raster images are kept.
-  if (!['image/png', 'image/gif', 'image/webp', 'image/jpeg'].includes(type)) throw new Error('icon is not an image');
+  if (!['image/png', 'image/gif', 'image/webp', 'image/jpeg'].includes(type))
+    throw new Error('icon is not an image');
   const body = await res.arrayBuffer();
   await bucket?.put(key, body, { httpMetadata: { contentType: type } });
   return { body, type };

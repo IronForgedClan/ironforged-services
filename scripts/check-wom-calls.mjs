@@ -39,7 +39,9 @@ for (const file of walk(join(root, 'src'))) {
 
 if (offenders.length) {
   console.error('Wise Old Man must be called through src/lib/wom.js (womGet).');
-  console.error('Estimate the requests/day before adding a caller; see .claude/rules/external-apis.md.\n');
+  console.error(
+    'Estimate the requests/day before adding a caller; see .claude/rules/external-apis.md.\n',
+  );
   for (const line of offenders) console.error(`  ${line}`);
   process.exit(1);
 }

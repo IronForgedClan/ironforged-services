@@ -46,7 +46,9 @@ export function pickSeasonalEventPassphrase(patch) {
  * @returns {'discord'|'sheet'|'api'}
  */
 export function normalizeDropRelayTarget(raw) {
-  const value = String(raw || '').trim().toLowerCase();
+  const value = String(raw || '')
+    .trim()
+    .toLowerCase();
   return value === 'sheet' || value === 'api' ? value : 'discord';
 }
 

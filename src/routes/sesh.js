@@ -83,7 +83,9 @@ export async function handleSeshRoutes(request, env, url) {
       ironforgedMembers = ifResult.results || [];
     } catch (ifError) {
       // Mirror table is created by the IF sync cron, not initClanTables.
-      console.warn(`sesh-author-map: ironforged_members read failed: ${String(ifError).slice(0, 200)}`);
+      console.warn(
+        `sesh-author-map: ironforged_members read failed: ${String(ifError).slice(0, 200)}`,
+      );
     }
 
     try {

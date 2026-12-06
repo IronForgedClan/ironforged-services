@@ -15,8 +15,8 @@ export function json(data, status = 200, headers = {}) {
     status,
     headers: {
       'Content-Type': 'application/json',
-      ...headers
-    }
+      ...headers,
+    },
   });
 }
 
@@ -50,6 +50,6 @@ export function success(data = {}, headers = {}) {
 export function redirect(url, status = 302) {
   return new Response(null, {
     status,
-    headers: { Location: url }
+    headers: { Location: url },
   });
 }
