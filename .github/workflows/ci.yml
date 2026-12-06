@@ -35,6 +35,9 @@ jobs:
       - name: WOM calls only through src/lib/wom.js
         run: npm run check:wom
 
+      - name: Import script tests
+        run: node --test scripts/import-lib.test.mjs
+
       - name: Note in summary
         run: |
           {
