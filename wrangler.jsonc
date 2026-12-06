@@ -36,15 +36,10 @@
       "database_id": "2e3ccf9a-8802-4cc7-b615-c68c432f96d0",
     },
   ],
-  // R2 buckets (logical ids in adminR2.js).
   "r2_buckets": [
     {
       "binding": "SUBMISSIONS_BUCKET",
       "bucket_name": "ironforged-submissions",
-    },
-    {
-      "binding": "EVENT_SUBMISSIONS_BUCKET",
-      "bucket_name": "ironforged-event-submissions",
     },
   ],
   "vars": {
@@ -125,10 +120,6 @@
         {
           "binding": "SUBMISSIONS_BUCKET",
           "bucket_name": "ironforged-submissions-dev",
-        },
-        {
-          "binding": "EVENT_SUBMISSIONS_BUCKET",
-          "bucket_name": "ironforged-event-submissions-dev",
         },
       ],
       "vars": {
