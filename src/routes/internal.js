@@ -1,7 +1,8 @@
 /**
- * Internal Routes
- * Protected endpoints for inter-service communication
- * All endpoints require X-Service-Key header
+ * Service-to-service endpoints for sesh-calendar-worker and the Iron Forged bot. Every route needs
+ * the X-Service-Key header to equal SERVICE_KEY (else 403):
+ * POST /internal/sheets/write, POST /internal/sheets/read, POST /internal/sesh-hosts/resolve,
+ * POST /internal/forge-heat/run, GET /internal/status.
  */
 
 import { APP_NAME } from '../version.js';

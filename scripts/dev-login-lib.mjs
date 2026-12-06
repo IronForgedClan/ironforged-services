@@ -1,8 +1,7 @@
 /**
- * Dev login: the logic behind scripts/dev-login.mjs, with every outside call injected.
- * Staging only. The database, environment and API host are constants on purpose: no option
- * may point this anywhere else. The token must never reach stdout, an error or a wrangler
- * command line.
+ * The logic behind scripts/dev-login.mjs, with every outside call injected so its tests can drive it.
+ * Staging only: the database, environment and API host are constants, so no option can point it
+ * elsewhere. The token must never reach stdout, an error or a wrangler command line.
  */
 import { createJWT, generateUUID, hashString } from '../src/utils/jwt.js';
 

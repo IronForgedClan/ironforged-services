@@ -1,3 +1,6 @@
+/**
+ * Worker tests for the staff drop inbox: access, listing, approval, screenshots, delete and purge.
+ */
 import { createExecutionContext, env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import worker from '../src/index.js';

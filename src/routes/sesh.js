@@ -1,6 +1,7 @@
 /**
- * Sesh Routes
- * Sesh.fyi integration - author mapping for event hosts
+ * The sesh.fyi events calendar: host names for sesh-calendar-worker and the site's manual resync.
+ * - GET /sesh-author-map: X-Service-Key header must equal SERVICE_KEY
+ * - POST /sesh/sync (alias /sesh-sync): signed in + manage_events, view_events_admin or is_events_team_member (or super admin)
  */
 
 import { json, error } from '../utils/response.js';

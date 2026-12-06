@@ -1,7 +1,7 @@
 /**
- * One domain setting: every Iron Forged hostname derives from env.SITE_DOMAIN
- * (plus optional comma-separated EXTRA_SITE_DOMAINS during a cutover).
- * No domain configured means no origin or return URL is trusted.
+ * Every Iron Forged hostname derives from env.SITE_DOMAIN (plus comma-separated EXTRA_SITE_DOMAINS
+ * during a cutover). Used by CORS, login return URLs, health probes and the public API host check;
+ * with no domain set, no origin or return URL is trusted.
  */
 
 const clean = (s) =>

@@ -1,4 +1,11 @@
-/** Seasonal event website sign-ups: player routes (window-gated) and staff routes (always allowed). */
+/**
+ * Seasonal event sign-ups under /clan/seasonal-event/signups, for the site's sign-up page. All need
+ * sign-in; "Delve staff" is isDelveStaff (super admin, is_seasonal_team_member or admiral+).
+ * - GET /me: any member; GET /roster: while sign-ups are open (staff any time)
+ * - POST|DELETE /, POST /group/invites, POST /group/leave, POST /invites/:groupId: while sign-ups are open
+ * - DELETE /group/members/:rsnKey, DELETE /group: while sign-ups are open, group leader only
+ * - GET /report, POST /staff/sync-ingots, DELETE /staff/signups/:discordId, DELETE|POST /staff/groups/...: Delve staff
+ */
 import { json, error } from '../utils/response.js';
 import { getAuthUser } from '../utils/auth.js';
 import { auditUser } from '../lib/audit.js';

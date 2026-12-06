@@ -1,6 +1,7 @@
 /**
- * Homepage slider photos under /clan/homepage-slides.
- * Public: GET list of visible slides (cached a minute). Staff (Events Team brigadier+): manage them.
+ * Homepage slider photos under /clan/homepage-slides, for the homepage and the staff Event Photos page.
+ * - GET /clan/homepage-slides, GET /clan/homepage-slides/file/:name: public (the list is cached a minute)
+ * - GET /all, POST /, PUT /order, PATCH|DELETE /:id: signed in + Events Team brigadier+ (viewerHasEventsPhotoAccess)
  */
 import { json, error } from '../utils/response.js';
 import { getAuthUser } from '../utils/auth.js';

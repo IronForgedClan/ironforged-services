@@ -1,6 +1,6 @@
 /**
- * CORS Utilities
- * Cross-Origin Resource Sharing configuration
+ * CORS for index.js: credentialed CORS for site origins (SITE_DOMAIN hosts, localhost dev) on the
+ * gateway, and open CORS without credentials on the public plugin API.
  */
 
 import { isSiteHost, siteHosts } from '../lib/siteDomain.js';

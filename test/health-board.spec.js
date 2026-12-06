@@ -1,3 +1,7 @@
+/**
+ * Worker tests for GET /admin/devops/health and /admin/devops/metrics access and the unconfigured
+ * metrics answer.
+ */
 import { createExecutionContext, env } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
 import worker from '../src/index.js';

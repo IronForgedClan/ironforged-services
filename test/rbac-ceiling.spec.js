@@ -1,5 +1,6 @@
 /**
- * Super-admin protection (canActOnUser) and ban-revokes-session.
+ * Worker tests for staff user admin limits: no flat role-grant route, env super-admins can't be
+ * banned or edited, and a ban ends the user's session.
  */
 import { createExecutionContext, env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';

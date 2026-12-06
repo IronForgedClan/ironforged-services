@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Fails when Wise Old Man is called anywhere but src/lib/wom.js.
+ * Fails when Wise Old Man is called anywhere but src/lib/wom.js. Run by `npm run check:wom` in CI's
+ * static analysis job.
  *
  * WOM admins have contacted the clan about request volume. lib/wom.js is where
  * caching, in-flight dedupe and the 429 breaker live, so a direct fetch would

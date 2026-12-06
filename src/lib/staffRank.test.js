@@ -1,3 +1,6 @@
+/**
+ * Unit tests for lib/staffRank.js: admiral+ and brigadier+ rank matching.
+ */
 import { describe, expect, it } from 'vitest';
 import {
   ADMIRAL_PLUS_ROLE_IDENTIFIERS,

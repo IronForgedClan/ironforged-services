@@ -1,6 +1,7 @@
 /**
- * Small durable JSON cache on EVENT_TRACK_DB.clan_app_config.
- * Survives isolate cold starts; best-effort writes never throw.
+ * Durable JSON cache in EVENT_TRACK_DB.clan_app_config that survives isolate cold starts; writes
+ * are best-effort. Used by lib/wom.js, osrsItems.js, pluginEvents.js, dropInboxConfig.js and the
+ * admin and osrs routes.
  */
 
 import { createClanAppConfigTable } from '../db/init.js';

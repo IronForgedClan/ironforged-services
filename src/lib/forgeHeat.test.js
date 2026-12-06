@@ -1,3 +1,7 @@
+/**
+ * Unit tests for lib/forgeHeat.js: the Forge Heat score (spec worked example, caps, smoothing,
+ * new-profile and unknown-activity handling) and its stages.
+ */
 import { describe, expect, it } from 'vitest';
 
 import { FORGE_HEAT_CONFIG, computeHeat, pointsForActivity, stageFor } from './forgeHeat.js';

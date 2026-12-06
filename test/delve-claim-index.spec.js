@@ -1,6 +1,6 @@
 /**
- * Every Delve board load counts a team's claims; with ~200 players that query must use an index on
- * (event_id, team_slot, ...) instead of walking every pending/approved drop in the inbox.
+ * Tests that the Delve per-team claim count uses the (event_id, team_slot, ...) drop_inbox index:
+ * every board load runs it, so it must not walk every open drop.
  */
 import { env } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';

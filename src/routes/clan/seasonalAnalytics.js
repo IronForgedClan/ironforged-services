@@ -1,4 +1,7 @@
-/** Seasonal event analytics (WOM boss/raid KC, drops, EHB per roster member), cached in-isolate and in D1. */
+/**
+ * Seasonal event analytics (WOM boss/raid KC, drops, EHB per roster member), cached in the isolate
+ * and in D1. Used by GET /clan/seasonal-event/analytics in seasonalBoard.js; no routes here.
+ */
 
 import { womGet } from '../../lib/wom.js';
 import { normalizeRsnKey } from './shared.js';

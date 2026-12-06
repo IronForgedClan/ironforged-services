@@ -1,3 +1,7 @@
+/**
+ * Tests for clan_rank_config.xp_required: the column, an old table without it, and
+ * GET /clan/ranks/config.
+ */
 import { createExecutionContext, env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import worker from '../src/index.js';

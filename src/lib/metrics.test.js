@@ -1,3 +1,7 @@
+/**
+ * Unit tests for lib/metrics.js: route grouping, service names, status buckets and the outbound
+ * call and cron counters.
+ */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   initMetrics,

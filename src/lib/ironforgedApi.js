@@ -1,8 +1,7 @@
 /**
- * Iron Forged API client (mithril staging / runite production).
- *
- * Docs: https://github.com/IronForgedClan/IronForgedAPI/blob/main/README.md
- * Auth: Bearer token. Rate limit: 30 req/min per consumer per route.
+ * Iron Forged API client (mithril staging, runite production; Bearer token, 30 requests/minute
+ * per route). Used by the mirror, attendance name sync, sign-ups, staff user admin and /health.
+ * API docs: https://github.com/IronForgedClan/IronForgedAPI/blob/main/README.md
  */
 
 const IRONFORGED_STAGING_BASE = 'https://mithril.ironforged.cc';

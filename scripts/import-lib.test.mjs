@@ -1,3 +1,7 @@
+/**
+ * Unit tests for scripts/import-lib.mjs (run by `node --test`, CI "Import script tests"): image URL
+ * to R2 key mapping, row and grant selection, upsert SQL, argument and credential checks.
+ */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';

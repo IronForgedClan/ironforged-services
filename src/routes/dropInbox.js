@@ -1,6 +1,8 @@
 /**
- * Staff review APIs for the notable-drop inbox.
- * Website gateway only (not the public API host).
+ * Staff review of the notable-drop inbox, for the site's staff Drop Inbox page. Every route needs
+ * sign-in + edit_cruddy, is_events_team_member or is_seasonal_team_member (or super admin):
+ * GET /clan/drop-inbox, POST /clan/drop-inbox/purge-rejected, GET /clan/drop-inbox/:id/screenshot,
+ * GET|PATCH|DELETE /clan/drop-inbox/:id.
  */
 
 import { mediaUrl } from '../lib/media.js';

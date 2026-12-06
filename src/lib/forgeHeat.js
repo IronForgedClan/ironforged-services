@@ -1,10 +1,6 @@
 /**
- * Forge Heat — a 0-100 score for how active the clan has been over the last
- * seven days, recalculated daily and smoothed so it builds and cools like a
- * forge rather than jumping about.
- *
- * Everything here is pure. Fetching, storage and the HTTP route wrap around
- * computeHeat() so the maths can be tested on its own.
+ * Forge Heat maths: a 0-100 score for how active the clan was over the last seven days,
+ * smoothed so it builds and cools like a forge. Pure; lib/forgeHeatSync.js feeds and stores it.
  */
 
 /**

@@ -1,5 +1,5 @@
 /**
- * Unit tests for John Ironforged completion detection (`ended_at`).
+ * Unit tests for XP race completion: stampXpRaceEndedAt and how writeXpRaceConfig treats `ended_at`.
  */
 
 import { describe, expect, it } from 'vitest';

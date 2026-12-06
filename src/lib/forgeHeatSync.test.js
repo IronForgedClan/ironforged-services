@@ -1,3 +1,7 @@
+/**
+ * Unit tests for lib/forgeHeatSync.js: the cron waits out its interval after a failed attempt
+ * instead of calling WOM again.
+ */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runForgeHeatCron } from './forgeHeatSync.js';
 

@@ -1,4 +1,7 @@
-/** The active seasonal event row, its read-visibility gate, and whether it has ended (titan HP or Delve end). */
+/**
+ * The active seasonal event row, its read-visibility gate (requireSeasonalReadAccess) and whether it
+ * has ended (titan HP or Delve end). Used by the seasonal, Delve and sign-up routes and the plugin libs; no routes here.
+ */
 
 import { getAuthUser, getUserPermissions } from '../../utils/auth.js';
 import { viewerHasAdmiralPlusAccess } from '../../lib/staffRank.js';

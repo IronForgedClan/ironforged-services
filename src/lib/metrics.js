@@ -1,5 +1,6 @@
 /**
- * Usage metrics written to Workers Analytics Engine (binding `METRICS`).
+ * Usage metrics written to Workers Analytics Engine (binding `METRICS`): index.js counts requests,
+ * lib/audit.js counts cron ticks, and a wrapped global fetch counts outbound calls.
  *
  * Three kinds of data point, read back by lib/siteMetrics.js for the staff dashboard:
  *   external  one per outbound fetch, by service (WOM, Iron Forged, Google, ...)

@@ -1,5 +1,6 @@
 /**
- * Map Iron Forged `/score/{rsn}/breakdown` payloads into the profile `points` shape.
+ * Maps an Iron Forged `/score/{rsn}/breakdown` payload into the profile `points` shape.
+ * Called by routes/clan/profile.js.
  */
 
 /** Wave / endurance ids (WOM-style) used to categorize IF boss rows. */

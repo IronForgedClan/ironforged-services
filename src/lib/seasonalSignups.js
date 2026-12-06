@@ -1,5 +1,9 @@
-// Seasonal event sign-ups: individual sign-ups plus player-made groups of up to 5.
-// Window enforcement for player writes lives in the routes (signupWindow); eligibility and group rules live here.
+/**
+ * Seasonal sign-ups: individual sign-ups plus player-made groups of up to 5, with eligibility and
+ * group rules. routes/seasonalSignups.js and the clan router enforce the sign-up window
+ * (signupWindow); the Iron Forged mirror cron prunes departed members.
+ */
+
 import { normalizeRsnKey } from './ironforgedApi.js';
 
 const httpError = (message, status = 400) => Object.assign(new Error(message), { status });

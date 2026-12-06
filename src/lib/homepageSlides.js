@@ -1,5 +1,6 @@
 /**
- * Homepage slider photos: one D1 row per photo (`homepage_slides`), managed by Events Team brigadier+ staff.
+ * Homepage slider photos (homepage_slides), managed by events team brigadier+ staff, plus the seed
+ * of the photos the site shipped with. Used by routes/homepageSlides.js and the clan router.
  */
 
 const SEED_FLAG = 'homepage_slides.seeded';

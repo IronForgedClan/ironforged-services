@@ -1,8 +1,7 @@
 /**
- * Shared seasonal drop submit pipeline.
- * D1 `drop_inbox` is the source of truth; R2 stores the screenshot; Discord/sheet/API
- * relays are optional and must not fail a successful inbox write.
- * Used by the website gateway and the public plugin API.
+ * Drop submit pipeline shared by the site (clan seasonal board, Delve) and the plugin API: D1
+ * drop_inbox is the source of truth, R2 holds the screenshot, and the Discord/sheet/API relays are
+ * optional and never fail a saved submit.
  */
 
 import { siteHosts } from './siteDomain.js';

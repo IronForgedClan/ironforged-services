@@ -1,3 +1,7 @@
+/**
+ * Unit tests for scripts/dev-login-lib.mjs: target and RSN checks, the preview link, the pinned
+ * staging D1 command, and runDevLogin's refusals, lookup, success and cleanup paths.
+ */
 import { describe, it, expect } from 'vitest';
 import { verifyJWT, hashString } from '../src/utils/jwt.js';
 import {

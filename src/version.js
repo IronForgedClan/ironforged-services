@@ -1,7 +1,8 @@
 /**
- * App identity for /health and /.
- * Source of truth: ../version.json — bump MAJOR / MINOR / PATCH there.
+ * App name and version from ../version.json, reported by routes/health.js, publicApi.js,
+ * internal.js.
  */
+
 import info from '../version.json';
 
 export const APP_NAME = info.name;

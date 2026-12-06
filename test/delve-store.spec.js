@@ -1,3 +1,6 @@
+/**
+ * Tests for lib/delveStore.js against D1: board generation, claim counting and the viewer's team.
+ */
 import { env } from 'cloudflare:test';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { initTestTables } from './helpers.js';

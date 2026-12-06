@@ -1,6 +1,8 @@
 /**
- * Public Iron Forged API — catalog, health, and plugin feeds.
- * Only mounted when Host is api.<SITE_DOMAIN> (see publicApiHost.js).
+ * The public plugin API: the whole surface on the api.<SITE_DOMAIN> host (publicApiHost.js), and
+ * /plugins/* on the gateway host too. Called by the RuneLite plugin.
+ * - GET /, /health, /plugins, /plugins/events, /plugins/seasonal, /plugins/seasonal/teams, /plugins/seasonal/view: public
+ * - POST /plugins/seasonal/drops: the event passphrase, or a session with a linked RSN (lib/pluginSeasonal.js)
  */
 
 import { json, error } from '../utils/response.js';

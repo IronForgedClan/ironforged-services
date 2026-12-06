@@ -1,8 +1,9 @@
 /**
- * Iron Forged API → D1 mirror.
+ * Mirrors the Iron Forged API (members, scores, breakdowns, ingots) into EVENT_TRACK_DB. The cron
+ * in index.js runs it every minute; staff sync routes (routes/auth/users.js), profile refresh
+ * (routes/clan/profile.js) and sign-ups (routes/seasonalSignups.js) call the single-member syncs.
  *
- * Cron-driven, rate-limit aware. Target: full roster score/breakdown refresh ~hourly.
- * Join key for our clan data: discord_id. Score path uses IF nickname as RSN.
+ * Our clan data joins on discord_id; scores key on the Iron Forged nickname as the RSN.
  */
 
 import { createIronforgedMirrorTables } from '../db/init.js';

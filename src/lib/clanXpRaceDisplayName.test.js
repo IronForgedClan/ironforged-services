@@ -1,3 +1,6 @@
+/**
+ * Unit tests for normalizeXpRaceDisplayName, the XP race's public name.
+ */
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_XP_RACE_DISPLAY_NAME, normalizeXpRaceDisplayName } from './clanXpRace.js';
 

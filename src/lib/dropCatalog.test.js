@@ -1,3 +1,7 @@
+/**
+ * Unit tests for lib/dropCatalog.js: pair keys, row presentation, the submit list, item ids, bulk
+ * enable plans, and the bundled dropCatalog.seed.json.
+ */
 import { describe, expect, it } from 'vitest';
 import catalogSeed from '../data/dropCatalog.seed.json';
 import {

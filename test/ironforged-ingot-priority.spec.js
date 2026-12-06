@@ -1,6 +1,6 @@
 /**
- * Staff "Update" on seasonal sign-ups moves applicants to the front of the ingot refresh, even if
- * their figure is less than an hour old; it adds no calls of its own.
+ * Tests that staff "Update" on seasonal sign-ups moves applicants to the front of the ingot refresh,
+ * even if their figure is under an hour old, and adds no calls of its own.
  */
 import { env } from 'cloudflare:test';
 import { afterEach, describe, expect, it, vi } from 'vitest';

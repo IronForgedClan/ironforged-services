@@ -1,8 +1,7 @@
 /**
- * OSRS experience table helpers (wiki formula).
- * Experience(L) = floor(1/4 * sum_{ℓ=1}^{L-1} floor(ℓ + 300 * 2^(ℓ/7)))
- *
- * @see https://oldschool.runescape.wiki/w/Experience
+ * OSRS experience table maths (level from XP, progress to the next level), used by the Clan
+ * Skills XP race (lib/clanXpRace.js).
+ * Experience(L) = floor(1/4 * sum_{l=1}^{L-1} floor(l + 300 * 2^(l/7))); see https://oldschool.runescape.wiki/w/Experience
  */
 
 /** XP required to reach level 99 in a skill. */

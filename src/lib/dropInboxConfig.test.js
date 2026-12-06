@@ -1,3 +1,7 @@
+/**
+ * Unit tests for lib/dropInboxConfig.js: the drop relay target and the seasonal event id and
+ * passphrase field aliases.
+ */
 import { describe, expect, it } from 'vitest';
 import {
   normalizeDropRelayTarget,

@@ -1,10 +1,7 @@
 /**
- * Staff metrics dashboard data: Cloudflare analytics (zone traffic, the Worker, D1) plus
- * the Analytics Engine points lib/metrics.js writes (outbound calls, API routes, crons).
- *
- * One load costs one GraphQL call and six Analytics Engine SQL calls to Cloudflare's own
- * API (no third-party services), and the route caches the result for ten minutes.
- * Each panel fails on its own, so a missing token scope blanks one chart, not the page.
+ * Staff metrics dashboard data (routes/admin.js): Cloudflare analytics plus the Analytics Engine
+ * points lib/metrics.js writes. One load is one GraphQL and six SQL calls to Cloudflare's own API,
+ * cached ten minutes by the route. Each panel fails on its own: a missing scope blanks one chart.
  */
 
 import { siteHosts } from './siteDomain.js';

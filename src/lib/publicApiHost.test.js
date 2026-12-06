@@ -1,3 +1,7 @@
+/**
+ * Unit tests for lib/publicApiHost.js: which hosts and paths the public plugin API serves instead
+ * of the website gateway.
+ */
 import { describe, expect, it } from 'vitest';
 import { isPublicApiPath, isPublicIronforgedApiHost } from './publicApiHost.js';
 

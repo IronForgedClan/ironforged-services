@@ -1,6 +1,6 @@
 /**
- * Notable-drop inbox — D1 is the source of truth for plugin/web submissions.
- * Claiming later matches approved rows to a catalog; no seasonal event required.
+ * Notable-drop inbox (drop_inbox): plugin and site submissions that staff review; Delve claims are
+ * rows here too. Used by lib/seasonalDropSubmit.js and the drop inbox, Delve and clan routes.
  */
 
 import { createDropInboxTable } from '../db/init.js';

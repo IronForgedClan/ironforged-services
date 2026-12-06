@@ -1,5 +1,6 @@
 /**
- * Cursor pagination helpers for RuneProfile list endpoints.
+ * Cursor pagination over RuneProfile list endpoints; collectClanActivities pages the clan feed
+ * for routes/osrs.js and lib/forgeHeatSync.js.
  */
 
 /**

@@ -1,3 +1,6 @@
+/**
+ * Unit tests for lib/seshAuthorMap.js: resolving sesh event hosts' Discord ids to clan names.
+ */
 import { describe, expect, it } from 'vitest';
 import { applyAuthorName, buildSeshAuthorMap, normalizeSeshDiscordIds } from './seshAuthorMap.js';
 

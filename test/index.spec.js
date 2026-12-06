@@ -1,3 +1,7 @@
+/**
+ * Worker tests for the API root and host routing: the public plugin API host versus the website
+ * gateway, and which CORS each answers with.
+ */
 import { env, createExecutionContext, waitOnExecutionContext, SELF } from 'cloudflare:test';
 import { describe, it, expect } from 'vitest';
 import worker from '../src';

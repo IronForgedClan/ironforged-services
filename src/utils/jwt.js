@@ -1,6 +1,6 @@
 /**
- * JWT Utilities
- * JSON Web Token creation and verification
+ * HS256 JWT sign/verify, SHA-256 hashing and UUIDs. Used by utils/auth.js, routes/auth/session.js
+ * and routes/internal.js.
  */
 
 /**

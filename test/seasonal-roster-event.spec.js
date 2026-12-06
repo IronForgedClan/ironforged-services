@@ -1,3 +1,7 @@
+/**
+ * Tests for which event the seasonal roster belongs to, GET /plugins/seasonal/teams by event id,
+ * and the public seasonal snapshot not leaking the roster key.
+ */
 import { createExecutionContext, env } from 'cloudflare:test';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import worker from '../src/index.js';

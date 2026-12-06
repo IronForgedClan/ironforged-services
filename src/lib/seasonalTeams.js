@@ -1,11 +1,7 @@
 /**
- * Seasonal team roster — storage, validation, and plugin shaping.
- *
- * Backs `GET /plugins/seasonal/teams` (read, public) and the staff write route on
- * `/clan/seasonal-event/teams`.
- *
- * The event id is the roster key: players get it from staff and type it into the plugin.
- * No public route reports it (`GET /plugins/seasonal` deliberately leaves it out).
+ * Seasonal team roster storage, validation and plugin shaping, behind GET /plugins/seasonal/teams
+ * and the staff /clan/seasonal-event/teams routes. The event id is the roster key players type into
+ * the plugin, so no public route reports it (GET /plugins/seasonal leaves it out).
  */
 
 import { getActiveSeasonalEvent } from '../routes/clan/seasonalEvent.js';

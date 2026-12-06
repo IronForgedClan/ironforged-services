@@ -1,14 +1,10 @@
 /**
- * Forge Heat: gather the inputs, compute, store one row a day.
+ * Forge Heat I/O: gathers the inputs (WOM group gains for hours, the RuneProfile clan feed for
+ * achievements), computes the score with forgeHeat.js and stores one row a day. Run by the cron
+ * in index.js and by POST /internal/forge-heat/run; routes/forgeHeat.js reads the latest row.
  *
- * The maths lives in forgeHeat.js and stays pure. This file is the I/O around
- * it — Wise Old Man for hours, RuneProfile for achievements, D1 for the row.
- *
- * Both clients already exist in this Worker, so nothing new is introduced:
- * WOM group gains are the same call /osrs/wom/group/month-stats makes, and the
- * clan activity feed comes from collectClanActivities, which pages the clan as
- * a whole rather than fetching per member. That sidesteps the subrequest and
- * rate-limit problem the spec flags for a per-member fan-out.
+ * Both inputs are clan-wide calls (one WOM group request, a paged clan activity feed), never a
+ * per-member fan-out, which keeps it inside the subrequest and third-party rate limits.
  */
 
 import { createForgeHeatTables } from '../db/init.js';

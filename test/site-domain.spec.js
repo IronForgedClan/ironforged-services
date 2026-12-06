@@ -1,3 +1,7 @@
+/**
+ * Tests for everything derived from SITE_DOMAIN: site hosts, the API origin, CORS, login return
+ * URLs and the Discord callback.
+ */
 import { describe, expect, it } from 'vitest';
 import { siteDomains, siteHosts, isSiteHost, apiOriginFor } from '../src/lib/siteDomain.js';
 import { isAllowedOrigin } from '../src/utils/cors.js';

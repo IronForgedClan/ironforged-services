@@ -1,5 +1,6 @@
 // Reads `doppler secrets download --format json` on stdin, drops Doppler's own DOPPLER_* keys and
 // writes the rest as JSON for `wrangler secret bulk`. Never prints values; only key names go to stderr.
+// Run by `npm run secrets:staging:doppler` and `secrets:prod:doppler`.
 let raw = '';
 process.stdin.setEncoding('utf8');
 process.stdin.on('data', (c) => (raw += c));

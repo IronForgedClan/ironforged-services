@@ -1,3 +1,6 @@
+/**
+ * Worker tests for the seasonal sign-up routes: window rules, the player flow and staff edits.
+ */
 import { createExecutionContext, env } from 'cloudflare:test';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import worker from '../src/index.js';

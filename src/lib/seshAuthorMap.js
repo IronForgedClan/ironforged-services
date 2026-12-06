@@ -1,8 +1,7 @@
 /**
- * Builds the Discord ID → host name map used by sesh-calendar-worker.
- *
- * Later layers overwrite earlier ones so a real RSN always wins over a Discord
- * display name or a curated nickname. Discord IDs are never stored as values.
+ * Discord id → host name map for sesh-calendar-worker (routes/sesh.js, routes/internal.js). Later
+ * layers overwrite earlier ones so a real RSN beats a Discord display name or a curated nickname;
+ * Discord ids are never stored as values.
  */
 
 /**

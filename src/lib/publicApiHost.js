@@ -1,6 +1,6 @@
 /**
- * Host gate for the public Iron Forged API (plugins / external clients).
- * Website auth, admin, and clan routes stay on the gateway hosts.
+ * Decides which requests index.js hands to the public plugin API: api./dev-api.<SITE_DOMAIN> hosts
+ * and the / and /plugins paths. Auth, admin and clan routes stay on the gateway routing.
  */
 
 import { domainOf } from './siteDomain.js';

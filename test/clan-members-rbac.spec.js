@@ -1,3 +1,6 @@
+/**
+ * Worker tests for the GET /clan/members permission gate.
+ */
 import { createExecutionContext, env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import worker from '../src/index.js';

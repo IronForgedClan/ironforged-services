@@ -1,4 +1,14 @@
-/** Staff user admin under /auth/admin: user list, roles, grants, bans, Discord bulk import, Iron Forged sync. Admin-gated. */
+/**
+ * Staff user admin under /auth/admin, for the site's staff Users page. All need sign-in.
+ * - GET /auth/admin/users, GET /auth/admin/roles, POST /auth/admin/users/import-discord-bulk: manage_users
+ * - GET /auth/admin/ironforged/sync-status: manage_users or view_admin
+ * - POST /auth/admin/ironforged/sync, /sync-user, /sync-membership: manage_users
+ * - Any other /auth/admin path first needs view_admin, manage_users or manage_roles (else 403), then:
+ *   POST /auth/admin/users, PATCH /auth/admin/users/:id, POST /auth/admin/users/:id/ban: manage_users,
+ *   and the target must be within the caller's grant ceiling (canActOnUser) for PATCH and ban;
+ *   GET /auth/admin/user-roles/:id: no further check.
+ * Super admins pass every permission check.
+ */
 
 import { json, error } from '../../utils/response.js';
 import { initClanTables } from '../../db/init.js';

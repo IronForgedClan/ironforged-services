@@ -1,3 +1,6 @@
+/**
+ * Unit tests for lib/media.js: R2 media keys from stored values, legacy URLs and rank icon names.
+ */
 import { describe, expect, it } from 'vitest';
 import { mediaKeyFromValue, mediaUrl, rankIconUrl } from './media.js';
 

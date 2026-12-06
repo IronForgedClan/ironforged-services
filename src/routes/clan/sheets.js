@@ -1,4 +1,7 @@
-/** Google Sheets CSV access for the seasonal event: edge + stale-while-revalidate cache, the D1 mirror and its cron, and CSV/cell parsing. */
+/**
+ * Google Sheets CSV access for the seasonal event: edge and stale-while-revalidate cache, the D1
+ * mirror and its cron (runSheetMirrorCron, from src/index.js), and CSV/cell parsing. No routes here.
+ */
 
 import { ensureClanTables } from './shared.js';
 

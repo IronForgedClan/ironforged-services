@@ -1,6 +1,6 @@
 /**
- * Auth Utilities
- * Authentication and authorization helpers
+ * Session auth (JWT cookie or Bearer token → users row), RBAC lookups, the super-admin check, the
+ * activity log and the D1 rate limiter. Used by index.js, most route files and lib/staffRank.js.
  */
 
 import { verifyJWT } from './jwt.js';

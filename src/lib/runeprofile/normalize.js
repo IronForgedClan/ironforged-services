@@ -1,5 +1,6 @@
 /**
- * RuneProfile payload helpers (timestamps, combat level, clog, activity labels).
+ * RuneProfile activity helpers (type list, labels, item icons) for the clan feed served by
+ * routes/osrs.js and read by lib/forgeHeatSync.js.
  */
 
 /** All live activity type keys (OpenAPI lists 8; two more are returned in production). */

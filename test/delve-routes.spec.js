@@ -1,3 +1,7 @@
+/**
+ * Worker tests for the member Delve routes: board visibility per team and phase, tile claims and
+ * the staff override.
+ */
 import { createExecutionContext, env } from 'cloudflare:test';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import worker from '../src/index.js';

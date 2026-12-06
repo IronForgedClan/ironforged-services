@@ -1,5 +1,6 @@
 /**
- * Staff roles come only from the Iron Forged API `role` plus SUPER_ADMIN_IDS.
+ * Tests that staff roles come only from the Iron Forged API `role` plus SUPER_ADMIN_IDS, and that
+ * the roster sync revokes them.
  */
 import { createExecutionContext, env } from 'cloudflare:test';
 import { afterEach, describe, expect, it, vi } from 'vitest';

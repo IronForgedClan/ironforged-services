@@ -1,3 +1,7 @@
+/**
+ * Unit tests for lib/attendanceNameSync.js: paging the WOM group name-change feed and turning it
+ * into attendance renames.
+ */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildProposalsFromFeed, fetchGroupNameChanges } from './attendanceNameSync.js';
 import { resetWomForTests } from './wom.js';

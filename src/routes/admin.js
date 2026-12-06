@@ -1,6 +1,7 @@
 /**
- * Admin Routes
- * Staff health board and usage metrics.
+ * Staff health board and usage metrics for the site's staff Health and Metrics pages.
+ * - GET /admin/devops/health: signed in + view_devops (or super admin)
+ * - GET /admin/devops/metrics: signed in + view_devops (or super admin)
  */
 
 import { json, error } from '../utils/response.js';
