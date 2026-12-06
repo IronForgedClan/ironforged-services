@@ -1,0 +1,186 @@
+﻿# Unit / worker tests. CI only. Deploys come from Cloudflare Workers Builds or the Doppler
+# scripts (README "Deploying"), so a green gate never blocks an emergency deploy.
+
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Static analysis
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: ESLint
+        run: npm run lint:all
+
+      - name: WOM calls only through src/lib/wom.js
+        run: npm run check:wom
+
+      - name: Note in summary
+        run: |
+          {
+            echo '## Static analysis'
+            echo ''
+            echo '- ESLint (`src`, `test`, `scripts`): ok'
+            echo ''
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  lib:
+    name: Library unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Suite catalog
+        run: |
+          {
+            echo '### Library suite catalog'
+            echo ''
+            echo '| File | Guards |'
+            echo '|---|---|'
+            echo '| `src/lib/adminR2.test.js` | Multi-bucket R2 catalog + key safety |'
+            echo '| `src/lib/clanXpRaceCounted.test.js` | clan-skills counted-XP merge math |'
+            echo '| `src/lib/clanXpRaceCron.test.js` | clan-skills cron stepper vs button path |'
+            echo '| `src/lib/staffRank.test.js` | Admiral+ rank identifier matching (pure) |'
+            echo ''
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run library tests + coverage
+        run: |
+          mkdir -p tmp
+          npm run test:coverage
+
+      - name: Write test summary
+        if: always()
+        run: node scripts/ci-summary.mjs tmp/vitest-report.json
+
+      - name: Write coverage summary + soft floor
+        if: always()
+        run: |
+          {
+            echo '### Coverage scope'
+            echo ''
+            echo 'Vitest coverage includes `src/lib/**` only (node config).'
+            echo ''
+          } >> "$GITHUB_STEP_SUMMARY"
+          node scripts/coverage-summary.mjs coverage/coverage-summary.json --min-lines=10
+
+      - name: Upload coverage + Vitest report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-lib
+          path: |
+            coverage/
+            tmp/vitest-report.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+  verify:
+    name: Version verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Confirm version.json matches package.json
+        run: |
+          set -euo pipefail
+          PKG=$(node -p "require('./package.json').version")
+          VER=$(node -p "require('./version.json').version")
+          test "$PKG" = "$VER"
+          {
+            echo '## Version verify'
+            echo ''
+            echo "version **${VER}** matches package.json"
+            echo ''
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  routes:
+    name: Route integration tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Suite catalog
+        run: |
+          {
+            echo '### Route suite catalog'
+            echo ''
+            echo '| File | Guards |'
+            echo '|---|---|'
+            echo '| `test/index.spec.js` | Worker root metadata + SELF smoke |'
+            echo '| `test/seasonal-visibility.spec.js` | Seasonal visibility ACL |'
+            echo '| `test/seasonal-config.spec.js` | Seasonal config parse / defaults |'
+            echo '| `test/xp-race-rbac.spec.js` | clan-skills admiral+ RBAC (success + 401/403) |'
+            echo ''
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run route tests (verbose)
+        run: |
+          mkdir -p tmp
+          npx vitest run test --reporter=default --reporter=verbose --reporter=json --outputFile.json=tmp/vitest-routes.json
+
+      - name: Write test summary
+        if: always()
+        run: node scripts/ci-summary.mjs tmp/vitest-routes.json
+
+      - name: Upload Vitest report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: vitest-routes-report
+          path: tmp/vitest-routes.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  ci:
+    name: CI passed
+    runs-on: ubuntu-latest
+    needs: [lint, lib, verify, routes]
+    steps:
+      - name: All gates green
+        run: |
+          {
+            echo '## CI passed'
+            echo ''
+            echo 'Static analysis, library coverage, and route integration tests all succeeded.'
+            echo ''
+          } >> "$GITHUB_STEP_SUMMARY"

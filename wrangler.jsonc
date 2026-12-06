@@ -1,0 +1,140 @@
+/**
+ * For more details on how to configure Wrangler, refer to:
+ * https://developers.cloudflare.com/workers/wrangler/configuration/
+ */
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "ironforged-services",
+	"main": "src/index.js",
+	"compatibility_date": "2025-05-21",
+	"observability": {
+		"enabled": true
+	},
+	// Cron: refresh the Google Sheets D1 mirror (sheet_cache) every minute so seasonal-event reads
+	// serve from D1 and stay off Google's request path. Declared on production only (top-level);
+	// the development env below intentionally omits crons to avoid doubling Google / IF load.
+	"triggers": {
+		"crons": ["* * * * *"]
+	},
+	// Usage metrics (lib/metrics.js): outbound calls, API routes, cron ticks. Read by the staff dashboard.
+	"analytics_engine_datasets": [{ "binding": "METRICS", "dataset": "ironforged_services_metrics" }],
+	"d1_databases": [
+		{
+			"binding": "AUTH_DB",
+			"database_name": "auth-db",
+			"database_id": "TODO-task-11"
+		},
+		{
+			"binding": "EVENT_TRACK_DB",
+			"database_name": "event_tracking",
+			"database_id": "TODO-task-11"
+		},
+		{
+			"binding": "ATTENDANCE_DB",
+			"database_name": "attendance-db",
+			"database_id": "TODO-task-11"
+		}
+	],
+	// R2 buckets (logical ids in adminR2.js).
+	"r2_buckets": [
+		{
+			"binding": "SUBMISSIONS_BUCKET",
+			"bucket_name": "todo-task-11"
+		},
+		{
+			"binding": "EVENT_SUBMISSIONS_BUCKET",
+			"bucket_name": "todo-task-11"
+		}
+	],
+	"vars": {
+		"ENVIRONMENT": "production",
+		// Every hostname derives from this (src/lib/siteDomain.js). Task 11 finalises routes.
+		"SITE_DOMAIN": "ironforged.dev",
+		// Set when sesh-calendar-worker moves to this account (plan Task 13).
+		"SESH_WORKER_URL": ""
+	},
+
+	// =============================================================================
+	// SECRETS (Central Source of Truth - Gateway Pattern)
+	// =============================================================================
+	// All secrets are managed here. Other workers only need SERVICE_KEY.
+	// Set via: npx wrangler secret put <NAME>
+	// Staging/dev secrets: npx wrangler secret put <NAME> --env staging
+	//
+	// AUTHENTICATION:
+	// - JWT_SECRET: Secret for signing auth tokens (min 32 chars) — use a DIFFERENT value on staging
+	// - DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET: Discord OAuth2 app credentials
+	// - SERVICE_KEY: Shared key for inter-service auth (sesh-calendar-worker uses this)
+	//
+	// EXTERNAL APIS:
+	// - WOM_API_KEY: Wise Old Man API key (optional, for higher rate limits)
+	// - RUNEPROFILE_API_KEY: RuneProfile API key (optional; 120/min vs 30/min anonymous)
+	// - IRONFORGED_DEV_API_KEY: Bearer for mithril (staging) Iron Forged API
+	// - IRONFORGED_PROD_API_KEY: Bearer for runite (production) Iron Forged API
+	// - IRONFORGED_API_BASE (optional var): override base URL
+	//
+	// GOOGLE (for Sheets integration):
+	// - GOOGLE_SERVICE_ACCOUNT_EMAIL: Service account email
+	// - GOOGLE_PRIVATE_KEY: Private key (with \n for newlines)
+	//
+	// CLOUDFLARE:
+	// - CLOUDFLARE_METRICS_TOKEN: read-only analytics token (staff Metrics + Health pages)
+	// - CLOUDFLARE_ACCOUNT_ID: account id for the analytics queries (a secret, not a var)
+	//
+	// =============================================================================
+
+	/**
+	 * ========================================
+	 * DEVELOPMENT / STAGING ENVIRONMENT
+	 * Isolated D1 + R2 — safe to break without touching production.
+	 * Staging API: dev-api.<SITE_DOMAIN>
+	 * Deploy with: npx wrangler deploy --env staging
+	 * Secrets:     npx wrangler secret put <NAME> --env staging
+	 * ========================================
+	 */
+	"env": {
+		"staging": {
+			"name": "ironforged-services-staging",
+			// Explicit empty crons — do not inherit production minute cron (Sheets / IF load).
+			"triggers": {
+				"crons": []
+			},
+			"analytics_engine_datasets": [{ "binding": "METRICS", "dataset": "ironforged_services_metrics_staging" }],
+			"d1_databases": [
+				{
+					"binding": "AUTH_DB",
+					"database_name": "auth-db-dev",
+					"database_id": "TODO-task-11"
+				},
+				{
+					"binding": "EVENT_TRACK_DB",
+					"database_name": "event_tracking-dev",
+					"database_id": "TODO-task-11"
+				},
+				{
+					"binding": "ATTENDANCE_DB",
+					"database_name": "attendance-db-dev",
+					"database_id": "TODO-task-11"
+				}
+			],
+			"r2_buckets": [
+				{
+					"binding": "SUBMISSIONS_BUCKET",
+					"bucket_name": "todo-task-11"
+				},
+				{
+					"binding": "EVENT_SUBMISSIONS_BUCKET",
+					"bucket_name": "todo-task-11"
+				}
+			],
+			"vars": {
+				"ENVIRONMENT": "staging",
+				// Staging D1 mirrors prod clan data — talk to runite with the prod key.
+				"IRONFORGED_API_BASE": "https://runite.ironforged.cc",
+				"SITE_DOMAIN": "ironforged.dev",
+				// Set when sesh-calendar-worker moves to this account (plan Task 13).
+				"SESH_WORKER_URL": ""
+			}
+		}
+	}
+}

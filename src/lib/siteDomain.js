@@ -1,0 +1,37 @@
+/**
+ * One domain setting: every Iron Forged hostname derives from env.SITE_DOMAIN
+ * (plus optional comma-separated EXTRA_SITE_DOMAINS during a cutover).
+ * No domain configured means no origin or return URL is trusted.
+ */
+
+const clean = (s) => String(s || '').trim().toLowerCase();
+
+/** @param {Record<string, any>} env @returns {string[]} */
+export function siteDomains(env) {
+  return [env?.SITE_DOMAIN, ...String(env?.EXTRA_SITE_DOMAINS || '').split(',')].map(clean).filter(Boolean);
+}
+
+const hostsOf = (d) => ({ site: d, api: `api.${d}`, devSite: `dev.${d}`, devApi: `dev-api.${d}` });
+
+/** Hosts for the primary SITE_DOMAIN (empty strings when unset). */
+export function siteHosts(env) {
+  const d = clean(env?.SITE_DOMAIN);
+  return d ? hostsOf(d) : { site: '', api: '', devSite: '', devApi: '' };
+}
+
+/** The configured domain that owns `hostname` (site, www., api, dev, dev-api), or null. */
+export function domainOf(env, hostname) {
+  const h = clean(hostname).split(':')[0];
+  return siteDomains(env).find((d) => h === d || h === `www.${d}` || Object.values(hostsOf(d)).includes(h)) || null;
+}
+
+export const isSiteHost = (env, hostname) => domainOf(env, hostname) !== null;
+
+/** API origin for the domain of `hostname`; an API host answers as itself, unknown hosts get api.<SITE_DOMAIN>. */
+export function apiOriginFor(env, hostname) {
+  const h = clean(hostname).split(':')[0];
+  const d = domainOf(env, h);
+  if (d && (h === `api.${d}` || h === `dev-api.${d}`)) return `https://${h}`;
+  const api = d ? `api.${d}` : siteHosts(env).api;
+  return api ? `https://${api}` : '';
+}

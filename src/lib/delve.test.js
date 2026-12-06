@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+
+import { boardDims, computeUnlocked, isDelveEnded, isDelveLive, shuffle, tileKey } from './delve.js';
+
+describe('computeUnlocked', () => {
+	it('row 1 is always open', () => expect(computeUnlocked(new Set()).size).toBe(15));
+	it('completing (2,0) opens (2,14) and (2,1) via wrap', () => {
+		const u = computeUnlocked(new Set([tileKey(1, 0), tileKey(2, 0)]));
+		expect(u.has(tileKey(2, 14))).toBe(true);
+		expect(u.has(tileKey(2, 1))).toBe(true);
+	});
+	it('tile below opens only when the whole column above is complete', () => {
+		const done = new Set([tileKey(1, 5), tileKey(1, 4), tileKey(2, 4), tileKey(3, 4), tileKey(3, 5)]);
+		expect(computeUnlocked(done).has(tileKey(4, 5))).toBe(false);
+		done.add(tileKey(2, 5));
+		expect(computeUnlocked(done).has(tileKey(4, 5))).toBe(true);
+	});
+	it('no top/bottom wrap', () =>
+		expect(computeUnlocked(new Set([tileKey(1, 0)])).has(tileKey(9, 0))).toBe(false));
+	it('removing a completion re-locks what depended on it', () => {
+		expect(computeUnlocked(new Set([tileKey(1, 3)])).has(tileKey(2, 3))).toBe(true);
+		expect(computeUnlocked(new Set()).has(tileKey(2, 3))).toBe(false);
+	});
+	it('includes completed tiles', () => {
+		expect(computeUnlocked(new Set([tileKey(5, 7)])).has(tileKey(5, 7))).toBe(true);
+	});
+});
+
+describe('shuffle', () => {
+	it('is a permutation', () => expect(shuffle(['a', 'b', 'c']).sort()).toEqual(['a', 'b', 'c']));
+	it('uses the injected randomInt', () => {
+		expect(shuffle(['a', 'b', 'c'], () => 0)).toEqual(['b', 'c', 'a']);
+	});
+});
+
+describe('event window', () => {
+	const event = { starts_at: '2026-11-01T00:00:00Z', ends_at: '2026-12-01T00:00:00Z' };
+	it('ended at exactly ends_at', () =>
+		expect(isDelveEnded(event, Date.parse(event.ends_at))).toBe(true));
+	it('live at starts_at, not at ends_at', () => {
+		expect(isDelveLive(event, Date.parse(event.starts_at))).toBe(true);
+		expect(isDelveLive(event, Date.parse(event.ends_at))).toBe(false);
+	});
+});
+
+describe('custom board size', () => {
+	it('row 1 has cols tiles and the wrap uses the board width', () => {
+		const dims = { rows: 4, cols: 6 };
+		expect(computeUnlocked(new Set(), dims).size).toBe(6);
+		const u = computeUnlocked(new Set([tileKey(1, 5), tileKey(2, 5)]), dims);
+		expect(u.has(tileKey(2, 0))).toBe(true);
+		expect(u.has(tileKey(5, 5))).toBe(false);
+	});
+
+	it('boardDims reads the size from the cells, defaulting to 9 x 15', () => {
+		expect(boardDims([{ row_index: 4, col_index: 5 }, { row_index: 1, col_index: 0 }])).toEqual({ rows: 4, cols: 6 });
+		expect(boardDims([])).toEqual({ rows: 9, cols: 15 });
+	});
+});

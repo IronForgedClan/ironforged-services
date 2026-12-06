@@ -1,0 +1,11 @@
+## Pending (unreleased)
+
+- Profile activity marks the monthly XP as unknown when Wise Old Man doesn't answer, instead of reporting 0
+- Seasonal sign-ups: a leader who withdraws hands the group to the next member who accepted (it only disbands if nobody has)
+- Seasonal sign-ups: players who leave the clan, or are banned or blacklisted, are removed from sign-ups automatically while sign-ups are open
+- Every hostname (CORS, login return URLs, OAuth callback, health probes) now derives from one `SITE_DOMAIN` setting; with it unset the Worker trusts no Iron Forged origin
+- Staff roles now come only from the Iron Forged API role (Moderator is staff, Leadership is admirals) plus a `SUPER_ADMIN_IDS` secret; the role and permission editor routes are removed (`ADMIN_USER_IDS` is gone)
+- Crons stay off and writes can be paused for a move: CRONS_ENABLED and MAINTENANCE flags (writes get a 503 "Moving servers, back shortly.")
+- Images are stored as R2 keys and served by the API itself at /media/<key> (drop screenshots, homepage photos, rank icons), so changing the site domain needs no data change
+- Staff Health and Metrics pages show only Iron Forged: API, site, sesh worker, crons and plugin endpoints (no Firebase or GitHub rows); analytics now read with a read-only `CLOUDFLARE_METRICS_TOKEN` and say "not configured" instead of failing when it or `CLOUDFLARE_ACCOUNT_ID` is missing
+- Staff Weekly Recap: the RSN-to-Discord lookup it uses now checks events team and brigadier+ on the server, not just in the page

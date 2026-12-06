@@ -1,0 +1,2530 @@
+[
+  {
+    "boss": "Royal Titans",
+    "item": "Bran",
+    "base_damage": 15646,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Bran.png",
+    "item_id": 30622
+  },
+  {
+    "boss": "Royal Titans",
+    "item": "Ice element staff crown",
+    "base_damage": 391,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Ice_element_staff_crown.png",
+    "item_id": 30628
+  },
+  {
+    "boss": "Royal Titans",
+    "item": "Fire element staff crown",
+    "base_damage": 391,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Fire_element_staff_crown.png",
+    "item_id": 30631
+  },
+  {
+    "boss": "Barrows",
+    "item": "Ahrim's hood",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Ahrim%27s_hood.png",
+    "item_id": 4708
+  },
+  {
+    "boss": "Barrows",
+    "item": "Ahrim's robeskirt",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Ahrim%27s_robeskirt.png",
+    "item_id": 4714
+  },
+  {
+    "boss": "Barrows",
+    "item": "Ahrim's robetop",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Ahrim%27s_robetop.png",
+    "item_id": 4712
+  },
+  {
+    "boss": "Barrows",
+    "item": "Ahrim's staff",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Ahrim%27s_staff.png",
+    "item_id": 4710
+  },
+  {
+    "boss": "Barrows",
+    "item": "Dharok's greataxe",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dharok%27s_greataxe.png",
+    "item_id": 4718
+  },
+  {
+    "boss": "Barrows",
+    "item": "Dharok's helm",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dharok%27s_helm.png",
+    "item_id": 4716
+  },
+  {
+    "boss": "Barrows",
+    "item": "Dharok's platebody",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dharok%27s_platebody.png",
+    "item_id": 4720
+  },
+  {
+    "boss": "Barrows",
+    "item": "Dharok's platelegs",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dharok%27s_platelegs.png",
+    "item_id": 4722
+  },
+  {
+    "boss": "Barrows",
+    "item": "Guthan's chainskirt",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Guthan%27s_chainskirt.png",
+    "item_id": 4730
+  },
+  {
+    "boss": "Barrows",
+    "item": "Guthan's helm",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Guthan%27s_helm.png",
+    "item_id": 4724
+  },
+  {
+    "boss": "Barrows",
+    "item": "Guthan's platebody",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Guthan%27s_platebody.png",
+    "item_id": 4728
+  },
+  {
+    "boss": "Barrows",
+    "item": "Guthan's warspear",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Guthan%27s_warspear.png",
+    "item_id": 4726
+  },
+  {
+    "boss": "Barrows",
+    "item": "Karil's coif",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Karil%27s_coif.png",
+    "item_id": 4732
+  },
+  {
+    "boss": "Barrows",
+    "item": "Karil's crossbow",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Karil%27s_crossbow.png",
+    "item_id": 4734
+  },
+  {
+    "boss": "Barrows",
+    "item": "Karil's leatherskirt",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Karil%27s_leatherskirt.png",
+    "item_id": 4738
+  },
+  {
+    "boss": "Barrows",
+    "item": "Karil's leathertop",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Karil%27s_leathertop.png",
+    "item_id": 4736
+  },
+  {
+    "boss": "Barrows",
+    "item": "Torag's hammers",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Torag%27s_hammers.png",
+    "item_id": 4747
+  },
+  {
+    "boss": "Barrows",
+    "item": "Torag's helm",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Torag%27s_helm.png",
+    "item_id": 4745
+  },
+  {
+    "boss": "Barrows",
+    "item": "Torag's platebody",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Torag%27s_platebody.png",
+    "item_id": 4749
+  },
+  {
+    "boss": "Barrows",
+    "item": "Torag's platelegs",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Torag%27s_platelegs.png",
+    "item_id": 4751
+  },
+  {
+    "boss": "Barrows",
+    "item": "Verac's brassard",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Verac%27s_brassard.png",
+    "item_id": 4757
+  },
+  {
+    "boss": "Barrows",
+    "item": "Verac's flail",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Verac%27s_flail.png",
+    "item_id": 4755
+  },
+  {
+    "boss": "Barrows",
+    "item": "Verac's helm",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Verac%27s_helm.png",
+    "item_id": 4753
+  },
+  {
+    "boss": "Barrows",
+    "item": "Verac's plateskirt",
+    "base_damage": 572,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Verac%27s_plateskirt.png",
+    "item_id": 4759
+  },
+  {
+    "boss": "Dagannoth Kings",
+    "item": "Berserker ring",
+    "base_damage": 294,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Berserker_ring.png",
+    "item_id": 6737
+  },
+  {
+    "boss": "Dagannoth Kings",
+    "item": "Archers ring",
+    "base_damage": 294,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Archers_ring.png",
+    "item_id": 6733
+  },
+  {
+    "boss": "Dagannoth Kings",
+    "item": "Seers ring",
+    "base_damage": 294,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Seers_ring.png",
+    "item_id": 6731
+  },
+  {
+    "boss": "Dagannoth Kings",
+    "item": "Warrior ring",
+    "base_damage": 294,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Warrior_ring.png",
+    "item_id": 6735
+  },
+  {
+    "boss": "Dagannoth Kings",
+    "item": "Dragon axe",
+    "base_damage": 98,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragon_axe.png",
+    "item_id": 6739
+  },
+  {
+    "boss": "Dagannoth Kings",
+    "item": "Seercull",
+    "base_damage": 294,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Seercull.png",
+    "item_id": 6724
+  },
+  {
+    "boss": "Dagannoth Kings",
+    "item": "Mud battlestaff",
+    "base_damage": 1174,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Mud_battlestaff.png",
+    "item_id": 6562
+  },
+  {
+    "boss": "Dagannoth Kings",
+    "item": "Pet dagannoth prime",
+    "base_damage": 11469,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Pet_dagannoth_prime.png",
+    "item_id": 12644
+  },
+  {
+    "boss": "Dagannoth Kings",
+    "item": "Pet dagannoth rex",
+    "base_damage": 11469,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Pet_dagannoth_rex.png",
+    "item_id": 12645
+  },
+  {
+    "boss": "Dagannoth Kings",
+    "item": "Pet dagannoth supreme",
+    "base_damage": 11469,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Pet_dagannoth_supreme.png",
+    "item_id": 12643
+  },
+  {
+    "boss": "Sarachnis",
+    "item": "Jar of eyes",
+    "base_damage": 7637,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Jar_of_eyes.png",
+    "item_id": 23525
+  },
+  {
+    "boss": "Sarachnis",
+    "item": "Sarachnis cudgel",
+    "base_damage": 1466,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Sarachnis_cudgel.png",
+    "item_id": 23528
+  },
+  {
+    "boss": "Sarachnis",
+    "item": "Sraracha",
+    "base_damage": 18455,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Sraracha.png",
+    "item_id": 23495
+  },
+  {
+    "boss": "Kalphite Queen",
+    "item": "Dragon chainbody",
+    "base_damage": 816,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragon_chainbody.png",
+    "item_id": 2513
+  },
+  {
+    "boss": "Kalphite Queen",
+    "item": "Jar of sand",
+    "base_damage": 30748,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Jar_of_sand.png",
+    "item_id": 12885
+  },
+  {
+    "boss": "Kalphite Queen",
+    "item": "Kalphite princess",
+    "base_damage": 40122,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Kalphite_princess.png",
+    "item_id": 12647
+  },
+  {
+    "boss": "Corrupted Hunllef",
+    "item": "Crystal armour seed",
+    "base_damage": 1332,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Crystal_armour_seed.png",
+    "item_id": 23956
+  },
+  {
+    "boss": "Corrupted Hunllef",
+    "item": "Enhanced crystal weapon seed",
+    "base_damage": 17320,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Enhanced_crystal_weapon_seed.png",
+    "item_id": 25859
+  },
+  {
+    "boss": "Corrupted Hunllef",
+    "item": "Youngllef",
+    "base_damage": 25312,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Youngllef.png",
+    "item_id": 23757
+  },
+  {
+    "boss": "Kree'arra",
+    "item": "Armadyl chainskirt",
+    "base_damage": 1753,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Armadyl_chainskirt.png",
+    "item_id": 11830
+  },
+  {
+    "boss": "Kree'arra",
+    "item": "Armadyl chestplate",
+    "base_damage": 1753,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Armadyl_chestplate.png",
+    "item_id": 11828
+  },
+  {
+    "boss": "Kree'arra",
+    "item": "Armadyl helmet",
+    "base_damage": 1753,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Armadyl_helmet.png",
+    "item_id": 11826
+  },
+  {
+    "boss": "Kree'arra",
+    "item": "Armadyl hilt",
+    "base_damage": 2338,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Armadyl_hilt.png",
+    "item_id": 11810
+  },
+  {
+    "boss": "Kree'arra",
+    "item": "Pet kree'arra",
+    "base_damage": 23011,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Pet_kree%27arra.png",
+    "item_id": 12649
+  },
+  {
+    "boss": "Commander Zilyana",
+    "item": "Armadyl crossbow",
+    "base_damage": 2337,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Armadyl_crossbow.png",
+    "item_id": 11785
+  },
+  {
+    "boss": "Commander Zilyana",
+    "item": "Pet zilyana",
+    "base_damage": 23007,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Pet_zilyana.png",
+    "item_id": 12651
+  },
+  {
+    "boss": "Commander Zilyana",
+    "item": "Saradomin hilt",
+    "base_damage": 2337,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Saradomin_hilt.png",
+    "item_id": 11814
+  },
+  {
+    "boss": "Commander Zilyana",
+    "item": "Saradomin sword",
+    "base_damage": 584,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Saradomin_sword.png",
+    "item_id": 11838
+  },
+  {
+    "boss": "Commander Zilyana",
+    "item": "Saradomin's light",
+    "base_damage": 1169,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Saradomin%27s_light.png",
+    "item_id": 13256
+  },
+  {
+    "boss": "General Graardor",
+    "item": "Bandos boots",
+    "base_damage": 1751,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Bandos_boots.png",
+    "item_id": 11836
+  },
+  {
+    "boss": "General Graardor",
+    "item": "Bandos chestplate",
+    "base_damage": 1751,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Bandos_chestplate.png",
+    "item_id": 11832
+  },
+  {
+    "boss": "General Graardor",
+    "item": "Bandos hilt",
+    "base_damage": 2335,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Bandos_hilt.png",
+    "item_id": 11812
+  },
+  {
+    "boss": "General Graardor",
+    "item": "Bandos tassets",
+    "base_damage": 1751,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Bandos_tassets.png",
+    "item_id": 11834
+  },
+  {
+    "boss": "General Graardor",
+    "item": "Pet general graardor",
+    "base_damage": 22983,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Pet_general_graardor.png",
+    "item_id": 12650
+  },
+  {
+    "boss": "K'ril Tsutsaroth",
+    "item": "Pet k'ril tsutsaroth",
+    "base_damage": 23007,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Pet_k%27ril_tsutsaroth.png",
+    "item_id": 12652
+  },
+  {
+    "boss": "K'ril Tsutsaroth",
+    "item": "Staff of the dead",
+    "base_damage": 2337,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Staff_of_the_dead.png",
+    "item_id": 11791
+  },
+  {
+    "boss": "K'ril Tsutsaroth",
+    "item": "Steam battlestaff",
+    "base_damage": 584,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Steam_battlestaff.png",
+    "item_id": 11787
+  },
+  {
+    "boss": "K'ril Tsutsaroth",
+    "item": "Zamorak hilt",
+    "base_damage": 2337,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Zamorak_hilt.png",
+    "item_id": 11816
+  },
+  {
+    "boss": "K'ril Tsutsaroth",
+    "item": "Zamorakian spear",
+    "base_damage": 584,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Zamorakian_spear.png",
+    "item_id": 11824
+  },
+  {
+    "boss": "Nex",
+    "item": "Ancient hilt",
+    "base_damage": 55329,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Ancient_hilt.png",
+    "item_id": 26370
+  },
+  {
+    "boss": "Nex",
+    "item": "Nexling",
+    "base_damage": 20000,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Nexling.png",
+    "item_id": 26348
+  },
+  {
+    "boss": "Nex",
+    "item": "Nihil horn",
+    "base_damage": 12348,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Nihil_horn.png",
+    "item_id": 26372
+  },
+  {
+    "boss": "Nex",
+    "item": "Torva full helm (damaged)",
+    "base_damage": 12348,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Torva_full_helm_(damaged).png",
+    "item_id": 26376
+  },
+  {
+    "boss": "Nex",
+    "item": "Torva platebody (damaged)",
+    "base_damage": 12348,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Torva_platebody_(damaged).png",
+    "item_id": 26378
+  },
+  {
+    "boss": "Nex",
+    "item": "Torva Platelegs (damaged)",
+    "base_damage": 12348,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Torva_platelegs_(damaged).png",
+    "item_id": 26380
+  },
+  {
+    "boss": "Nex",
+    "item": "Zaryte vambraces",
+    "base_damage": 11732,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Zaryte_vambraces.png",
+    "item_id": 26235
+  },
+  {
+    "boss": "The Hueycoatl",
+    "item": "Dragon hunter wand",
+    "base_damage": 6852,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragon_hunter_wand.png",
+    "item_id": 30070
+  },
+  {
+    "boss": "The Hueycoatl",
+    "item": "Huberte",
+    "base_damage": 19000,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Huberte.png",
+    "item_id": 30152
+  },
+  {
+    "boss": "The Hueycoatl",
+    "item": "Hueycoatl hide",
+    "base_damage": 2343,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Hueycoatl_hide.png",
+    "item_id": 30085
+  },
+  {
+    "boss": "The Hueycoatl",
+    "item": "Tome of earth (empty)",
+    "base_damage": 5670,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Tome_of_earth_(empty).png",
+    "item_id": 30066
+  },
+  {
+    "boss": "Corporeal Beast",
+    "item": "Arcane sigil",
+    "base_damage": 33690,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Arcane_sigil.png",
+    "item_id": 12827
+  },
+  {
+    "boss": "Corporeal Beast",
+    "item": "Elysian sigil",
+    "base_damage": 60690,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Elysian_sigil.png",
+    "item_id": 12819
+  },
+  {
+    "boss": "Corporeal Beast",
+    "item": "Holy elixir",
+    "base_damage": 3504,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Holy_elixir.png",
+    "item_id": 12833
+  },
+  {
+    "boss": "Corporeal Beast",
+    "item": "Jar of spirits",
+    "base_damage": 8227,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Jar_of_spirits.png",
+    "item_id": 25521
+  },
+  {
+    "boss": "Corporeal Beast",
+    "item": "Pet dark core",
+    "base_damage": 41136,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Pet_dark_core.png",
+    "item_id": 12816
+  },
+  {
+    "boss": "Corporeal Beast",
+    "item": "Spectral sigil",
+    "base_damage": 33690,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Spectral_sigil.png",
+    "item_id": 12823
+  },
+  {
+    "boss": "Corporeal Beast",
+    "item": "Spirit shield",
+    "base_damage": 1527,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Spirit_shield.png",
+    "item_id": 12829
+  },
+  {
+    "boss": "Doom of Mokhaiotl",
+    "item": "Avernic treads",
+    "base_damage": 5588,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Avernic_treads.png",
+    "item_id": 31088
+  },
+  {
+    "boss": "Doom of Mokhaiotl",
+    "item": "Dom",
+    "base_damage": 19180,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dom.png",
+    "item_id": 31130
+  },
+  {
+    "boss": "Doom of Mokhaiotl",
+    "item": "Eye of ayak (uncharged)",
+    "base_damage": 3319,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Eye_of_ayak_(uncharged).png",
+    "item_id": 31115
+  },
+  {
+    "boss": "Doom of Mokhaiotl",
+    "item": "Mokhaiotl cloth",
+    "base_damage": 3139,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Mokhaiotl_cloth.png",
+    "item_id": 31109
+  },
+  {
+    "boss": "Zulrah",
+    "item": "Jar of swamp",
+    "base_damage": 8883,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Jar_of_swamp.png",
+    "item_id": 12936
+  },
+  {
+    "boss": "Zulrah",
+    "item": "Magic fang",
+    "base_damage": 1753,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Magic_fang.png",
+    "item_id": 12932
+  },
+  {
+    "boss": "Zulrah",
+    "item": "Magma mutagen",
+    "base_damage": 8883,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Magma_mutagen.png",
+    "item_id": 13201
+  },
+  {
+    "boss": "Zulrah",
+    "item": "Pet snakeling",
+    "base_damage": 11844,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Pet_snakeling.png",
+    "item_id": 12921
+  },
+  {
+    "boss": "Zulrah",
+    "item": "Serpentine visage",
+    "base_damage": 1753,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Serpentine_visage.png",
+    "item_id": 12927
+  },
+  {
+    "boss": "Zulrah",
+    "item": "Tanzanite fang",
+    "base_damage": 1753,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Tanzanite_fang.png",
+    "item_id": 12922
+  },
+  {
+    "boss": "Zulrah",
+    "item": "Tanzanite mutagen",
+    "base_damage": 8883,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Tanzanite_mutagen.png",
+    "item_id": 13200
+  },
+  {
+    "boss": "Zulrah",
+    "item": "Uncut onyx",
+    "base_damage": 1753,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Uncut_onyx.png",
+    "item_id": 6571
+  },
+  {
+    "boss": "Vorkath",
+    "item": "Draconic visage",
+    "base_damage": 19048,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Draconic_visage.png",
+    "item_id": 11286
+  },
+  {
+    "boss": "Vorkath",
+    "item": "Dragonbone necklace",
+    "base_damage": 3809,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragonbone_necklace.png",
+    "item_id": 22111
+  },
+  {
+    "boss": "Vorkath",
+    "item": "Jar of decay",
+    "base_damage": 23429,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Jar_of_decay.png",
+    "item_id": 22106
+  },
+  {
+    "boss": "Vorkath",
+    "item": "Skeletal visage",
+    "base_damage": 29048,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Skeletal_visage.png",
+    "item_id": 22006
+  },
+  {
+    "boss": "Vorkath",
+    "item": "Vorki",
+    "base_damage": 31429,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Vorki.png",
+    "item_id": 21992
+  },
+  {
+    "boss": "Phantom Muspah",
+    "item": "Muphin",
+    "base_damage": 20009,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Muphin.png",
+    "item_id": 27590
+  },
+  {
+    "boss": "Phantom Muspah",
+    "item": "Venator shard",
+    "base_damage": 4960,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Venator_shard.png",
+    "item_id": 27614
+  },
+  {
+    "boss": "The Nightmare",
+    "item": "Eldritch orb",
+    "base_damage": 40452,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Eldritch_orb.png",
+    "item_id": 24517
+  },
+  {
+    "boss": "The Nightmare",
+    "item": "Harmonised orb",
+    "base_damage": 40452,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Harmonised_orb.png",
+    "item_id": 24511
+  },
+  {
+    "boss": "The Nightmare",
+    "item": "Inquisitor's great helm",
+    "base_damage": 25584,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Inquisitor%27s_great_helm.png",
+    "item_id": 24419
+  },
+  {
+    "boss": "The Nightmare",
+    "item": "Inquisitor's hauberk",
+    "base_damage": 25584,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Inquisitor%27s_hauberk.png",
+    "item_id": 24420
+  },
+  {
+    "boss": "The Nightmare",
+    "item": "Inquisitor's mace",
+    "base_damage": 34876,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Inquisitor%27s_mace.png",
+    "item_id": 24417
+  },
+  {
+    "boss": "The Nightmare",
+    "item": "Inquisitor's plateskirt",
+    "base_damage": 25584,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Inquisitor%27s_plateskirt.png",
+    "item_id": 24421
+  },
+  {
+    "boss": "The Nightmare",
+    "item": "Jar of dreams",
+    "base_damage": 28146,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Jar_of_dreams.png",
+    "item_id": 24495
+  },
+  {
+    "boss": "The Nightmare",
+    "item": "Little nightmare",
+    "base_damage": 20022,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Little_nightmare.png",
+    "item_id": 24491
+  },
+  {
+    "boss": "The Nightmare",
+    "item": "Nightmare staff",
+    "base_damage": 14573,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Nightmare_staff.png",
+    "item_id": 24422
+  },
+  {
+    "boss": "The Nightmare",
+    "item": "Parasitic egg",
+    "base_damage": 1145,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Parasitic_egg.png",
+    "item_id": 25838
+  },
+  {
+    "boss": "The Nightmare",
+    "item": "Volatile orb",
+    "base_damage": 40452,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Volatile_orb.png",
+    "item_id": 24514
+  },
+  {
+    "boss": "Yama",
+    "item": "Oathplate chest",
+    "base_damage": 9977,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Oathplate_chest.png",
+    "item_id": 30753
+  },
+  {
+    "boss": "Yama",
+    "item": "Oathplate helm",
+    "base_damage": 9977,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Oathplate_helm.png",
+    "item_id": 30750
+  },
+  {
+    "boss": "Yama",
+    "item": "Oathplate legs",
+    "base_damage": 9977,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Oathplate_legs.png",
+    "item_id": 30756
+  },
+  {
+    "boss": "Yama",
+    "item": "Soulflame horn",
+    "base_damage": 3489,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Soulflame_horn.png",
+    "item_id": 30759
+  },
+  {
+    "boss": "Yama",
+    "item": "Yami",
+    "base_damage": 2791,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Yami.png",
+    "item_id": 30888
+  },
+  {
+    "boss": "Duke Sucellus",
+    "item": "Baron",
+    "base_damage": 19139,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Baron.png",
+    "item_id": 28250
+  },
+  {
+    "boss": "Duke Sucellus",
+    "item": "Eye of the duke",
+    "base_damage": 5512,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Eye_of_the_duke.png",
+    "item_id": 28321
+  },
+  {
+    "boss": "Duke Sucellus",
+    "item": "Magus vestige",
+    "base_damage": 5512,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Magus_vestige.png",
+    "item_id": 28281
+  },
+  {
+    "boss": "The Leviathan",
+    "item": "Leviathan's lure",
+    "base_damage": 5917,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Leviathan%27s_lure.png",
+    "item_id": 28325
+  },
+  {
+    "boss": "The Leviathan",
+    "item": "Lil'viathan",
+    "base_damage": 19261,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Lil%27viathan.png",
+    "item_id": 28252
+  },
+  {
+    "boss": "The Leviathan",
+    "item": "Venator vestige",
+    "base_damage": 10917,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Venator_vestige.png",
+    "item_id": 28283
+  },
+  {
+    "boss": "The Whisperer",
+    "item": "Bellator vestige",
+    "base_damage": 7320,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Bellator_vestige.png",
+    "item_id": 28279
+  },
+  {
+    "boss": "The Whisperer",
+    "item": "Siren's staff",
+    "base_damage": 10917,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 28323
+  },
+  {
+    "boss": "The Whisperer",
+    "item": "Wisp",
+    "base_damage": 28594,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Wisp.png",
+    "item_id": 28246
+  },
+  {
+    "boss": "Vardorvis",
+    "item": "Butch",
+    "base_damage": 16357,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Butch.png",
+    "item_id": 28248
+  },
+  {
+    "boss": "Vardorvis",
+    "item": "Executioner's axe head",
+    "base_damage": 5932,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Executioner%27s_axe_head.png",
+    "item_id": 28319
+  },
+  {
+    "boss": "Vardorvis",
+    "item": "Ultor vestige",
+    "base_damage": 5932,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Ultor_vestige.png",
+    "item_id": 28285
+  },
+  {
+    "boss": "Shellbane Gryphon",
+    "item": "Belle's folly (tarnished)",
+    "base_damage": 888,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Belle%27s_folly_(tarnished).png",
+    "item_id": 31245
+  },
+  {
+    "boss": "Shellbane Gryphon",
+    "item": "Gull",
+    "base_damage": 10406,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Gull_(pet).png",
+    "item_id": 31285
+  },
+  {
+    "boss": "Shellbane Gryphon",
+    "item": "Jar of feathers",
+    "base_damage": 6937,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Jar_of_feathers.png",
+    "item_id": 32921
+  },
+  {
+    "boss": "Grotesque Guardians",
+    "item": "Black tourmaline core",
+    "base_damage": 2731,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Black_tourmaline_core.png",
+    "item_id": 21730
+  },
+  {
+    "boss": "Grotesque Guardians",
+    "item": "Granite gloves",
+    "base_damage": 1365,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Granite_gloves.png",
+    "item_id": 21736
+  },
+  {
+    "boss": "Grotesque Guardians",
+    "item": "Granite hammer",
+    "base_damage": 2048,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Granite_hammer.png",
+    "item_id": 21742
+  },
+  {
+    "boss": "Grotesque Guardians",
+    "item": "Granite ring",
+    "base_damage": 1365,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Granite_ring.png",
+    "item_id": 21739
+  },
+  {
+    "boss": "Grotesque Guardians",
+    "item": "Jar of stone",
+    "base_damage": 17654,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Jar_of_stone.png",
+    "item_id": 21745
+  },
+  {
+    "boss": "Grotesque Guardians",
+    "item": "Noon",
+    "base_damage": 18193,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Noon.png",
+    "item_id": 21748
+  },
+  {
+    "boss": "Abyssal Sire",
+    "item": "Abyssal dagger",
+    "base_damage": 1176,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Abyssal_dagger.png",
+    "item_id": 13265
+  },
+  {
+    "boss": "Abyssal Sire",
+    "item": "Abyssal head",
+    "base_damage": 3060,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Abyssal_head.png",
+    "item_id": 7979
+  },
+  {
+    "boss": "Abyssal Sire",
+    "item": "Abyssal orphan",
+    "base_damage": 6119,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Abyssal_orphan.png",
+    "item_id": 13262
+  },
+  {
+    "boss": "Abyssal Sire",
+    "item": "Abyssal whip",
+    "base_damage": 1176,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Abyssal_whip.png",
+    "item_id": 4151
+  },
+  {
+    "boss": "Abyssal Sire",
+    "item": "Bludgeon axon",
+    "base_damage": 1467,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Bludgeon_axon.png",
+    "item_id": 13276
+  },
+  {
+    "boss": "Abyssal Sire",
+    "item": "Bludgeon claw",
+    "base_damage": 1467,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Bludgeon_claw.png",
+    "item_id": 13275
+  },
+  {
+    "boss": "Abyssal Sire",
+    "item": "Bludgeon spine",
+    "base_damage": 1467,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Bludgeon_spine.png",
+    "item_id": 13274
+  },
+  {
+    "boss": "Abyssal Sire",
+    "item": "Jar of miasma",
+    "base_damage": 2352,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Jar_of_miasma.png",
+    "item_id": 13277
+  },
+  {
+    "boss": "Kraken",
+    "item": "Jar of dirt",
+    "base_damage": 2042,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Jar_of_dirt.png",
+    "item_id": 12007
+  },
+  {
+    "boss": "Kraken",
+    "item": "Kraken tentacle",
+    "base_damage": 817,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Kraken_tentacle.png",
+    "item_id": 12004
+  },
+  {
+    "boss": "Kraken",
+    "item": "Pet kraken",
+    "base_damage": 6126,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Pet_kraken.png",
+    "item_id": 12655
+  },
+  {
+    "boss": "Kraken",
+    "item": "Trident of the seas (full)",
+    "base_damage": 1045,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Trident_of_the_seas_(full).png",
+    "item_id": 11905
+  },
+  {
+    "boss": "Cerberus",
+    "item": "Eternal crystal",
+    "base_damage": 2300,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Eternal_crystal.png",
+    "item_id": 13227
+  },
+  {
+    "boss": "Cerberus",
+    "item": "Hellpuppy",
+    "base_damage": 5716,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Hellpuppy.png",
+    "item_id": 13247
+  },
+  {
+    "boss": "Cerberus",
+    "item": "Jar of souls",
+    "base_damage": 15811,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Jar_of_souls.png",
+    "item_id": 13245
+  },
+  {
+    "boss": "Cerberus",
+    "item": "Pegasian crystal",
+    "base_damage": 2300,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Pegasian_crystal.png",
+    "item_id": 13229
+  },
+  {
+    "boss": "Cerberus",
+    "item": "Primordial crystal",
+    "base_damage": 2300,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Primordial_crystal.png",
+    "item_id": 13231
+  },
+  {
+    "boss": "Cerberus",
+    "item": "Smouldering stone",
+    "base_damage": 991,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Smouldering_stone.png",
+    "item_id": 13233
+  },
+  {
+    "boss": "Araxxor",
+    "item": "Araxyte fang",
+    "base_damage": 2867,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Araxyte_fang.png",
+    "item_id": 29799
+  },
+  {
+    "boss": "Araxxor",
+    "item": "Jar of venom",
+    "base_damage": 7167,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Jar_of_venom.png",
+    "item_id": 29786
+  },
+  {
+    "boss": "Araxxor",
+    "item": "Nid",
+    "base_damage": 14334,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Nid.png",
+    "item_id": 29836
+  },
+  {
+    "boss": "Araxxor",
+    "item": "Noxious blade",
+    "base_damage": 956,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Noxious_blade.png",
+    "item_id": 29792
+  },
+  {
+    "boss": "Araxxor",
+    "item": "Noxious point",
+    "base_damage": 956,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Noxious_point.png",
+    "item_id": 29790
+  },
+  {
+    "boss": "Araxxor",
+    "item": "Noxious pommel",
+    "base_damage": 956,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Noxious_pommel.png",
+    "item_id": 29794
+  },
+  {
+    "boss": "Thermonuclear Smoke Devil",
+    "item": "Dragon chainbody",
+    "base_damage": 816,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragon_chainbody.png",
+    "item_id": 2513
+  },
+  {
+    "boss": "Thermonuclear Smoke Devil",
+    "item": "Jar of smoke",
+    "base_damage": 2545,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Jar_of_smoke.png",
+    "item_id": 25524
+  },
+  {
+    "boss": "Thermonuclear Smoke Devil",
+    "item": "Occult necklace",
+    "base_damage": 445,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Occult_necklace.png",
+    "item_id": 12002
+  },
+  {
+    "boss": "Thermonuclear Smoke Devil",
+    "item": "Pet smoke devil",
+    "base_damage": 3818,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Pet_smoke_devil.png",
+    "item_id": 12648
+  },
+  {
+    "boss": "Thermonuclear Smoke Devil",
+    "item": "Smoke battlestaff",
+    "base_damage": 652,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Smoke_battlestaff.png",
+    "item_id": 11998
+  },
+  {
+    "boss": "Alchemical Hydra",
+    "item": "Dragon knife",
+    "base_damage": 4777,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragon_knife.png",
+    "item_id": 22804
+  },
+  {
+    "boss": "Alchemical Hydra",
+    "item": "Dragon thrownaxe",
+    "base_damage": 4774,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragon_thrownaxe.png",
+    "item_id": 20849
+  },
+  {
+    "boss": "Alchemical Hydra",
+    "item": "Hydra leather",
+    "base_damage": 1227,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Hydra_leather.png",
+    "item_id": 22983
+  },
+  {
+    "boss": "Alchemical Hydra",
+    "item": "Hydra tail",
+    "base_damage": 1225,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Hydra_tail.png",
+    "item_id": 22988
+  },
+  {
+    "boss": "Alchemical Hydra",
+    "item": "Hydra's claw",
+    "base_damage": 2389,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Hydra%27s_claw.png",
+    "item_id": 22966
+  },
+  {
+    "boss": "Alchemical Hydra",
+    "item": "Hydra's eye",
+    "base_damage": 432,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Hydra%27s_eye.png",
+    "item_id": 22973
+  },
+  {
+    "boss": "Alchemical Hydra",
+    "item": "Hydra's fang",
+    "base_damage": 432,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Hydra%27s_fang.png",
+    "item_id": 22971
+  },
+  {
+    "boss": "Alchemical Hydra",
+    "item": "Hydra's heart",
+    "base_damage": 432,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Hydra%27s_heart.png",
+    "item_id": 22969
+  },
+  {
+    "boss": "Alchemical Hydra",
+    "item": "Ikkle hydra",
+    "base_damage": 7161,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Ikkle_hydra.png",
+    "item_id": 22746
+  },
+  {
+    "boss": "Alchemical Hydra",
+    "item": "Jar of chemicals",
+    "base_damage": 4774,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Jar_of_chemicals.png",
+    "item_id": 23064
+  },
+  {
+    "boss": "Chaos Fanatic",
+    "item": "Malediction shard 1",
+    "base_damage": 488,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Malediction_shard_1.png",
+    "item_id": 11931
+  },
+  {
+    "boss": "Chaos Fanatic",
+    "item": "Odium shard 1",
+    "base_damage": 488,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Odium_shard_1.png",
+    "item_id": 11928
+  },
+  {
+    "boss": "Chaos Fanatic",
+    "item": "Pet chaos elemental",
+    "base_damage": 1905,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Pet_chaos_elemental.png",
+    "item_id": 11995
+  },
+  {
+    "boss": "Crazy Archaeologist",
+    "item": "Fedora",
+    "base_damage": 325,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Fedora.png",
+    "item_id": 11990
+  },
+  {
+    "boss": "Crazy Archaeologist",
+    "item": "Malediction shard 2",
+    "base_damage": 650,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Malediction_shard_2.png",
+    "item_id": 11932
+  },
+  {
+    "boss": "Crazy Archaeologist",
+    "item": "Odium shard 2",
+    "base_damage": 650,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Odium_shard_2.png",
+    "item_id": 11929
+  },
+  {
+    "boss": "Scorpia",
+    "item": "Malediction shard 3",
+    "base_damage": 677,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Malediction_shard_3.png",
+    "item_id": 11933
+  },
+  {
+    "boss": "Scorpia",
+    "item": "Odium shard 3",
+    "base_damage": 677,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Odium_shard_3.png",
+    "item_id": 11930
+  },
+  {
+    "boss": "Scorpia",
+    "item": "Scorpia's offspring",
+    "base_damage": 5330,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Scorpia%27s_offspring.png",
+    "item_id": 13181
+  },
+  {
+    "boss": "Scorpia",
+    "item": "Dragon 2h sword",
+    "base_damage": 715,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragon_2h_sword.png",
+    "item_id": 7158
+  },
+  {
+    "boss": "Vet'ion",
+    "item": "Ring of the gods",
+    "base_damage": 2150,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Ring_of_the_gods.png",
+    "item_id": 12601
+  },
+  {
+    "boss": "Vet'ion",
+    "item": "Skull of vet'ion",
+    "base_damage": 823,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Skull_of_vet%27ion.png",
+    "item_id": 27673
+  },
+  {
+    "boss": "Vet'ion",
+    "item": "Vet'ion jr.",
+    "base_damage": 6299,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Vet%27ion_jr..png",
+    "item_id": 13179
+  },
+  {
+    "boss": "Vet'ion",
+    "item": "Voidwaker blade",
+    "base_damage": 1512,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Voidwaker_blade.png",
+    "item_id": 27684
+  },
+  {
+    "boss": "Venenatis",
+    "item": "Fangs of venenatis",
+    "base_damage": 1079,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Fangs_of_venenatis.png",
+    "item_id": 27670
+  },
+  {
+    "boss": "Venenatis",
+    "item": "Treasonous ring",
+    "base_damage": 2818,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Treasonous_ring.png",
+    "item_id": 12605
+  },
+  {
+    "boss": "Venenatis",
+    "item": "Venenatis spiderling",
+    "base_damage": 8257,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Venenatis_spiderling.png",
+    "item_id": 13177
+  },
+  {
+    "boss": "Venenatis",
+    "item": "Voidwaker Gem",
+    "base_damage": 1982,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Voidwaker_gem.png",
+    "item_id": 27687
+  },
+  {
+    "boss": "Callisto",
+    "item": "Callisto cub",
+    "base_damage": 8570,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Callisto_cub.png",
+    "item_id": 13178
+  },
+  {
+    "boss": "Callisto",
+    "item": "Claws of callisto",
+    "base_damage": 1120,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Claws_of_callisto.png",
+    "item_id": 27667
+  },
+  {
+    "boss": "Callisto",
+    "item": "Tyrannical ring",
+    "base_damage": 2925,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Tyrannical_ring.png",
+    "item_id": 12603
+  },
+  {
+    "boss": "Callisto",
+    "item": "Voidwaker hilt",
+    "base_damage": 2057,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Voidwaker_hilt.png",
+    "item_id": 27681
+  },
+  {
+    "boss": "Maggot King",
+    "item": "Elder venator fang",
+    "base_damage": 1749,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 33634
+  },
+  {
+    "boss": "Maggot King",
+    "item": "Crimson kisten",
+    "base_damage": 2731,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 33631
+  },
+  {
+    "boss": "Maggot King",
+    "item": "Maggot marquess",
+    "base_damage": 18383,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 33642
+  },
+  {
+    "boss": "Moons of Peril",
+    "item": "Eclipse atlatl",
+    "base_damage": 1432,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 29000
+  },
+  {
+    "boss": "Moons of Peril",
+    "item": "Eclipse moon helm",
+    "base_damage": 1432,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 29010
+  },
+  {
+    "boss": "Moons of Peril",
+    "item": "Eclipse moon chestplate",
+    "base_damage": 1432,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 29004
+  },
+  {
+    "boss": "Moons of Peril",
+    "item": "Eclipse moon tassets",
+    "base_damage": 1432,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 29007
+  },
+  {
+    "boss": "Moons of Peril",
+    "item": "Dual macuahuitl",
+    "base_damage": 1432,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 28997
+  },
+  {
+    "boss": "Moons of Peril",
+    "item": "Blood moon helm",
+    "base_damage": 1432,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 29028
+  },
+  {
+    "boss": "Moons of Peril",
+    "item": "Blood moon chestplate",
+    "base_damage": 1432,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 29022
+  },
+  {
+    "boss": "Moons of Peril",
+    "item": "Blood moon tassets",
+    "base_damage": 1432,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 29025
+  },
+  {
+    "boss": "Moons of Peril",
+    "item": "Blue moon spear",
+    "base_damage": 1432,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 28988
+  },
+  {
+    "boss": "Moons of Peril",
+    "item": "Blue moon helm",
+    "base_damage": 1432,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 29019
+  },
+  {
+    "boss": "Moons of Peril",
+    "item": "Blue moon chestplate",
+    "base_damage": 1432,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 29013
+  },
+  {
+    "boss": "Moons of Peril",
+    "item": "Blue moon tassets",
+    "base_damage": 1432,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 29016
+  },
+  {
+    "boss": "Zalcano",
+    "item": "Crystal tool seed",
+    "base_damage": 4782,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 23953
+  },
+  {
+    "boss": "Zalcano",
+    "item": "Zalcano shard",
+    "base_damage": 5722,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 23908
+  },
+  {
+    "boss": "Zalcano",
+    "item": "Smolcano",
+    "base_damage": 8583,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 23760
+  },
+  {
+    "boss": "Fortis Colosseum",
+    "item": "Echo crystal",
+    "base_damage": 1575,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 28942
+  },
+  {
+    "boss": "Fortis Colosseum",
+    "item": "Sunfire fanatic helm",
+    "base_damage": 2243,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 28933
+  },
+  {
+    "boss": "Fortis Colosseum",
+    "item": "Sunfire fanatic cuirass",
+    "base_damage": 2243,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 28936
+  },
+  {
+    "boss": "Fortis Colosseum",
+    "item": "Sunfire fanatic chausses",
+    "base_damage": 2243,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 28939
+  },
+  {
+    "boss": "Fortis Colosseum",
+    "item": "Tonalztics of Ralos",
+    "base_damage": 16375,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 28922
+  },
+  {
+    "boss": "Fortis Colosseum",
+    "item": "Smol heredit",
+    "base_damage": 18257,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 28960
+  },
+  {
+    "boss": "Duke Sucellus",
+    "item": "Chromium ingot",
+    "base_damage": 1670,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Chromium_ingot.png",
+    "item_id": 28276
+  },
+  {
+    "boss": "The Leviathan",
+    "item": "Chromium ingot",
+    "base_damage": 1670,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Chromium_ingot.png",
+    "item_id": 28276
+  },
+  {
+    "boss": "The Whisperer",
+    "item": "Chromium ingot",
+    "base_damage": 1670,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Chromium_ingot.png",
+    "item_id": 28276
+  },
+  {
+    "boss": "Vardorvis",
+    "item": "Chromium ingot",
+    "base_damage": 1670,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Chromium_ingot.png",
+    "item_id": 28276
+  },
+  {
+    "boss": "Duke Sucellus",
+    "item": "Virtus mask",
+    "base_damage": 15031,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Virtus_mask.png",
+    "item_id": 26241
+  },
+  {
+    "boss": "The Leviathan",
+    "item": "Virtus mask",
+    "base_damage": 15031,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Virtus_mask.png",
+    "item_id": 26241
+  },
+  {
+    "boss": "The Whisperer",
+    "item": "Virtus mask",
+    "base_damage": 15031,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Virtus_mask.png",
+    "item_id": 26241
+  },
+  {
+    "boss": "Vardorvis",
+    "item": "Virtus mask",
+    "base_damage": 15031,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Virtus_mask.png",
+    "item_id": 26241
+  },
+  {
+    "boss": "Duke Sucellus",
+    "item": "Virtus robe top",
+    "base_damage": 15031,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Virtus_robe_top.png",
+    "item_id": 26243
+  },
+  {
+    "boss": "The Leviathan",
+    "item": "Virtus robe top",
+    "base_damage": 15031,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Virtus_robe_top.png",
+    "item_id": 26243
+  },
+  {
+    "boss": "The Whisperer",
+    "item": "Virtus robe top",
+    "base_damage": 15031,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Virtus_robe_top.png",
+    "item_id": 26243
+  },
+  {
+    "boss": "Vardorvis",
+    "item": "Virtus robe top",
+    "base_damage": 15031,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Virtus_robe_top.png",
+    "item_id": 26243
+  },
+  {
+    "boss": "Duke Sucellus",
+    "item": "Virtus robe bottom",
+    "base_damage": 15031,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Virtus_robe_bottom.png",
+    "item_id": 26245
+  },
+  {
+    "boss": "The Leviathan",
+    "item": "Virtus robe bottom",
+    "base_damage": 15031,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Virtus_robe_bottom.png",
+    "item_id": 26245
+  },
+  {
+    "boss": "The Whisperer",
+    "item": "Virtus robe bottom",
+    "base_damage": 15031,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Virtus_robe_bottom.png",
+    "item_id": 26245
+  },
+  {
+    "boss": "Vardorvis",
+    "item": "Virtus robe bottom",
+    "base_damage": 15031,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Virtus_robe_bottom.png",
+    "item_id": 26245
+  },
+  {
+    "boss": "Kree'arra",
+    "item": "Godsword shard 1",
+    "base_damage": 1169,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Godsword_shard_1.png",
+    "item_id": 11818
+  },
+  {
+    "boss": "Commander Zilyana",
+    "item": "Godsword shard 1",
+    "base_damage": 1169,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Godsword_shard_1.png",
+    "item_id": 11818
+  },
+  {
+    "boss": "General Graardor",
+    "item": "Godsword shard 1",
+    "base_damage": 1169,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Godsword_shard_1.png",
+    "item_id": 11818
+  },
+  {
+    "boss": "K'ril Tsutsaroth",
+    "item": "Godsword shard 1",
+    "base_damage": 1169,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Godsword_shard_1.png",
+    "item_id": 11818
+  },
+  {
+    "boss": "Kree'arra",
+    "item": "Godsword shard 2",
+    "base_damage": 1169,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Godsword_shard_2.png",
+    "item_id": 11820
+  },
+  {
+    "boss": "Commander Zilyana",
+    "item": "Godsword shard 2",
+    "base_damage": 1169,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Godsword_shard_2.png",
+    "item_id": 11820
+  },
+  {
+    "boss": "General Graardor",
+    "item": "Godsword shard 2",
+    "base_damage": 1169,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Godsword_shard_2.png",
+    "item_id": 11820
+  },
+  {
+    "boss": "K'ril Tsutsaroth",
+    "item": "Godsword shard 2",
+    "base_damage": 1169,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Godsword_shard_2.png",
+    "item_id": 11820
+  },
+  {
+    "boss": "Kree'arra",
+    "item": "Godsword shard 3",
+    "base_damage": 1169,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Godsword_shard_3.png",
+    "item_id": 11822
+  },
+  {
+    "boss": "Commander Zilyana",
+    "item": "Godsword shard 3",
+    "base_damage": 1169,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Godsword_shard_3.png",
+    "item_id": 11822
+  },
+  {
+    "boss": "General Graardor",
+    "item": "Godsword shard 3",
+    "base_damage": 1169,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Godsword_shard_3.png",
+    "item_id": 11822
+  },
+  {
+    "boss": "K'ril Tsutsaroth",
+    "item": "Godsword shard 3",
+    "base_damage": 1169,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Godsword_shard_3.png",
+    "item_id": 11822
+  },
+  {
+    "boss": "Kalphite Queen",
+    "item": "Dragon 2h sword",
+    "base_damage": 715,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragon_2h_sword.png",
+    "item_id": 7158
+  },
+  {
+    "boss": "Callisto",
+    "item": "Dragon 2h sword",
+    "base_damage": 715,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragon_2h_sword.png",
+    "item_id": 7158
+  },
+  {
+    "boss": "Vet'ion",
+    "item": "Dragon 2h sword",
+    "base_damage": 715,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragon_2h_sword.png",
+    "item_id": 7158
+  },
+  {
+    "boss": "Venenatis",
+    "item": "Dragon 2h sword",
+    "base_damage": 715,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragon_2h_sword.png",
+    "item_id": 7158
+  },
+  {
+    "boss": "Callisto",
+    "item": "Dragon pickaxe",
+    "base_damage": 786,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragon_pickaxe.png",
+    "item_id": 11920
+  },
+  {
+    "boss": "Vet'ion",
+    "item": "Dragon pickaxe",
+    "base_damage": 786,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragon_pickaxe.png",
+    "item_id": 11920
+  },
+  {
+    "boss": "Venenatis",
+    "item": "Dragon pickaxe",
+    "base_damage": 786,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragon_pickaxe.png",
+    "item_id": 11920
+  },
+  {
+    "boss": "King Black Dragon",
+    "item": "Dragon pickaxe",
+    "base_damage": 786,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragon_pickaxe.png",
+    "item_id": 11920
+  },
+  {
+    "boss": "Chambers of Xeric",
+    "item": "Dexterous prayer scroll",
+    "base_damage": null,
+    "available_at": 0.85,
+    "item_image_url": "",
+    "item_id": 21034
+  },
+  {
+    "boss": "Chambers of Xeric",
+    "item": "Arcane prayer scroll",
+    "base_damage": null,
+    "available_at": 0.85,
+    "item_image_url": "",
+    "item_id": 21079
+  },
+  {
+    "boss": "Chambers of Xeric",
+    "item": "Twisted buckler",
+    "base_damage": null,
+    "available_at": 0.85,
+    "item_image_url": "",
+    "item_id": 21000
+  },
+  {
+    "boss": "Chambers of Xeric",
+    "item": "Dragon hunter crossbow",
+    "base_damage": null,
+    "available_at": 0.85,
+    "item_image_url": "",
+    "item_id": 21012
+  },
+  {
+    "boss": "Chambers of Xeric",
+    "item": "Dinh's bulwark",
+    "base_damage": null,
+    "available_at": 0.85,
+    "item_image_url": "",
+    "item_id": 21015
+  },
+  {
+    "boss": "Chambers of Xeric",
+    "item": "Dragon claws",
+    "base_damage": null,
+    "available_at": 0.85,
+    "item_image_url": "",
+    "item_id": 13652
+  },
+  {
+    "boss": "Chambers of Xeric",
+    "item": "Ancestral hat",
+    "base_damage": null,
+    "available_at": 0.85,
+    "item_image_url": "",
+    "item_id": 21018
+  },
+  {
+    "boss": "Chambers of Xeric",
+    "item": "Ancestral robe top",
+    "base_damage": null,
+    "available_at": 0.85,
+    "item_image_url": "",
+    "item_id": 21021
+  },
+  {
+    "boss": "Chambers of Xeric",
+    "item": "Ancestral robe bottom",
+    "base_damage": null,
+    "available_at": 0.85,
+    "item_image_url": "",
+    "item_id": 21024
+  },
+  {
+    "boss": "Chambers of Xeric",
+    "item": "Elder maul",
+    "base_damage": null,
+    "available_at": 0.85,
+    "item_image_url": "",
+    "item_id": 21003
+  },
+  {
+    "boss": "Chambers of Xeric",
+    "item": "Kodai insignia",
+    "base_damage": null,
+    "available_at": 0.85,
+    "item_image_url": "",
+    "item_id": 21043
+  },
+  {
+    "boss": "Chambers of Xeric",
+    "item": "Twisted bow",
+    "base_damage": null,
+    "available_at": 0.85,
+    "item_image_url": "",
+    "item_id": 20997
+  },
+  {
+    "boss": "Chambers of Xeric",
+    "item": "Olmlet",
+    "base_damage": null,
+    "available_at": 0.85,
+    "item_image_url": "",
+    "item_id": 20851
+  },
+  {
+    "boss": "Theatre of Blood",
+    "item": "Avernic defender hilt",
+    "base_damage": null,
+    "available_at": 0.8,
+    "item_image_url": "",
+    "item_id": 22477
+  },
+  {
+    "boss": "Theatre of Blood",
+    "item": "Ghrazi rapier",
+    "base_damage": null,
+    "available_at": 0.8,
+    "item_image_url": "",
+    "item_id": 22324
+  },
+  {
+    "boss": "Theatre of Blood",
+    "item": "Sanguinesti staff",
+    "base_damage": null,
+    "available_at": 0.8,
+    "item_image_url": "",
+    "item_id": 22323
+  },
+  {
+    "boss": "Theatre of Blood",
+    "item": "Justiciar faceguard",
+    "base_damage": null,
+    "available_at": 0.8,
+    "item_image_url": "",
+    "item_id": 22326
+  },
+  {
+    "boss": "Theatre of Blood",
+    "item": "Justiciar chestguard",
+    "base_damage": null,
+    "available_at": 0.8,
+    "item_image_url": "",
+    "item_id": 22327
+  },
+  {
+    "boss": "Theatre of Blood",
+    "item": "Justiciar legguards",
+    "base_damage": null,
+    "available_at": 0.8,
+    "item_image_url": "",
+    "item_id": 22328
+  },
+  {
+    "boss": "Theatre of Blood",
+    "item": "Scythe of vitur",
+    "base_damage": null,
+    "available_at": 0.8,
+    "item_image_url": "",
+    "item_id": 22325
+  },
+  {
+    "boss": "Theatre of Blood",
+    "item": "Lil' zik",
+    "base_damage": null,
+    "available_at": 0.8,
+    "item_image_url": "",
+    "item_id": 22473
+  },
+  {
+    "boss": "Tombs of Amascut",
+    "item": "Osmumten's fang",
+    "base_damage": null,
+    "available_at": 0.9,
+    "item_image_url": "",
+    "item_id": 26219
+  },
+  {
+    "boss": "Tombs of Amascut",
+    "item": "Lightbearer",
+    "base_damage": null,
+    "available_at": 0.9,
+    "item_image_url": "",
+    "item_id": 25975
+  },
+  {
+    "boss": "Tombs of Amascut",
+    "item": "Elidinis' ward",
+    "base_damage": null,
+    "available_at": 0.9,
+    "item_image_url": "",
+    "item_id": 25985
+  },
+  {
+    "boss": "Tombs of Amascut",
+    "item": "Masori mask",
+    "base_damage": null,
+    "available_at": 0.9,
+    "item_image_url": "",
+    "item_id": 27226
+  },
+  {
+    "boss": "Tombs of Amascut",
+    "item": "Masori body",
+    "base_damage": null,
+    "available_at": 0.9,
+    "item_image_url": "",
+    "item_id": 27229
+  },
+  {
+    "boss": "Tombs of Amascut",
+    "item": "Masori chaps",
+    "base_damage": null,
+    "available_at": 0.9,
+    "item_image_url": "",
+    "item_id": 27232
+  },
+  {
+    "boss": "Tombs of Amascut",
+    "item": "Tumeken's shadow",
+    "base_damage": null,
+    "available_at": 0.9,
+    "item_image_url": "",
+    "item_id": 27275
+  },
+  {
+    "boss": "Tombs of Amascut",
+    "item": "Tumeken's guardian",
+    "base_damage": null,
+    "available_at": 0.9,
+    "item_image_url": "",
+    "item_id": 27352
+  },
+  {
+    "boss": "Penance Queen",
+    "item": "Completion Time",
+    "base_damage": 0,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": null
+  },
+  {
+    "boss": "Calvar'ion",
+    "item": "Ring of the gods",
+    "base_damage": 2150,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Ring_of_the_gods.png",
+    "item_id": 12601
+  },
+  {
+    "boss": "Calvar'ion",
+    "item": "Skull of vet'ion",
+    "base_damage": 823,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Skull_of_vet%27ion.png",
+    "item_id": 27673
+  },
+  {
+    "boss": "Calvar'ion",
+    "item": "Vet'ion jr.",
+    "base_damage": 6299,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Vet%27ion_jr..png",
+    "item_id": 13179
+  },
+  {
+    "boss": "Calvar'ion",
+    "item": "Voidwaker blade",
+    "base_damage": 1512,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Voidwaker_blade.png",
+    "item_id": 27684
+  },
+  {
+    "boss": "Spindel",
+    "item": "Fangs of venenatis",
+    "base_damage": 1079,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Fangs_of_venenatis.png",
+    "item_id": 27670
+  },
+  {
+    "boss": "Spindel",
+    "item": "Treasonous ring",
+    "base_damage": 2818,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Treasonous_ring.png",
+    "item_id": 12605
+  },
+  {
+    "boss": "Spindel",
+    "item": "Venenatis spiderling",
+    "base_damage": 8257,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Venenatis_spiderling.png",
+    "item_id": 13177
+  },
+  {
+    "boss": "Spindel",
+    "item": "Voidwaker Gem",
+    "base_damage": 1982,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Voidwaker_gem.png",
+    "item_id": 27687
+  },
+  {
+    "boss": "Artio",
+    "item": "Callisto cub",
+    "base_damage": 8570,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Callisto_cub.png",
+    "item_id": 13178
+  },
+  {
+    "boss": "Artio",
+    "item": "Claws of callisto",
+    "base_damage": 1120,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Claws_of_callisto.png",
+    "item_id": 27667
+  },
+  {
+    "boss": "Artio",
+    "item": "Tyrannical ring",
+    "base_damage": 2925,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Tyrannical_ring.png",
+    "item_id": 12603
+  },
+  {
+    "boss": "Artio",
+    "item": "Voidwaker hilt",
+    "base_damage": 2057,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Voidwaker_hilt.png",
+    "item_id": 27681
+  },
+  {
+    "boss": "Artio",
+    "item": "Dragon 2h sword",
+    "base_damage": 715,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragon_2h_sword.png",
+    "item_id": 7158
+  },
+  {
+    "boss": "Calvar'ion",
+    "item": "Dragon 2h sword",
+    "base_damage": 715,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragon_2h_sword.png",
+    "item_id": 7158
+  },
+  {
+    "boss": "Spindel",
+    "item": "Dragon 2h sword",
+    "base_damage": 715,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragon_2h_sword.png",
+    "item_id": 7158
+  },
+  {
+    "boss": "Artio",
+    "item": "Dragon pickaxe",
+    "base_damage": 786,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragon_pickaxe.png",
+    "item_id": 11920
+  },
+  {
+    "boss": "Calvar'ion",
+    "item": "Dragon pickaxe",
+    "base_damage": 786,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragon_pickaxe.png",
+    "item_id": 11920
+  },
+  {
+    "boss": "Spindel",
+    "item": "Dragon pickaxe",
+    "base_damage": 786,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragon_pickaxe.png",
+    "item_id": 11920
+  },
+  {
+    "boss": "Brutus",
+    "item": "Beef",
+    "base_damage": 267,
+    "available_at": 1,
+    "item_image_url": "",
+    "item_id": 33124
+  },
+  {
+    "boss": "Kalphite Queen",
+    "item": "Dragon pickaxe",
+    "base_damage": 786,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Dragon_pickaxe.png",
+    "item_id": 11920
+  },
+  {
+    "boss": "King Black Dragon",
+    "item": "Draconic visage",
+    "base_damage": 7867,
+    "available_at": 0.9998,
+    "item_image_url": "https://oldschool.runescape.wiki/w/Special:FilePath/Draconic_visage.png",
+    "item_id": 11286
+  },
+  {
+    "boss": "King Black Dragon",
+    "item": "Prince black dragon",
+    "base_damage": 5716,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 12653
+  },
+  {
+    "boss": "Deranged archaeologist",
+    "item": "Steel ring",
+    "base_damage": 100,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": 30895
+  },
+  {
+    "boss": "Generic Submission for FrostForged",
+    "item": "Generic Drop",
+    "base_damage": 0,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": null
+  },
+  {
+    "boss": "Generic Submission for Hotties",
+    "item": "Generic Drop",
+    "base_damage": 0,
+    "available_at": 0.9998,
+    "item_image_url": "",
+    "item_id": null
+  }
+]

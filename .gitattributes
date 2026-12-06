@@ -1,0 +1,21 @@
+# Normalize line endings to LF in the repo AND working tree, overriding a local
+# core.autocrlf=true. Without this, Windows checkouts get CRLF and tooling that
+# defaults to `lf` (Prettier, ESLint) flags every file as modified.
+* text=auto eol=lf
+
+# Binary assets: never normalize or diff their bytes.
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.webp  binary
+*.ico   binary
+*.glb   binary
+*.gltf  binary
+*.woff  binary
+*.woff2 binary
+*.ttf   binary
+*.eot   binary
+*.mp4   binary
+*.webm  binary
+*.pdf   binary
