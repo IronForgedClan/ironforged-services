@@ -81,7 +81,6 @@ jobs:
             echo ''
             echo '| File | Guards |'
             echo '|---|---|'
-            echo '| `src/lib/clanXpRaceCounted.test.js` | clan-skills counted-XP merge math |'
             echo '| `src/lib/staffRank.test.js` | Admiral+ rank identifier matching (pure) |'
             echo ''
           } >> "$GITHUB_STEP_SUMMARY"
@@ -161,7 +160,6 @@ jobs:
             echo '| `test/index.spec.js` | Worker root metadata + SELF smoke |'
             echo '| `test/seasonal-visibility.spec.js` | Seasonal visibility ACL |'
             echo '| `test/seasonal-config.spec.js` | Seasonal config parse / defaults |'
-            echo '| `test/xp-race-rbac.spec.js` | clan-skills admiral+ RBAC (success + 401/403) |'
             echo ''
           } >> "$GITHUB_STEP_SUMMARY"
 

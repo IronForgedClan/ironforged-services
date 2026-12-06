@@ -18,7 +18,7 @@ module.exports = {
     sourceType: 'module',
   },
   extends: ['eslint:recommended', 'prettier'],
-  ignorePatterns: ['node_modules/', 'coverage/', 'tmp/', 'dist/', '.wrangler/'],
+  ignorePatterns: ['node_modules/', 'coverage/', 'tmp/', 'dist/', '.wrangler/', 'archive/'],
   rules: {
     'no-unused-vars': [
       'error',

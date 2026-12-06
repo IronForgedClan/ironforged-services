@@ -369,9 +369,6 @@ export async function initClanTables(db) {
   // --- Forge Heat ---
   await createForgeHeatTables(db);
 
-  // --- Clan Skills XP race ---
-  await createXpRaceTables(db);
-
   // --- Seasonal events ---
 
   // One row per seasonal event: dates, status, board size, sign-up window and the scoring and
@@ -702,74 +699,6 @@ export async function createForgeHeatTables(db) {
   await db
     .prepare(
       `CREATE TABLE IF NOT EXISTS forge_heat_state (id INTEGER PRIMARY KEY CHECK (id = 1), attempted_at TEXT)`,
-    )
-    .run();
-}
-
-/**
- * Creates the Clan Skills XP race tables. lib/clanXpRace.js and routes/clan/xpRace.js call it
- * before every read and write.
- *
- * @param {D1Database} db - The EVENT_TRACK_DB binding.
- * @returns {Promise<void>}
- */
-export async function createXpRaceTables(db) {
-  // The single race: start time, XP scale, who may see it and the name it is shown under.
-  // `ended_at` is when the sync saw the race finish, not when the last XP was earned.
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS clan_xp_race_config (
-        id INTEGER PRIMARY KEY CHECK (id = 1),
-        start_at TEXT NOT NULL,
-        xp_scale REAL NOT NULL DEFAULT 1,
-        visibility_scope TEXT NOT NULL DEFAULT 'admiral',
-        display_name TEXT NOT NULL DEFAULT 'John Ironforged',
-        ended_at TEXT,
-        updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
-        updated_by TEXT
-      )`,
-    )
-    .run();
-  await addColumn(db, 'clan_xp_race_config', 'xp_scale REAL NOT NULL DEFAULT 1');
-  await addColumn(db, 'clan_xp_race_config', `visibility_scope TEXT NOT NULL DEFAULT 'admiral'`);
-  await addColumn(
-    db,
-    'clan_xp_race_config',
-    `display_name TEXT NOT NULL DEFAULT 'John Ironforged'`,
-  );
-  await addColumn(db, 'clan_xp_race_config', 'ended_at TEXT');
-
-  // Each member's skill XP gained since the race start, filled by the staff sync step
-  // (runXpRaceSyncStep); GET /clan/xp-race reads only the published snapshot.
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS clan_xp_race_member_xp (
-        rsn_key TEXT NOT NULL,
-        start_at TEXT NOT NULL,
-        rsn TEXT NOT NULL,
-        skills_json TEXT NOT NULL,
-        counted_skills_json TEXT NOT NULL DEFAULT '{}',
-        fetched_at TEXT NOT NULL,
-        PRIMARY KEY (rsn_key, start_at)
-      )`,
-    )
-    .run();
-  await addColumn(db, 'clan_xp_race_member_xp', `counted_skills_json TEXT NOT NULL DEFAULT '{}'`);
-  await db
-    .prepare(
-      `CREATE INDEX IF NOT EXISTS idx_clan_xp_race_member_xp_start ON clan_xp_race_member_xp(start_at)`,
-    )
-    .run();
-
-  // Bulk WOM gains held between sync steps before they are merged into clan_xp_race_member_xp.
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS clan_xp_race_bulk_staging (
-        rsn_key TEXT PRIMARY KEY,
-        start_at TEXT NOT NULL,
-        rsn TEXT NOT NULL,
-        skills_json TEXT NOT NULL
-      )`,
     )
     .run();
 }
