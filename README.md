@@ -48,16 +48,17 @@ and the permission each needs.
 
 ## npm scripts
 
-| Script                                            | What                                                                  |
-| ------------------------------------------------- | --------------------------------------------------------------------- |
-| `dev`                                             | `wrangler dev`                                                        |
-| `test`, `test:coverage`                           | Vitest (all suites / lib suites with coverage, as CI runs it)         |
-| `lint`, `lint:all`                                | ESLint (lib + tests / everything)                                     |
-| `format`, `format:check`                          | Prettier write / check                                                |
-| `check:wom`                                       | Fails if Wise Old Man is called anywhere but `src/lib/wom.js`         |
-| `deploy:staging:doppler`, `deploy:prod:doppler`   | Deploy with the token from the `ironforged-ci` Doppler project        |
-| `secrets:staging:doppler`, `secrets:prod:doppler` | Push the `ironforged-services` Doppler config to the Worker's secrets |
-| `dev-login:doppler`                               | Mint a 12-hour staging session (see `CLAUDE.md`)                      |
+| Script                                                | What                                                                  |
+| ----------------------------------------------------- | --------------------------------------------------------------------- |
+| `dev`                                                 | `wrangler dev`                                                        |
+| `test`, `test:coverage`                               | Vitest (all suites / lib suites with coverage, as CI runs it)         |
+| `lint`, `lint:all`                                    | ESLint (lib + tests / everything)                                     |
+| `format`, `format:check`                              | Prettier write / check                                                |
+| `check:wom`                                           | Fails if Wise Old Man is called anywhere but `src/lib/wom.js`         |
+| `deploy:staging:doppler`, `deploy:prod:doppler`       | Deploy with the token from the `ironforged-ci` Doppler project        |
+| `secrets:staging:doppler`, `secrets:prod:doppler`     | Push the `ironforged-services` Doppler config to the Worker's secrets |
+| `db:schema:staging:doppler`, `db:schema:prod:doppler` | Create the tables on the clan D1s (no-op when they exist)             |
+| `dev-login:doppler`                                   | Mint a 12-hour staging session (see `CLAUDE.md`)                      |
 
 `deploy:staging` / `deploy:prod` are the bare `wrangler deploy` calls the Doppler scripts wrap.
 
@@ -83,6 +84,14 @@ Both paths run the same npm scripts against the same `wrangler.jsonc`.
 Runtime secrets are not part of a deploy: change them in Doppler (`ironforged-services`, configs
 `stg` / `prd`), then run `npm run secrets:staging:doppler` or `secrets:prod:doppler`. Staging
 secrets need `--env staging`, which the script adds.
+
+### Cutover order
+
+A fresh database has no tables (the Worker creates them lazily per route), so the order matters:
+
+1. `npm run db:schema:prod:doppler` (idempotent; the clan account only)
+2. `node scripts/import-from-yume.mjs ...` (stops with "run db:schema first" if a table is missing)
+3. `npm run deploy:prod:doppler`
 
 ## License
 
