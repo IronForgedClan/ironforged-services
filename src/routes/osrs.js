@@ -4,7 +4,6 @@
  */
 
 import { json, error } from '../utils/response.js';
-import { initOsrsTables } from '../db/init.js';
 import { cachedJsonResponse } from '../lib/d1JsonCache.js';
 import { WOM_GROUP_ID, womGet } from '../lib/wom.js';
 import {
@@ -12,9 +11,7 @@ import {
   IRON_FORGED_CLAN_NAME,
   RuneProfileError,
   collectClanActivities,
-  combatLevel,
   enrichActivity,
-  parseTimestamp,
   runeProfileFromEnv,
 } from '../lib/runeprofile/index.js';
 
@@ -167,9 +164,6 @@ export async function handleOsrsRoutes(request, env, url) {
   const { method } = request;
   const db = env.EVENT_TRACK_DB;
 
-  // Ensure tables exist
-  await initOsrsTables(db);
-
   // =========================================================================
   // WISE OLD MAN API
   // =========================================================================
@@ -258,184 +252,6 @@ export async function handleOsrsRoutes(request, env, url) {
   // Docs: https://api.runeprofile.com/v1/docs
   // =========================================================================
 
-  // GET /osrs/runeprofile/accounts/:username — summary (+ derived combatLevel / timestamps)
-  if (method === 'GET' && url.pathname.match(/^\/osrs\/runeprofile\/accounts\/[^/]+$/)) {
-    const username = decodeURIComponent(url.pathname.split('/').pop() || '');
-    if (!username) return error('username is required', 400);
-    try {
-      const rp = runeProfileFromEnv(env);
-      const summary = await rp.accounts.summary(username);
-      return json({
-        ...summary,
-        createdAtMs: parseTimestamp(summary?.createdAt)?.getTime() ?? null,
-        updatedAtMs: parseTimestamp(summary?.updatedAt)?.getTime() ?? null,
-      });
-    } catch (err) {
-      return runeProfileHttpError(err);
-    }
-  }
-
-  // GET /osrs/runeprofile/accounts/:username/skills
-  if (method === 'GET' && url.pathname.match(/^\/osrs\/runeprofile\/accounts\/[^/]+\/skills$/)) {
-    const username = decodeURIComponent(url.pathname.split('/')[5] || '');
-    if (!username) return error('username is required', 400);
-    try {
-      const rp = runeProfileFromEnv(env);
-      const skills = await rp.accounts.skills(username);
-      const totalLevel = skills.reduce((sum, s) => sum + (Number(s.level) || 0), 0);
-      const totalXp = skills.reduce((sum, s) => sum + (Number(s.xp) || 0), 0);
-      return json({
-        data: skills,
-        totalLevel,
-        totalXp,
-        combatLevel: combatLevel(skills),
-      });
-    } catch (err) {
-      return runeProfileHttpError(err);
-    }
-  }
-
-  // GET /osrs/runeprofile/accounts/:username/quests
-  if (method === 'GET' && url.pathname.match(/^\/osrs\/runeprofile\/accounts\/[^/]+\/quests$/)) {
-    const username = decodeURIComponent(url.pathname.split('/')[5] || '');
-    if (!username) return error('username is required', 400);
-    try {
-      const rp = runeProfileFromEnv(env);
-      const data = await rp.accounts.quests(username);
-      return json({ data });
-    } catch (err) {
-      return runeProfileHttpError(err);
-    }
-  }
-
-  // GET /osrs/runeprofile/accounts/:username/achievement-diaries
-  if (
-    method === 'GET' &&
-    url.pathname.match(/^\/osrs\/runeprofile\/accounts\/[^/]+\/achievement-diaries$/)
-  ) {
-    const username = decodeURIComponent(url.pathname.split('/')[5] || '');
-    if (!username) return error('username is required', 400);
-    try {
-      const rp = runeProfileFromEnv(env);
-      const data = await rp.accounts.achievementDiaries(username);
-      return json({ data });
-    } catch (err) {
-      return runeProfileHttpError(err);
-    }
-  }
-
-  // GET /osrs/runeprofile/accounts/:username/combat-achievements
-  if (
-    method === 'GET' &&
-    url.pathname.match(/^\/osrs\/runeprofile\/accounts\/[^/]+\/combat-achievements$/)
-  ) {
-    const username = decodeURIComponent(url.pathname.split('/')[5] || '');
-    if (!username) return error('username is required', 400);
-    try {
-      const rp = runeProfileFromEnv(env);
-      const data = await rp.accounts.combatAchievements(username);
-      return json({ data });
-    } catch (err) {
-      return runeProfileHttpError(err);
-    }
-  }
-
-  // GET /osrs/runeprofile/accounts/:username/combat-achievements/tasks
-  if (
-    method === 'GET' &&
-    url.pathname.match(/^\/osrs\/runeprofile\/accounts\/[^/]+\/combat-achievements\/tasks$/)
-  ) {
-    const username = decodeURIComponent(url.pathname.split('/')[5] || '');
-    if (!username) return error('username is required', 400);
-    try {
-      const rp = runeProfileFromEnv(env);
-      const data = await rp.accounts.combatAchievementTasks(username);
-      return json(data);
-    } catch (err) {
-      return runeProfileHttpError(err);
-    }
-  }
-
-  // GET /osrs/runeprofile/accounts/:username/collection-log[/{tab}[/{page}]]
-  if (
-    method === 'GET' &&
-    url.pathname.match(
-      /^\/osrs\/runeprofile\/accounts\/[^/]+\/collection-log(?:\/[^/]+(?:\/[^/]+)?)?$/,
-    )
-  ) {
-    const parts = url.pathname.split('/').map((p) => decodeURIComponent(p));
-    // ['', 'osrs', 'runeprofile', 'accounts', username, 'collection-log', tab?, page?]
-    const username = parts[4] || '';
-    const tab = parts[6] || null;
-    const page = parts[7] || null;
-    if (!username) return error('username is required', 400);
-    try {
-      const rp = runeProfileFromEnv(env);
-      if (tab && page) return json(await rp.accounts.collectionLogPage(username, tab, page));
-      if (tab) return json(await rp.accounts.collectionLogTab(username, tab));
-      return json(await rp.accounts.collectionLog(username));
-    } catch (err) {
-      return runeProfileHttpError(err);
-    }
-  }
-
-  // GET /osrs/runeprofile/accounts/:username/activities
-  if (
-    method === 'GET' &&
-    url.pathname.match(/^\/osrs\/runeprofile\/accounts\/[^/]+\/activities$/)
-  ) {
-    const username = decodeURIComponent(url.pathname.split('/')[5] || '');
-    if (!username) return error('username is required', 400);
-    try {
-      const rp = runeProfileFromEnv(env);
-      const data = await rp.accounts.activities(username, parseActivityQuery(url));
-      const activities = Array.isArray(data?.activities)
-        ? data.activities.map((a) => enrichActivity(a))
-        : [];
-      return json({ ...data, activities, activityTypes: ACTIVITY_TYPES });
-    } catch (err) {
-      return runeProfileHttpError(err);
-    }
-  }
-
-  // GET /osrs/runeprofile/accounts/:username/full — heavy; prefer individual endpoints
-  if (method === 'GET' && url.pathname.match(/^\/osrs\/runeprofile\/accounts\/[^/]+\/full$/)) {
-    const username = decodeURIComponent(url.pathname.split('/')[5] || '');
-    if (!username) return error('username is required', 400);
-    try {
-      const rp = runeProfileFromEnv(env);
-      const data = await rp.accounts.full(username);
-      return json({
-        ...data,
-        combatLevel: combatLevel(data?.skills),
-        createdAtMs: parseTimestamp(data?.createdAt)?.getTime() ?? null,
-        updatedAtMs: parseTimestamp(data?.updatedAt)?.getTime() ?? null,
-      });
-    } catch (err) {
-      return runeProfileHttpError(err);
-    }
-  }
-
-  // GET /osrs/runeprofile/clans/:name — clan info + member page (default Iron Forged)
-  if (method === 'GET' && url.pathname.match(/^\/osrs\/runeprofile\/clans\/[^/]+$/)) {
-    const name = decodeURIComponent(url.pathname.split('/').pop() || '') || IRON_FORGED_CLAN_NAME;
-    try {
-      const rp = runeProfileFromEnv(env);
-      const cursor = url.searchParams.get('cursor') || undefined;
-      const direction = url.searchParams.get('direction') || undefined;
-      const limitRaw = url.searchParams.get('limit');
-      const limit = limitRaw != null ? Number(limitRaw) : undefined;
-      const data = await rp.clans.info(name, {
-        ...(cursor ? { cursor } : {}),
-        ...(direction ? { direction } : {}),
-        ...(Number.isFinite(limit) ? { limit } : {}),
-      });
-      return json(data);
-    } catch (err) {
-      return runeProfileHttpError(err);
-    }
-  }
-
   // GET /osrs/runeprofile/clans/:name/activities
   // Query: cursor, direction, limit (1-50), activityTypes (CSV), from, to (ISO)
   // Cached (isolate + D1) — unauthenticated RuneProfile is ~30 req/min.
@@ -511,19 +327,6 @@ export async function handleOsrsRoutes(request, env, url) {
     } catch (err) {
       return runeProfileHttpError(err);
     }
-  }
-
-  // GET /osrs/runeprofile/meta — activity type enum + CDN bases for frontend wiring
-  if (method === 'GET' && url.pathname === '/osrs/runeprofile/meta') {
-    return json({
-      activityTypes: ACTIVITY_TYPES,
-      defaults: { clan: IRON_FORGED_CLAN_NAME },
-      cdn: {
-        itemIcon: 'https://cdn.runeprofile.com/item/{itemId}.png',
-        profileOg: 'https://runeprofile.com/og/{username}.png',
-        profilePage: 'https://www.runeprofile.com/{username}',
-      },
-    });
   }
 
   return null;

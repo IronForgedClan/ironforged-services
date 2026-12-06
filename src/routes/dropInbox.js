@@ -10,7 +10,6 @@ import {
   DROP_INBOX_STATUSES,
   deleteRejectedDropInbox,
   getDropInbox,
-  listClaimableDrops,
   listDropInbox,
   purgeRejectedDropInbox,
   resolveInboxScreenshotKey,
@@ -122,16 +121,6 @@ export async function handleDropInboxRoutes(request, env, url) {
   if (method === 'POST' && path === '/clan/drop-inbox/purge-rejected') {
     const result = await purgeRejectedDropInbox(db, env.SUBMISSIONS_BUCKET);
     return json({ success: true, ...result });
-  }
-
-  if (method === 'GET' && path === '/clan/drop-inbox/claimable') {
-    const { resolveSubmitCatalog } = await import('../lib/dropCatalog.js');
-    const live = await resolveSubmitCatalog(db);
-    const items = await listClaimableDrops(db, live.items);
-    return json({
-      event: { id: 'notable_drops', name: 'Notable Drops' },
-      items,
-    });
   }
 
   const screenshotMatch = path.match(/^\/clan\/drop-inbox\/([^/]+)\/screenshot$/);
