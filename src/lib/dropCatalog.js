@@ -4,6 +4,7 @@
  * routes and lib/pluginSeasonal.js.
  */
 
+import { createDropCatalogTable } from '../db/init.js';
 import catalogSeed from '../data/dropCatalog.seed.json';
 import { normalizeCatalogKey } from './seasonalDropSubmit.js';
 
@@ -50,40 +51,13 @@ export function isCatalogEnabled(raw) {
 }
 
 /**
+ * Creates the table if needed, then fills item ids missing from older rows.
+ *
  * @param {D1Database} db
  * @returns {Promise<void>}
  */
 async function ensureDropCatalogTable(db) {
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS drop_catalog (
-        id TEXT PRIMARY KEY,
-        boss TEXT NOT NULL,
-        item TEXT NOT NULL,
-        boss_key TEXT NOT NULL,
-        item_key TEXT NOT NULL,
-        enabled INTEGER NOT NULL DEFAULT 1,
-        base_damage REAL,
-        available_at REAL,
-        item_image_url TEXT,
-        item_id INTEGER,
-        source TEXT NOT NULL DEFAULT 'manual',
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL,
-        UNIQUE(boss_key, item_key)
-      )`,
-    )
-    .run();
-  await db
-    .prepare('ALTER TABLE drop_catalog ADD COLUMN item_id INTEGER')
-    .run()
-    .catch(() => null);
-  await db
-    .prepare(`CREATE INDEX IF NOT EXISTS idx_drop_catalog_enabled ON drop_catalog(enabled)`)
-    .run();
-  await db
-    .prepare(`CREATE INDEX IF NOT EXISTS idx_drop_catalog_boss ON drop_catalog(boss_key)`)
-    .run();
+  await createDropCatalogTable(db);
   await backfillCatalogItemIds(db);
 }
 

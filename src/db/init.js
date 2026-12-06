@@ -443,13 +443,7 @@ export async function initClanTables(db) {
     await addColumn(db, 'seasonal_events', column);
   }
 
-  // The staff-published team roster, one row per slot with members as a JSON array of RSNs.
-  // GET /plugins/seasonal/teams serves it to the plugin, which caps it at 16 slots (lib/seasonalTeams.js).
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS seasonal_teams (event_id TEXT NOT NULL, slot INTEGER NOT NULL, key TEXT, name TEXT, color TEXT, members_json TEXT NOT NULL DEFAULT '[]', updated_at TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (event_id, slot))`,
-    )
-    .run();
+  await createSeasonalTeamsTable(db);
 
   // Website sign-ups (lib/seasonalSignups.js): one row per signed-up player...
   await db
@@ -489,34 +483,7 @@ export async function initClanTables(db) {
 
   await createDropInboxTable(db);
 
-  // Bosses and items members can submit, with their seasonal damage values (lib/dropCatalog.js).
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS drop_catalog (
-        id TEXT PRIMARY KEY,
-        boss TEXT NOT NULL,
-        item TEXT NOT NULL,
-        boss_key TEXT NOT NULL,
-        item_key TEXT NOT NULL,
-        enabled INTEGER NOT NULL DEFAULT 1,
-        base_damage REAL,
-        available_at REAL,
-        item_image_url TEXT,
-        item_id INTEGER,
-        source TEXT NOT NULL DEFAULT 'manual',
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL,
-        UNIQUE(boss_key, item_key)
-      )`,
-    )
-    .run();
-  await addColumn(db, 'drop_catalog', 'item_id INTEGER');
-  await db
-    .prepare(`CREATE INDEX IF NOT EXISTS idx_drop_catalog_enabled ON drop_catalog(enabled)`)
-    .run();
-  await db
-    .prepare(`CREATE INDEX IF NOT EXISTS idx_drop_catalog_boss ON drop_catalog(boss_key)`)
-    .run();
+  await createDropCatalogTable(db);
 
   // --- Delve board (lib/delveStore.js) ---
 
@@ -857,6 +824,59 @@ export async function createDropInboxTable(db) {
     .prepare(
       'CREATE INDEX IF NOT EXISTS idx_drop_inbox_delve_team ON drop_inbox(event_id, team_slot, delve_task_id)',
     )
+    .run();
+}
+
+/**
+ * Creates seasonal_teams: the staff-published team roster, one row per slot with members as a
+ * JSON array of RSNs. GET /plugins/seasonal/teams serves it to the plugin, which shows at most 10
+ * slots (lib/seasonalTeams.js), and that lib calls this before every read and write.
+ *
+ * @param {D1Database} db - The EVENT_TRACK_DB binding.
+ * @returns {Promise<void>}
+ */
+export async function createSeasonalTeamsTable(db) {
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS seasonal_teams (event_id TEXT NOT NULL, slot INTEGER NOT NULL, key TEXT, name TEXT, color TEXT, members_json TEXT NOT NULL DEFAULT '[]', updated_at TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (event_id, slot))`,
+    )
+    .run();
+}
+
+/**
+ * Creates drop_catalog: the bosses and items members can submit, with their seasonal damage
+ * values. lib/dropCatalog.js calls it before every read and write, then backfills item ids.
+ *
+ * @param {D1Database} db - The EVENT_TRACK_DB binding.
+ * @returns {Promise<void>}
+ */
+export async function createDropCatalogTable(db) {
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS drop_catalog (
+        id TEXT PRIMARY KEY,
+        boss TEXT NOT NULL,
+        item TEXT NOT NULL,
+        boss_key TEXT NOT NULL,
+        item_key TEXT NOT NULL,
+        enabled INTEGER NOT NULL DEFAULT 1,
+        base_damage REAL,
+        available_at REAL,
+        item_image_url TEXT,
+        item_id INTEGER,
+        source TEXT NOT NULL DEFAULT 'manual',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        UNIQUE(boss_key, item_key)
+      )`,
+    )
+    .run();
+  await addColumn(db, 'drop_catalog', 'item_id INTEGER');
+  await db
+    .prepare(`CREATE INDEX IF NOT EXISTS idx_drop_catalog_enabled ON drop_catalog(enabled)`)
+    .run();
+  await db
+    .prepare(`CREATE INDEX IF NOT EXISTS idx_drop_catalog_boss ON drop_catalog(boss_key)`)
     .run();
 }
 
