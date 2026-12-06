@@ -5,8 +5,12 @@ const O = 'https://api.example';
 describe('media keys', () => {
   it('passes keys through and extracts them from legacy URLs', () => {
     expect(mediaKeyFromValue('seasonal-drops/7/a.png')).toBe('seasonal-drops/7/a.png');
-    expect(mediaKeyFromValue('https://imgs.x/seasonal-drops/7/a.png')).toBe('seasonal-drops/7/a.png');
-    expect(mediaKeyFromValue('https://x/clan/homepage-slides/file/u.webp')).toBe('homepage-slides/u.webp');
+    expect(mediaKeyFromValue('https://imgs.x/seasonal-drops/7/a.png')).toBe(
+      'seasonal-drops/7/a.png',
+    );
+    expect(mediaKeyFromValue('https://x/clan/homepage-slides/file/u.webp')).toBe(
+      'homepage-slides/u.webp',
+    );
     expect(mediaKeyFromValue('https://x/other/a.png')).toBeNull();
     expect(mediaKeyFromValue('/clan-slideshow/a.webp')).toBeNull();
     expect(mediaKeyFromValue('seasonal-drops/../x')).toBeNull();

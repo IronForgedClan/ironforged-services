@@ -17,9 +17,9 @@ describe('normalizeDropRelayTarget', () => {
 
 describe('seasonal event field aliases', () => {
   it('prefers Seasonal Event ID over plugin_keyword', () => {
-    expect(
-      pickSeasonalEventId({ seasonal_event_id: 'titans_2026', plugin_keyword: 'old' }),
-    ).toBe('titans_2026');
+    expect(pickSeasonalEventId({ seasonal_event_id: 'titans_2026', plugin_keyword: 'old' })).toBe(
+      'titans_2026',
+    );
     expect(pickSeasonalEventId({ plugin_keyword: 'if_event_list_rl_v1' })).toBe(
       'if_event_list_rl_v1',
     );

@@ -73,7 +73,9 @@ describe('screenshot helpers', () => {
     expect(validateScreenshot(null)).toBe('screenshot file is required');
     const blob = new Blob(['x'], { type: 'text/plain' });
     expect(validateScreenshot(blob, { requireImageType: true })).toMatch(/PNG/);
-    expect(validateScreenshot(new Blob(['x'], { type: 'image/png' }), { requireImageType: true })).toBeNull();
+    expect(
+      validateScreenshot(new Blob(['x'], { type: 'image/png' }), { requireImageType: true }),
+    ).toBeNull();
   });
 });
 
@@ -97,6 +99,8 @@ describe('submitSeasonalDrop inbox-first', () => {
     expect(result.body.inbox).toBe(true);
     expect(result.body.relayed).toBe(false);
     expect(result.body.submission_id).toBeTruthy();
-    expect(db.statements.some((row) => String(row.sql).includes('INSERT INTO drop_inbox'))).toBe(true);
+    expect(db.statements.some((row) => String(row.sql).includes('INSERT INTO drop_inbox'))).toBe(
+      true,
+    );
   });
 });

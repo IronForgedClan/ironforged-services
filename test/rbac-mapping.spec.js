@@ -4,8 +4,15 @@
 import { createExecutionContext, env } from 'cloudflare:test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from '../src/index.js';
-import { applyIronforgedMembershipSync, mapIronforgedRoleToRbac } from '../src/lib/ironforgedMembershipSync.js';
-import { ensureIronforgedMirrorTables, runIronforgedMirrorCron, upsertIronforgedMemberRow } from '../src/lib/ironforgedMirror.js';
+import {
+  applyIronforgedMembershipSync,
+  mapIronforgedRoleToRbac,
+} from '../src/lib/ironforgedMembershipSync.js';
+import {
+  ensureIronforgedMirrorTables,
+  runIronforgedMirrorCron,
+  upsertIronforgedMemberRow,
+} from '../src/lib/ironforgedMirror.js';
 import { isSuperAdmin } from '../src/utils/auth.js';
 import { seedIronforgedRbacDefaults } from '../src/db/init.js';
 import { apiRequest, initTestTables, seedAuthUser } from './helpers.js';
@@ -48,7 +55,12 @@ describe('role editor is gone', () => {
 });
 
 const hasRole = async (db, id, role) =>
-  (await db.prepare('SELECT 1 AS x FROM rbac_user_roles WHERE discord_id = ? AND role_id = ?').bind(id, role).first())?.x === 1;
+  (
+    await db
+      .prepare('SELECT 1 AS x FROM rbac_user_roles WHERE discord_id = ? AND role_id = ?')
+      .bind(id, role)
+      .first()
+  )?.x === 1;
 
 describe('admirals revocation', () => {
   it('a leader who becomes Member loses admirals on a roster sync', async () => {
@@ -60,8 +72,15 @@ describe('admirals revocation', () => {
     await seedAuthUser(testEnv, { discordId: id, permissions: [] });
     await testEnv.AUTH_DB.prepare(
       "INSERT OR IGNORE INTO rbac_user_roles (discord_id, role_id, granted_by) VALUES (?, 'admirals', 'ironforged-sync')",
-    ).bind(id).run();
-    await upsertIronforgedMemberRow(testEnv.EVENT_TRACK_DB, { id: 'm-adm', discord_id: id, nickname: 'Ex Leader', role: 'Member' });
+    )
+      .bind(id)
+      .run();
+    await upsertIronforgedMemberRow(testEnv.EVENT_TRACK_DB, {
+      id: 'm-adm',
+      discord_id: id,
+      nickname: 'Ex Leader',
+      role: 'Member',
+    });
     await applyIronforgedMembershipSync(testEnv);
     expect(await hasRole(testEnv.AUTH_DB, id, 'admirals')).toBe(false);
   });
@@ -69,17 +88,29 @@ describe('admirals revocation', () => {
 
 describe('Iron Forged outage', () => {
   it('keeps row-derived and existing grants when the fetch fails', async () => {
-    const testEnv = { ...env, IRONFORGED_DEV_API_KEY: 'test-key', IRONFORGED_API_BASE: 'https://if.test', JWT_SECRET: 'x' };
+    const testEnv = {
+      ...env,
+      IRONFORGED_DEV_API_KEY: 'test-key',
+      IRONFORGED_API_BASE: 'https://if.test',
+      JWT_SECRET: 'x',
+    };
     await initTestTables(testEnv);
     await ensureIronforgedMirrorTables(testEnv.EVENT_TRACK_DB);
     await seedIronforgedRbacDefaults(testEnv.AUTH_DB);
     const id = '200000000000000009';
     await seedAuthUser(testEnv, { discordId: id, permissions: [] });
-    await upsertIronforgedMemberRow(testEnv.EVENT_TRACK_DB, { id: 'm-out', discord_id: id, nickname: 'Out Age', role: 'Leadership' });
+    await upsertIronforgedMemberRow(testEnv.EVENT_TRACK_DB, {
+      id: 'm-out',
+      discord_id: id,
+      nickname: 'Out Age',
+      role: 'Leadership',
+    });
     await applyIronforgedMembershipSync(testEnv); // row-derived grant: admirals
     await testEnv.AUTH_DB.prepare(
       "INSERT OR IGNORE INTO rbac_user_roles (discord_id, role_id, granted_by) VALUES (?, 'staff', 'ironforged-sync')",
-    ).bind(id).run();
+    )
+      .bind(id)
+      .run();
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('down', { status: 503 }));
     await runIronforgedMirrorCron(testEnv, { force: true });
     expect(await hasRole(testEnv.AUTH_DB, id, 'admirals')).toBe(true);

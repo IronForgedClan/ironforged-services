@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { initMetrics, recordCron, resetMetricsForTests, routeGroup, serviceForHost, statusBucket } from './metrics.js';
+import {
+  initMetrics,
+  recordCron,
+  resetMetricsForTests,
+  routeGroup,
+  serviceForHost,
+  statusBucket,
+} from './metrics.js';
 
 afterEach(() => {
   resetMetricsForTests();
@@ -35,9 +42,14 @@ describe('initMetrics', () => {
   it('counts outbound calls by service and feature, and cron outcomes', async () => {
     const points = [];
     const sink = { writeDataPoint: (p) => points.push(p) };
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 429 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 429 })),
+    );
     initMetrics({ METRICS: sink });
-    await fetch('https://api.wiseoldman.net/v2/players/a', { headers: { 'User-Agent': 'IronForged-Profile/1.0' } });
+    await fetch('https://api.wiseoldman.net/v2/players/a', {
+      headers: { 'User-Agent': 'IronForged-Profile/1.0' },
+    });
     await fetch('https://runite.ironforged.cc/score/a');
     recordCron('forge_heat', { skipped: 'fresh' }, 3);
 

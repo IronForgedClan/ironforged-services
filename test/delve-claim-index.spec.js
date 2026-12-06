@@ -19,6 +19,8 @@ describe('delve claim status index', () => {
     )
       .bind('e', 1, null)
       .all();
-    expect(results.map((r) => r.detail).join(' | ')).toMatch(/USING INDEX idx_drop_inbox_delve_team/);
+    expect(results.map((r) => r.detail).join(' | ')).toMatch(
+      /USING INDEX idx_drop_inbox_delve_team/,
+    );
   });
 });

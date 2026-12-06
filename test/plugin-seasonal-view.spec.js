@@ -13,7 +13,8 @@ let testEnv;
 
 const iso = (offsetMs) => new Date(Date.now() + offsetMs).toISOString();
 const call = (req) => worker.fetch(req, testEnv, createExecutionContext());
-const view = (q, host = 'api.ironforged.dev') => call(new Request(`https://${host}/plugins/seasonal/view${q}`));
+const view = (q, host = 'api.ironforged.dev') =>
+  call(new Request(`https://${host}/plugins/seasonal/view${q}`));
 
 async function setEvent({ starts = -H, ends = H, type = 'delve' } = {}) {
   await db().prepare('DELETE FROM seasonal_events').run();
@@ -33,14 +34,21 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  for (const t of ['delve_tasks', 'delve_boards', 'drop_inbox']) await db().prepare(`DELETE FROM ${t}`).run();
+  for (const t of ['delve_tasks', 'delve_boards', 'drop_inbox'])
+    await db().prepare(`DELETE FROM ${t}`).run();
   await saveSeasonalTeams(db(), EV, [
     { slot: 1, name: 'Team A', color: '#ff0000', members: ['Alpha', 'Two Word'] },
     { slot: 2, name: 'Team B', color: '#0000ff', members: ['Bravo'] },
   ]);
   for (let r = 1; r <= 9; r++) {
     for (let i = 0; i < 15; i++) {
-      await saveDelveTask(db(), EV, { id: `t-${r}-${i}`, row_index: r, title: `SECRET-${r}-${i}`, description: `desc ${r}-${i}`, proof_hint: `hint ${r}-${i}` });
+      await saveDelveTask(db(), EV, {
+        id: `t-${r}-${i}`,
+        row_index: r,
+        title: `SECRET-${r}-${i}`,
+        description: `desc ${r}-${i}`,
+        proof_hint: `hint ${r}-${i}`,
+      });
     }
   }
   await generateDelveBoards(db(), EV, [1, 2]);
@@ -59,15 +67,28 @@ describe('GET /plugins/seasonal/view', () => {
     expect(body.summary).toEqual([{ label: 'Tiles', value: '0 / 135' }]);
     expect(body.web_url).toBe('https://ironforged.dev/seasonal-event');
     expect(body.pieces.map((p) => p.type)).toEqual(['header', 'grid']);
-    expect(body.pieces[0]).toMatchObject({ swatch: '#ff0000', title: 'Team A', right: '0 / 135 tiles' });
+    expect(body.pieces[0]).toMatchObject({
+      swatch: '#ff0000',
+      title: 'Team A',
+      right: '0 / 135 tiles',
+    });
     const grid = body.pieces[1];
     expect(grid).toMatchObject({ rows: 9, cols: 15, cell_size: 44, gap: 4 });
-    expect(grid.styles.completed).toEqual({ border: '#10b981ff', fill: '#10b9814d', mark: '✓', text: '#ffffffff' });
+    expect(grid.styles.completed).toEqual({
+      border: '#10b981ff',
+      fill: '#10b9814d',
+      mark: '✓',
+      text: '#ffffffff',
+    });
     expect(grid.styles.locked).toMatchObject({ border: '#3a2a24ff', fill: '#00000066' });
     expect(grid.cells.filter((c) => c.state === 'open')).toHaveLength(15);
     for (let i = 0; i < 15; i++) expect(text).not.toContain(`SECRET-2-${i}`);
     const open = grid.cells.find((c) => c.state === 'open');
-    expect(open.detail).toMatchObject({ title: expect.stringMatching(/^SECRET-1-/), body: expect.any(String), hint: expect.any(String) });
+    expect(open.detail).toMatchObject({
+      title: expect.stringMatching(/^SECRET-1-/),
+      body: expect.any(String),
+      hint: expect.any(String),
+    });
     const locked = grid.cells.find((c) => c.state === 'locked');
     expect(Object.keys(locked).sort()).toEqual(['col', 'row', 'state']);
   });
@@ -130,10 +151,25 @@ describe('GET /plugins/seasonal/view', () => {
   });
 
   it('multi-count open tile labels approved/required', async () => {
-    const tile = (await getDelveBoard(db(), EV, 1)).find((x) => x.row_index === 1 && x.col_index === 0);
-    await db().prepare('UPDATE delve_tasks SET required_count = 3 WHERE id = ?').bind(tile.task_id).run();
-    const id = await insertDropInbox(db(), { rsn: 'a', boss: 'b', item: 'i', event_id: EV, team_slot: 1, delve_task_id: tile.task_id });
-    await db().prepare("UPDATE drop_inbox SET reviewed_status = 'approved' WHERE id = ?").bind(id).run();
+    const tile = (await getDelveBoard(db(), EV, 1)).find(
+      (x) => x.row_index === 1 && x.col_index === 0,
+    );
+    await db()
+      .prepare('UPDATE delve_tasks SET required_count = 3 WHERE id = ?')
+      .bind(tile.task_id)
+      .run();
+    const id = await insertDropInbox(db(), {
+      rsn: 'a',
+      boss: 'b',
+      item: 'i',
+      event_id: EV,
+      team_slot: 1,
+      delve_task_id: tile.task_id,
+    });
+    await db()
+      .prepare("UPDATE drop_inbox SET reviewed_status = 'approved' WHERE id = ?")
+      .bind(id)
+      .run();
     const body = await (await view('?rsn=Alpha')).json();
     const cell = body.pieces[1].cells.find((c) => c.row === 1 && c.col === 0);
     expect(cell.state).toBe('open');

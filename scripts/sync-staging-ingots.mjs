@@ -17,7 +17,12 @@ const PROD_DB = 'event_tracking';
 const STAGING_DB = 'event_tracking-dev';
 const COLS = ['member_id', 'discord_id', 'nickname', 'ingots', 'synced_at'];
 
-const q = (v) => (v === null || v === undefined ? 'NULL' : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
+const q = (v) =>
+  v === null || v === undefined
+    ? 'NULL'
+    : typeof v === 'number'
+      ? String(v)
+      : `'${String(v).replace(/'/g, "''")}'`;
 
 /** One upsert per row; keyed on member_id, which both mirrors take from the same Iron Forged member ids. */
 export function buildUpsertSql(rows) {
@@ -32,20 +37,36 @@ export function buildUpsertSql(rows) {
 
 // Self-check: quoting survives an apostrophe and nulls stay NULL.
 assert.equal(
-  buildUpsertSql([{ member_id: 'm1', discord_id: null, nickname: "O'Brien", ingots: 5, synced_at: 't' }]).split(' VALUES ')[1].split(' ON ')[0],
+  buildUpsertSql([
+    { member_id: 'm1', discord_id: null, nickname: "O'Brien", ingots: 5, synced_at: 't' },
+  ])
+    .split(' VALUES ')[1]
+    .split(' ON ')[0],
   "('m1', NULL, 'O''Brien', 5, 't')",
 );
 
 // Windows needs a shell to find npx.cmd, and the shell splits on spaces, so quote those args there.
 const WIN = process.platform === 'win32';
 const wrangler = (args) =>
-  execFileSync('npx', ['wrangler', ...args].map((a) => (WIN && /\s/.test(a) ? `"${a}"` : a)), {
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-    shell: WIN,
-  });
+  execFileSync(
+    'npx',
+    ['wrangler', ...args].map((a) => (WIN && /\s/.test(a) ? `"${a}"` : a)),
+    {
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+      shell: WIN,
+    },
+  );
 
-const out = wrangler(['d1', 'execute', PROD_DB, '--remote', '--json', '--command', `SELECT ${COLS.join(', ')} FROM ironforged_ingots`]);
+const out = wrangler([
+  'd1',
+  'execute',
+  PROD_DB,
+  '--remote',
+  '--json',
+  '--command',
+  `SELECT ${COLS.join(', ')} FROM ironforged_ingots`,
+]);
 const rows = JSON.parse(out)[0]?.results ?? [];
 if (!rows.length) {
   console.log('prod returned no ingot rows; nothing written');
@@ -56,6 +77,8 @@ const file = join(mkdtempSync(join(tmpdir(), 'ingots-')), 'upsert.sql');
 writeFileSync(file, buildUpsertSql(rows));
 const writeArgs = ['d1', 'execute', STAGING_DB, '--env', 'staging', '--remote', '--file', file];
 // Guard: the only write this script makes is to the staging database.
-assert.ok(writeArgs.includes('--env') && writeArgs.includes(STAGING_DB) && !writeArgs.includes(PROD_DB));
+assert.ok(
+  writeArgs.includes('--env') && writeArgs.includes(STAGING_DB) && !writeArgs.includes(PROD_DB),
+);
 wrangler(writeArgs);
 console.log(`copied ${rows.length} ingot balances prod → staging`);

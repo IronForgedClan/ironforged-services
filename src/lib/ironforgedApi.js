@@ -110,8 +110,7 @@ export async function ironforgedGet(env, path, opts = {}) {
     } catch {
       /* non-JSON */
     }
-    const requestId =
-      res.headers.get('X-Request-ID') || body?.meta?.request_id || null;
+    const requestId = res.headers.get('X-Request-ID') || body?.meta?.request_id || null;
     const retryAfterRaw = res.headers.get('Retry-After');
     const retryAfterSec = retryAfterRaw != null ? Number(retryAfterRaw) : null;
 

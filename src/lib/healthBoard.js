@@ -68,11 +68,20 @@ function apiDetail(health) {
 async function probe(fetchImpl, url) {
   const start = Date.now();
   try {
-    const res = await fetchImpl(url, { cache: 'no-store', signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
+    const res = await fetchImpl(url, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+    });
     const body = await res.json().catch(() => null);
     return { ok: res.ok, httpStatus: res.status, body, latencyMs: Date.now() - start };
   } catch (err) {
-    return { ok: false, httpStatus: null, body: null, latencyMs: Date.now() - start, error: err?.name === 'TimeoutError' ? 'timed out' : 'unreachable' };
+    return {
+      ok: false,
+      httpStatus: null,
+      body: null,
+      latencyMs: Date.now() - start,
+      error: err?.name === 'TimeoutError' ? 'timed out' : 'unreachable',
+    };
   }
 }
 
@@ -115,10 +124,14 @@ export function cronRows(ticks) {
   return CRON_JOBS.map(([job, label]) => {
     const mine = ticks.filter((t) => t.job === job);
     const total = mine.reduce((sum, t) => sum + Number(t.n || 0), 0);
-    const failed = mine.filter((t) => t.outcome === 'error').reduce((sum, t) => sum + Number(t.n || 0), 0);
+    const failed = mine
+      .filter((t) => t.outcome === 'error')
+      .reduce((sum, t) => sum + Number(t.n || 0), 0);
     /** @type {HealthStatus} */
-    const status = total === 0 ? 'idle' : failed === total ? 'down' : failed > 0 ? 'degraded' : 'ok';
-    const detail = total === 0 ? 'no ticks in 24h' : `${total} ticks${failed ? ` · ${failed} failed` : ''}`;
+    const status =
+      total === 0 ? 'idle' : failed === total ? 'down' : failed > 0 ? 'degraded' : 'ok';
+    const detail =
+      total === 0 ? 'no ticks in 24h' : `${total} ticks${failed ? ` · ${failed} failed` : ''}`;
     return { id: `cron-${job}`, group: 'service', label, status, detail };
   });
 }
@@ -134,8 +147,10 @@ export function pluginRow(buckets) {
   const calls = sum(() => true);
   const failed = sum((b) => b.bucket === '5xx' || b.bucket === 'error');
   /** @type {HealthStatus} */
-  const status = calls === 0 ? 'idle' : failed === calls ? 'down' : failed / calls > 0.2 ? 'degraded' : 'ok';
-  const detail = calls === 0 ? 'no requests in 24h' : `${calls} requests${failed ? ` · ${failed} failed` : ''}`;
+  const status =
+    calls === 0 ? 'idle' : failed === calls ? 'down' : failed / calls > 0.2 ? 'degraded' : 'ok';
+  const detail =
+    calls === 0 ? 'no requests in 24h' : `${calls} requests${failed ? ` · ${failed} failed` : ''}`;
   return { id: 'plugins', group: 'service', label: 'Plugin endpoints', status, detail };
 }
 
@@ -148,7 +163,10 @@ export function pluginRow(buckets) {
  *   A null (or missing) count list means it couldn't be read; those rows are then left out.
  * @returns {Promise<{ checkedAt: string, environment: 'prod' | 'staging', rows: HealthRow[] }>}
  */
-export async function buildHealthBoard(env, { selfHealth, fetchImpl = fetch, outbound, crons = null, plugins = null }) {
+export async function buildHealthBoard(
+  env,
+  { selfHealth, fetchImpl = fetch, outbound, crons = null, plugins = null },
+) {
   const self = env.ENVIRONMENT === 'production' ? 'prod' : 'staging';
   const other = self === 'prod' ? 'staging' : 'prod';
   const h = siteHosts(env);
@@ -226,8 +244,11 @@ export async function buildHealthBoard(env, { selfHealth, fetchImpl = fetch, out
     },
   ];
   if (mirror) {
-    const age = Number.isFinite(mirror.newest_age_ms) ? `updated ${ago(mirror.newest_age_ms)} ago · ` : '';
-    const summary = mirror.error || `${age}${Number(mirror.score_count || 0).toLocaleString('en-US')} scores`;
+    const age = Number.isFinite(mirror.newest_age_ms)
+      ? `updated ${ago(mirror.newest_age_ms)} ago · `
+      : '';
+    const summary =
+      mirror.error || `${age}${Number(mirror.score_count || 0).toLocaleString('en-US')} scores`;
     rows.push({
       id: 'mirror',
       group: 'service',

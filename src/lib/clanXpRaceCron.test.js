@@ -26,7 +26,9 @@ describe('planXpRaceCronTick', () => {
 
   it('starts a new pass when the snapshot is older than the refresh window', () => {
     const staleAt = new Date(NOW - XP_RACE_CRON_REFRESH_MS - 1000).toISOString();
-    expect(planXpRaceCronTick({ active: false, phase: 'done' }, { computedAt: staleAt }, NOW)).toEqual({
+    expect(
+      planXpRaceCronTick({ active: false, phase: 'done' }, { computedAt: staleAt }, NOW),
+    ).toEqual({
       action: 'start',
       reason: 'stale',
     });

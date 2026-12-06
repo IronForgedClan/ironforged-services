@@ -89,7 +89,6 @@ describe('stampXpRaceEndedAt', () => {
     expect(stale).toBeNull();
     expect(db.state.endedAt).toBeNull();
   });
-
 });
 
 /**

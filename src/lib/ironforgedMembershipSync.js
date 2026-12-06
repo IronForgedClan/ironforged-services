@@ -23,10 +23,7 @@ export const IF_MANAGED_ROLE_IDS = new Set([
  * Team workspace roles are Discord/User-Management owned (not IF-managed), so they are
  * already left alone by IF sync without being listed here.
  */
-export const IF_PROTECTED_ROLE_IDS = new Set([
-  'super_admin',
-  'developer',
-]);
+export const IF_PROTECTED_ROLE_IDS = new Set(['super_admin', 'developer']);
 
 /**
  * IF API `role` string (lowercased) → RBAC role id.

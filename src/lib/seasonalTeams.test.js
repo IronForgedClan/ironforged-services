@@ -40,13 +40,18 @@ describe('normalizeTeams', () => {
   });
 
   it('honours explicit slots and returns them sorted', () => {
-    const { teams } = normalizeTeams([{ slot: 3, name: 'C' }, { slot: 1, name: 'A' }]);
+    const { teams } = normalizeTeams([
+      { slot: 3, name: 'C' },
+      { slot: 1, name: 'A' },
+    ]);
     expect(teams.map((t) => t.slot)).toEqual([1, 3]);
     expect(teams[0].name).toBe('A');
   });
 
   it('accepts members and players, normalizing mixed entry shapes', () => {
-    const { teams } = normalizeTeams([{ members: ['Alice', { rsn: 'Bob' }, { name: 'Carol' }, '  '] }]);
+    const { teams } = normalizeTeams([
+      { members: ['Alice', { rsn: 'Bob' }, { name: 'Carol' }, '  '] },
+    ]);
     expect(teams[0].members).toEqual(['Alice', 'Bob', 'Carol']);
     const viaPlayers = normalizeTeams([{ players: ['Dave'] }]);
     expect(viaPlayers.teams[0].members).toEqual(['Dave']);

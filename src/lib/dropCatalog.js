@@ -317,7 +317,9 @@ export async function upsertDropCatalogItem(db, input) {
         input.enabled == null ? existing.enabled : enabled,
         input.base_damage == null ? existing.base_damage : toNumberOrNull(input.base_damage),
         input.available_at == null ? existing.available_at : toNumberOrNull(input.available_at),
-        input.item_image_url == null ? existing.item_image_url : String(input.item_image_url || '').trim() || null,
+        input.item_image_url == null
+          ? existing.item_image_url
+          : String(input.item_image_url || '').trim() || null,
         input.item_id == null ? existing.item_id : toNumberOrNull(input.item_id),
         input.source || existing.source || 'manual',
         now,
@@ -387,7 +389,9 @@ export async function backfillCatalogItemIds(db) {
     const itemId = idByKey.get(String(row.item_key || ''));
     if (itemId == null) continue;
     statements.push(
-      db.prepare('UPDATE drop_catalog SET item_id = ?, updated_at = ? WHERE id = ?').bind(itemId, now, row.id),
+      db
+        .prepare('UPDATE drop_catalog SET item_id = ?, updated_at = ? WHERE id = ?')
+        .bind(itemId, now, row.id),
     );
   }
   if (!statements.length) return 0;

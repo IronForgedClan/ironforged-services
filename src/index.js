@@ -2,10 +2,10 @@
  * =============================================================================
  * ironforged-services - Cloudflare Worker
  * =============================================================================
- * 
+ *
  * Iron Forged clan API. Modular architecture with separate
  * route handlers for better maintainability and testability.
- * 
+ *
  * Routes (website gateway — api.<SITE_DOMAIN>):
  * - /health, /           - Health check and API info
  * - /auth/*              - Discord OAuth2 authentication
@@ -23,11 +23,11 @@
  * - /plugins/seasonal    - Drop catalog (serves while catalog exists, even if event ended)
  * - /plugins/seasonal/drops - Plugin drop submit → D1 inbox (passphrase or Bearer JWT)
  * Website gateway also exposes /clan/drop-inbox for staff review.
- * 
+ *
  * Databases:
  * - AUTH_DB (D1)         - Auth, RBAC, sessions
  * - EVENT_TRACK_DB (D1)  - Clan data, OSRS automation, attendance
- * 
+ *
  * @version see version.json
  */
 
@@ -42,10 +42,7 @@ import { handleHealthRoutes } from './routes/health.js';
 import { handleMediaRoutes } from './routes/media.js';
 import { handleAuthRoutes } from './routes/auth.js';
 import { handleAdminRoutes } from './routes/admin.js';
-import {
-  handleClanRoutes,
-  runSheetMirrorCron,
-} from './routes/clan.js';
+import { handleClanRoutes, runSheetMirrorCron } from './routes/clan.js';
 import { runIronforgedMirrorCron } from './lib/ironforgedMirror.js';
 import { runAttendanceNameSyncCron } from './lib/attendanceNameSync.js';
 import { handleOsrsRoutes } from './routes/osrs.js';
@@ -155,7 +152,6 @@ const worker = {
       }
 
       return withCors(error('Not found', 404), request, env);
-
     } catch (err) {
       console.error('Unhandled error:', err);
       return withCors(error(`Internal server error: ${err.message}`, 500), request, env);

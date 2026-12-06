@@ -13,12 +13,14 @@ import {
 } from '../src/lib/homepageSlides.js';
 
 const db = () => env.EVENT_TRACK_DB;
-const ids = async (opts = { includeHidden: true }) => (await listSlides(db(), opts)).map((s) => s.id);
+const ids = async (opts = { includeHidden: true }) =>
+  (await listSlides(db(), opts)).map((s) => s.id);
 
 let testEnv;
 const tokens = {};
 const call = (r) => worker.fetch(r, testEnv, createExecutionContext());
-const req = (path, who, method = 'GET', body) => call(apiRequest(path, { token: tokens[who], method, body }));
+const req = (path, who, method = 'GET', body) =>
+  call(apiRequest(path, { token: tokens[who], method, body }));
 const upload = (who, file, caption = '') => {
   const form = new FormData();
   form.append('file', file);
@@ -32,17 +34,25 @@ const upload = (who, file, caption = '') => {
   );
 };
 const png = (bytes = 64) => new File([new Uint8Array(bytes)], 'shot.png', { type: 'image/png' });
-const r2Keys = async () => (await env.SUBMISSIONS_BUCKET.list({ prefix: 'homepage-slides/' })).objects.map((o) => o.key);
+const r2Keys = async () =>
+  (await env.SUBMISSIONS_BUCKET.list({ prefix: 'homepage-slides/' })).objects.map((o) => o.key);
 
 beforeAll(async () => {
   testEnv = { ...env, JWT_SECRET: env.JWT_SECRET || 'test-jwt-secret' };
   await initTestTables(testEnv);
-  const seed = async (key, id, opts) => (tokens[key] = (await seedAuthUser(testEnv, { discordId: id, ...opts })).token);
-  await seed('editor', '400000000000000001', { roleNames: ['brigadier'], permissions: ['is_events_team_member'] });
+  const seed = async (key, id, opts) =>
+    (tokens[key] = (await seedAuthUser(testEnv, { discordId: id, ...opts })).token);
+  await seed('editor', '400000000000000001', {
+    roleNames: ['brigadier'],
+    permissions: ['is_events_team_member'],
+  });
   await seed('editorByRole', '400000000000000002', { roleNames: ['Brigadiers', 'Events Team'] });
   await seed('brigNoTeam', '400000000000000003', { roleNames: ['brigadier'] });
   await seed('marshalNoTeam', '400000000000000004', { roleNames: ['marshal'] });
-  await seed('staffOnTeam', '400000000000000005', { roleNames: ['staff'], permissions: ['is_events_team_member'] });
+  await seed('staffOnTeam', '400000000000000005', {
+    roleNames: ['staff'],
+    permissions: ['is_events_team_member'],
+  });
 });
 
 async function reset() {
@@ -63,13 +73,19 @@ describe('homepage slide store', () => {
       r2_key: null,
       hidden: false,
     });
-    expect(slides.find((s) => s.caption === 'Olm goes down')?.image_url).toBe('/clan-slideshow/olm%20burn.webp');
+    expect(slides.find((s) => s.caption === 'Olm goes down')?.image_url).toBe(
+      '/clan-slideshow/olm%20burn.webp',
+    );
     await ensureHomepageSeed(db());
     expect(await ids()).toHaveLength(14);
   });
 
   it('seeds once even when two first requests race', async () => {
-    await Promise.all([ensureHomepageSeed(db()), ensureHomepageSeed(db()), ensureHomepageSeed(db())]);
+    await Promise.all([
+      ensureHomepageSeed(db()),
+      ensureHomepageSeed(db()),
+      ensureHomepageSeed(db()),
+    ]);
     expect(await ids()).toHaveLength(14);
   });
 
@@ -81,10 +97,23 @@ describe('homepage slide store', () => {
   });
 
   it('appends, hides, and lists visible only when asked', async () => {
-    const a = await addSlide(db(), { image_url: 'https://x/a.png', r2_key: 'homepage-slides/a.png', caption: 'A', created_by: '1' });
-    const b = await addSlide(db(), { image_url: 'https://x/b.png', r2_key: null, caption: null, created_by: '1' });
+    const a = await addSlide(db(), {
+      image_url: 'https://x/a.png',
+      r2_key: 'homepage-slides/a.png',
+      caption: 'A',
+      created_by: '1',
+    });
+    const b = await addSlide(db(), {
+      image_url: 'https://x/b.png',
+      r2_key: null,
+      caption: null,
+      created_by: '1',
+    });
     expect(await ids()).toEqual([a.id, b.id]);
-    expect(await updateSlide(db(), a.id, { hidden: true, caption: 'A2' })).toMatchObject({ hidden: true, caption: 'A2' });
+    expect(await updateSlide(db(), a.id, { hidden: true, caption: 'A2' })).toMatchObject({
+      hidden: true,
+      caption: 'A2',
+    });
     expect(await ids({ includeHidden: false })).toEqual([b.id]);
     expect(await updateSlide(db(), 'missing', { caption: 'x' })).toBeNull();
   });
@@ -102,7 +131,11 @@ describe('homepage slide store', () => {
   });
 
   it('returns the removed row so its R2 object can be deleted', async () => {
-    const a = await addSlide(db(), { image_url: 'a', r2_key: 'homepage-slides/a.png', caption: null });
+    const a = await addSlide(db(), {
+      image_url: 'a',
+      r2_key: 'homepage-slides/a.png',
+      caption: null,
+    });
     expect(await deleteSlide(db(), a.id)).toMatchObject({ r2_key: 'homepage-slides/a.png' });
     expect(await deleteSlide(db(), a.id)).toBeNull();
   });
@@ -151,7 +184,10 @@ describe('homepage slide routes', () => {
     // Served through the API (staging storage has no public address), cached for a year.
     const name = slide.r2_key.slice('homepage-slides/'.length);
     expect(slide.imageUrl).toBe(`https://api.example.com/media/${slide.r2_key}`);
-    const stored = await db().prepare('SELECT image_url FROM homepage_slides WHERE id = ?').bind(slide.id).first();
+    const stored = await db()
+      .prepare('SELECT image_url FROM homepage_slides WHERE id = ?')
+      .bind(slide.id)
+      .first();
     expect(stored.image_url).toBe(slide.r2_key);
     const viaMedia = await req(`/media/${slide.r2_key}`);
     expect(viaMedia.status).toBe(200);
@@ -166,7 +202,10 @@ describe('homepage slide routes', () => {
     expect(await r2Keys()).toEqual([slide.r2_key]);
 
     expect((await upload('editor', png(10 * 1024 * 1024 + 1))).status).toBe(400);
-    expect((await upload('editor', new File([new Uint8Array(8)], 'a.gif', { type: 'image/gif' }))).status).toBe(400);
+    expect(
+      (await upload('editor', new File([new Uint8Array(8)], 'a.gif', { type: 'image/gif' })))
+        .status,
+    ).toBe(400);
     expect((await upload('editor', png(), 'x'.repeat(121))).status).toBe(400);
     expect(await r2Keys()).toHaveLength(1);
   });
@@ -174,18 +213,29 @@ describe('homepage slide routes', () => {
   it('edits, reorders and removes; the public list follows', async () => {
     await req('/clan/homepage-slides');
     const { slide } = await (await upload('editor', png(), 'Mine')).json();
-    const all = async () => (await (await req('/clan/homepage-slides/all', 'editor')).json()).slides;
-    const publicIds = async () => (await (await req('/clan/homepage-slides')).json()).slides.map((s) => s.id);
+    const all = async () =>
+      (await (await req('/clan/homepage-slides/all', 'editor')).json()).slides;
+    const publicIds = async () =>
+      (await (await req('/clan/homepage-slides')).json()).slides.map((s) => s.id);
 
-    const patched = await req(`/clan/homepage-slides/${slide.id}`, 'editor', 'PATCH', { caption: 'Edited', hidden: true });
+    const patched = await req(`/clan/homepage-slides/${slide.id}`, 'editor', 'PATCH', {
+      caption: 'Edited',
+      hidden: true,
+    });
     expect(await patched.json()).toMatchObject({ slide: { caption: 'Edited', hidden: true } });
     expect(await publicIds()).not.toContain(slide.id);
-    expect((await req('/clan/homepage-slides/missing', 'editor', 'PATCH', { caption: 'x' })).status).toBe(404);
+    expect(
+      (await req('/clan/homepage-slides/missing', 'editor', 'PATCH', { caption: 'x' })).status,
+    ).toBe(404);
 
     const ids = (await all()).map((s) => s.id);
-    expect((await req('/clan/homepage-slides/order', 'editor', 'PUT', { ids: ids.slice(1) })).status).toBe(400);
+    expect(
+      (await req('/clan/homepage-slides/order', 'editor', 'PUT', { ids: ids.slice(1) })).status,
+    ).toBe(400);
     const flipped = [...ids].reverse();
-    expect((await req('/clan/homepage-slides/order', 'editor', 'PUT', { ids: flipped })).status).toBe(200);
+    expect(
+      (await req('/clan/homepage-slides/order', 'editor', 'PUT', { ids: flipped })).status,
+    ).toBe(200);
     expect((await all()).map((s) => s.id)).toEqual(flipped);
 
     await req(`/clan/homepage-slides/${slide.id}`, 'editor', 'PATCH', { hidden: false });

@@ -70,7 +70,14 @@ var TIMESTAMP_HEADER = 'submitted_at';
  * Header aliases treated as the submission-time column. If any of these already exist on a tab we
  * reuse it instead of adding a second timestamp column.
  */
-var TIMESTAMP_HEADER_KEYS = ['submitted_at', 'timestamp', 'created_at', 'time', 'datetime', 'date_time'];
+var TIMESTAMP_HEADER_KEYS = [
+  'submitted_at',
+  'timestamp',
+  'created_at',
+  'time',
+  'datetime',
+  'date_time',
+];
 
 /** Allowed review states, surfaced as a dropdown on the reviewed_status column. */
 var STATUS_OPTIONS = ['Approved', 'Pending', 'Rejected'];
@@ -156,7 +163,7 @@ function parsePayload_(e) {
       // Fall through to form params below.
     }
   }
-  return (e && e.parameter) ? e.parameter : {};
+  return e && e.parameter ? e.parameter : {};
 }
 
 /**
@@ -467,7 +474,10 @@ function mapSheetTeamId_(value, scoreboard) {
  * @returns {string} Slugified value.
  */
 function slugifyTeam_(value) {
-  return String(value == null ? '' : value).trim().toLowerCase().replace(/\s+/g, '_');
+  return String(value == null ? '' : value)
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '_');
 }
 
 /**

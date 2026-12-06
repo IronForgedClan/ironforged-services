@@ -84,7 +84,11 @@ export async function ensureDropInboxTable(db) {
     .prepare(`CREATE INDEX IF NOT EXISTS idx_drop_inbox_created ON drop_inbox(created_at)`)
     .run();
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_drop_inbox_rsn ON drop_inbox(rsn)`).run();
-  for (const col of ['team_slot INTEGER', 'delve_task_id TEXT', 'delve_pet INTEGER NOT NULL DEFAULT 0']) {
+  for (const col of [
+    'team_slot INTEGER',
+    'delve_task_id TEXT',
+    'delve_pet INTEGER NOT NULL DEFAULT 0',
+  ]) {
     try {
       await db.prepare(`ALTER TABLE drop_inbox ADD COLUMN ${col}`).run();
     } catch {
@@ -98,7 +102,11 @@ export async function ensureDropInboxTable(db) {
     )
     .run();
   // Every Delve board load counts one team's claims; without this it walks every pending/approved drop.
-  await db.prepare('CREATE INDEX IF NOT EXISTS idx_drop_inbox_delve_team ON drop_inbox(event_id, team_slot, delve_task_id)').run();
+  await db
+    .prepare(
+      'CREATE INDEX IF NOT EXISTS idx_drop_inbox_delve_team ON drop_inbox(event_id, team_slot, delve_task_id)',
+    )
+    .run();
   dropInboxReady = true;
 }
 
@@ -249,13 +257,17 @@ export function buildDropInboxListQuery(filters = {}) {
   const clauses = ['1=1'];
   const params = [];
 
-  const status = String(filters.status || 'pending').trim().toLowerCase();
+  const status = String(filters.status || 'pending')
+    .trim()
+    .toLowerCase();
   if (status && status !== 'all' && DROP_INBOX_STATUSES.includes(status)) {
     clauses.push('reviewed_status = ?');
     params.push(status);
   }
 
-  const source = String(filters.source || '').trim().toLowerCase();
+  const source = String(filters.source || '')
+    .trim()
+    .toLowerCase();
   if (source === 'delve') {
     clauses.push('delve_task_id IS NOT NULL');
   } else if (DROP_INBOX_SOURCES.includes(source)) {
@@ -267,9 +279,7 @@ export function buildDropInboxListQuery(filters = {}) {
   const q = String(filters.q || '').trim();
   if (q) {
     const like = `%${escapeLike(q)}%`;
-    clauses.push(
-      `(rsn LIKE ? ESCAPE '\\' OR boss LIKE ? ESCAPE '\\' OR item LIKE ? ESCAPE '\\')`,
-    );
+    clauses.push(`(rsn LIKE ? ESCAPE '\\' OR boss LIKE ? ESCAPE '\\' OR item LIKE ? ESCAPE '\\')`);
     params.push(like, like, like);
   }
 
@@ -306,8 +316,14 @@ export async function listDropInbox(db, filters = {}) {
   await ensureDropInboxTable(db);
   const query = buildDropInboxListQuery(filters);
   const [rows, count] = await Promise.all([
-    db.prepare(query.sql).bind(...query.params, query.limit, query.offset).all(),
-    db.prepare(query.countSql).bind(...query.params).first(),
+    db
+      .prepare(query.sql)
+      .bind(...query.params, query.limit, query.offset)
+      .all(),
+    db
+      .prepare(query.countSql)
+      .bind(...query.params)
+      .first(),
   ]);
   return {
     items: (rows?.results || []).map(presentDropInboxRow),
@@ -335,7 +351,9 @@ export async function getDropInbox(db, id) {
  * @returns {Promise<object|null>}
  */
 export async function reviewDropInbox(db, id, review) {
-  const status = String(review.status || '').trim().toLowerCase();
+  const status = String(review.status || '')
+    .trim()
+    .toLowerCase();
   if (status !== 'approved' && status !== 'rejected') {
     throw new Error('status must be approved or rejected');
   }

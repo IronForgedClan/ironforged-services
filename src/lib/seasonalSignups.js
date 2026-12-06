@@ -17,13 +17,21 @@ export function signupWindow(event, now = Date.now()) {
   return !Number.isNaN(close) && now >= close ? 'closed' : 'open';
 }
 
-const ROSTER_COLS = 'discord_id, nickname AS rsn, rsn_key, rank, joined_date, is_banned, is_blacklisted';
+const ROSTER_COLS =
+  'discord_id, nickname AS rsn, rsn_key, rank, joined_date, is_banned, is_blacklisted';
 
 /** Most recently synced roster row for a Discord login or an RSN (matched loosely via rsn_key). */
 export async function resolveRosterRow(db, { discordId, rsn } = {}) {
-  const [col, val] = discordId ? ['discord_id', String(discordId)] : ['rsn_key', normalizeRsnKey(rsn)];
+  const [col, val] = discordId
+    ? ['discord_id', String(discordId)]
+    : ['rsn_key', normalizeRsnKey(rsn)];
   if (!val) return null;
-  return db.prepare(`SELECT ${ROSTER_COLS} FROM ironforged_members WHERE ${col} = ? ORDER BY synced_at DESC LIMIT 1`).bind(val).first();
+  return db
+    .prepare(
+      `SELECT ${ROSTER_COLS} FROM ironforged_members WHERE ${col} = ? ORDER BY synced_at DESC LIMIT 1`,
+    )
+    .bind(val)
+    .first();
 }
 
 export function checkEligible(row, event) {
@@ -40,7 +48,10 @@ export function checkEligible(row, event) {
 }
 
 const getSignup = (db, event, discordId) =>
-  db.prepare('SELECT * FROM seasonal_signups WHERE event_id = ? AND discord_id = ?').bind(event.id, String(discordId)).first();
+  db
+    .prepare('SELECT * FROM seasonal_signups WHERE event_id = ? AND discord_id = ?')
+    .bind(event.id, String(discordId))
+    .first();
 
 async function requireSignup(db, event, discordId) {
   const s = await getSignup(db, event, discordId);
@@ -50,31 +61,52 @@ async function requireSignup(db, event, discordId) {
 
 /** The player's leader/accepted row in this event, if any. */
 const confirmedRow = (db, event, rsnKey) =>
-  db.prepare(`SELECT * FROM seasonal_signup_members WHERE event_id = ? AND rsn_key = ? AND ${CONFIRMED}`).bind(event.id, rsnKey).first();
+  db
+    .prepare(
+      `SELECT * FROM seasonal_signup_members WHERE event_id = ? AND rsn_key = ? AND ${CONFIRMED}`,
+    )
+    .bind(event.id, rsnKey)
+    .first();
 
 async function requireGroup(db, event, groupId) {
-  const g = await db.prepare('SELECT * FROM seasonal_signup_groups WHERE id = ? AND event_id = ?').bind(groupId, event.id).first();
+  const g = await db
+    .prepare('SELECT * FROM seasonal_signup_groups WHERE id = ? AND event_id = ?')
+    .bind(groupId, event.id)
+    .first();
   if (!g) throw httpError('Group not found', 404);
   return g;
 }
 
 const countIn = async (db, groupId, states) =>
-  (await db.prepare(`SELECT COUNT(*) AS n FROM seasonal_signup_members WHERE group_id = ? AND state IN (${states})`).bind(groupId).first()).n;
+  (
+    await db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM seasonal_signup_members WHERE group_id = ? AND state IN (${states})`,
+      )
+      .bind(groupId)
+      .first()
+  ).n;
 
 export async function signUp(db, event, discordId) {
   const row = await resolveRosterRow(db, { discordId });
   const elig = checkEligible(row, event);
   if (!elig.ok) throw httpError(`You can't sign up: ${elig.reason}`, 403);
   const res = await db
-    .prepare('INSERT INTO seasonal_signups (event_id, discord_id, rsn, rsn_key, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING')
+    .prepare(
+      'INSERT INTO seasonal_signups (event_id, discord_id, rsn, rsn_key, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
+    )
     .bind(event.id, String(discordId), row.rsn, row.rsn_key, nowIso())
     .run();
   if (!res.meta.changes) throw httpError('You are already signed up', 409);
 }
 
 const deleteGroupStmts = (db, event, groupId) => [
-  db.prepare('DELETE FROM seasonal_signup_members WHERE group_id = ? AND event_id = ?').bind(groupId, event.id),
-  db.prepare('DELETE FROM seasonal_signup_groups WHERE id = ? AND event_id = ?').bind(groupId, event.id),
+  db
+    .prepare('DELETE FROM seasonal_signup_members WHERE group_id = ? AND event_id = ?')
+    .bind(groupId, event.id),
+  db
+    .prepare('DELETE FROM seasonal_signup_groups WHERE id = ? AND event_id = ?')
+    .bind(groupId, event.id),
 ];
 
 /**
@@ -95,16 +127,26 @@ async function leaveEventStmts(db, event, signup) {
       .first();
     if (next) {
       stmts.push(
-        db.prepare(`UPDATE seasonal_signup_members SET state = 'leader' WHERE group_id = ? AND rsn_key = ?`).bind(own.group_id, next.rsn_key),
-        db.prepare('UPDATE seasonal_signup_groups SET leader_discord_id = ? WHERE id = ?').bind(next.discord_id, own.group_id),
+        db
+          .prepare(
+            `UPDATE seasonal_signup_members SET state = 'leader' WHERE group_id = ? AND rsn_key = ?`,
+          )
+          .bind(own.group_id, next.rsn_key),
+        db
+          .prepare('UPDATE seasonal_signup_groups SET leader_discord_id = ? WHERE id = ?')
+          .bind(next.discord_id, own.group_id),
       );
     } else {
       stmts.push(...deleteGroupStmts(db, event, own.group_id));
     }
   }
   stmts.push(
-    db.prepare('DELETE FROM seasonal_signup_members WHERE event_id = ? AND rsn_key = ?').bind(event.id, signup.rsn_key),
-    db.prepare('DELETE FROM seasonal_signups WHERE event_id = ? AND discord_id = ?').bind(event.id, signup.discord_id),
+    db
+      .prepare('DELETE FROM seasonal_signup_members WHERE event_id = ? AND rsn_key = ?')
+      .bind(event.id, signup.rsn_key),
+    db
+      .prepare('DELETE FROM seasonal_signups WHERE event_id = ? AND discord_id = ?')
+      .bind(event.id, signup.discord_id),
   );
   return stmts;
 }
@@ -155,16 +197,25 @@ export async function invite(db, event, leaderDiscordId, rsn) {
   if (!target) throw httpError(`${name} is not on the Iron Forged roster`, 404);
   const elig = checkEligible(target, event);
   if (!elig.ok) throw httpError(`${name} can't sign up: ${elig.reason}`, 409);
-  if (!target.discord_id) throw httpError(`${name} can't sign up: no Discord account linked on the roster`, 409);
+  if (!target.discord_id)
+    throw httpError(`${name} can't sign up: no Discord account linked on the roster`, 409);
   if (target.rsn_key === leader.rsn_key) throw httpError("You can't invite yourself");
 
   const own = await confirmedRow(db, event, leader.rsn_key);
-  if (own && own.state !== 'leader') throw httpError("You're already in another group; leave it to start your own", 409);
-  if (await confirmedRow(db, event, target.rsn_key)) throw httpError(`${name} is already in another group`, 409);
+  if (own && own.state !== 'leader')
+    throw httpError("You're already in another group; leave it to start your own", 409);
+  if (await confirmedRow(db, event, target.rsn_key))
+    throw httpError(`${name} is already in another group`, 409);
 
   const groupId = own?.group_id || crypto.randomUUID();
-  const existing = own && (await db.prepare('SELECT state FROM seasonal_signup_members WHERE group_id = ? AND rsn_key = ?').bind(groupId, target.rsn_key).first());
-  if (existing?.state === 'declined') throw httpError(`${name} declined — remove them first to invite again`, 409);
+  const existing =
+    own &&
+    (await db
+      .prepare('SELECT state FROM seasonal_signup_members WHERE group_id = ? AND rsn_key = ?')
+      .bind(groupId, target.rsn_key)
+      .first());
+  if (existing?.state === 'declined')
+    throw httpError(`${name} declined — remove them first to invite again`, 409);
   if (existing) throw httpError(`${name} is already invited`, 409);
   const at = nowIso();
   const stmts = own
@@ -195,11 +246,22 @@ export async function invite(db, event, leaderDiscordId, rsn) {
            AND NOT EXISTS (SELECT 1 FROM seasonal_signup_members WHERE event_id = ? AND rsn_key = ? AND ${CONFIRMED})
          ON CONFLICT DO NOTHING`,
       )
-      .bind(groupId, event.id, target.rsn_key, target.rsn, at, groupId, groupId, event.id, target.rsn_key),
+      .bind(
+        groupId,
+        event.id,
+        target.rsn_key,
+        target.rsn,
+        at,
+        groupId,
+        groupId,
+        event.id,
+        target.rsn_key,
+      ),
   );
   const results = await db.batch(stmts);
   if (results.at(-1).meta.changes) return { group_id: groupId };
-  if (await confirmedRow(db, event, target.rsn_key)) throw httpError(`${name} is already in another group`, 409);
+  if (await confirmedRow(db, event, target.rsn_key))
+    throw httpError(`${name} is already in another group`, 409);
   if ((await countIn(db, groupId, `'leader','accepted','pending'`)) >= GROUP_MAX) {
     throw httpError(`Your group is full (${GROUP_MAX} including you)`, 409);
   }
@@ -218,7 +280,18 @@ async function confirmInto(db, event, groupId, player, { upsert }) {
            SELECT ?, ?, ?, ?, 'accepted', ?, ? WHERE EXISTS (SELECT 1 FROM seasonal_signup_groups WHERE id = ?) AND ${guard}
            ON CONFLICT (group_id, rsn_key) DO UPDATE SET state = 'accepted', answered_at = excluded.answered_at`,
         )
-        .bind(groupId, event.id, player.rsn_key, player.rsn, at, at, groupId, groupId, event.id, player.rsn_key)
+        .bind(
+          groupId,
+          event.id,
+          player.rsn_key,
+          player.rsn,
+          at,
+          at,
+          groupId,
+          groupId,
+          event.id,
+          player.rsn_key,
+        )
     : db
         .prepare(
           `UPDATE seasonal_signup_members SET state = 'accepted', answered_at = ?
@@ -236,27 +309,34 @@ async function confirmInto(db, event, groupId, player, { upsert }) {
   ]);
   if (res.meta.changes) return;
   await requireGroup(db, event, groupId);
-  if (await confirmedRow(db, event, player.rsn_key)) throw httpError(`${player.rsn} is already in another group`, 409);
-  if ((await countIn(db, groupId, `'leader','accepted'`)) >= GROUP_MAX) throw httpError('That group is full', 409);
+  if (await confirmedRow(db, event, player.rsn_key))
+    throw httpError(`${player.rsn} is already in another group`, 409);
+  if ((await countIn(db, groupId, `'leader','accepted'`)) >= GROUP_MAX)
+    throw httpError('That group is full', 409);
   throw httpError('Invite not found', 404);
 }
 
 export async function answerInvite(db, event, discordId, groupId, accept) {
   const s = await requireSignup(db, event, discordId);
   const row = await db
-    .prepare(`SELECT 1 FROM seasonal_signup_members WHERE group_id = ? AND event_id = ? AND rsn_key = ? AND state = 'pending'`)
+    .prepare(
+      `SELECT 1 FROM seasonal_signup_members WHERE group_id = ? AND event_id = ? AND rsn_key = ? AND state = 'pending'`,
+    )
     .bind(groupId, event.id, s.rsn_key)
     .first();
   if (!row) throw httpError('Invite not found', 404);
   if (!accept) {
     await db
-      .prepare(`UPDATE seasonal_signup_members SET state = 'declined', answered_at = ? WHERE group_id = ? AND rsn_key = ? AND state = 'pending'`)
+      .prepare(
+        `UPDATE seasonal_signup_members SET state = 'declined', answered_at = ? WHERE group_id = ? AND rsn_key = ? AND state = 'pending'`,
+      )
       .bind(nowIso(), groupId, s.rsn_key)
       .run();
     return;
   }
   const own = await confirmedRow(db, event, s.rsn_key);
-  if (own?.state === 'leader') throw httpError('You lead a group; disband it before joining another', 409);
+  if (own?.state === 'leader')
+    throw httpError('You lead a group; disband it before joining another', 409);
   if (own) throw httpError("You're already in a group; leave it first", 409);
   await confirmInto(db, event, groupId, s, { upsert: false });
 }
@@ -265,10 +345,13 @@ export async function answerInvite(db, event, discordId, groupId, accept) {
 export async function removeMember(db, event, groupId, rsnKey) {
   await requireGroup(db, event, groupId);
   const res = await db
-    .prepare(`DELETE FROM seasonal_signup_members WHERE group_id = ? AND event_id = ? AND rsn_key = ? AND state != 'leader'`)
+    .prepare(
+      `DELETE FROM seasonal_signup_members WHERE group_id = ? AND event_id = ? AND rsn_key = ? AND state != 'leader'`,
+    )
     .bind(groupId, event.id, normalizeRsnKey(rsnKey))
     .run();
-  if (!res.meta.changes) throw httpError('Not in this group (or is its leader; disband instead)', 404);
+  if (!res.meta.changes)
+    throw httpError('Not in this group (or is its leader; disband instead)', 404);
 }
 
 export async function disbandGroup(db, event, groupId) {
@@ -281,14 +364,20 @@ export async function leaveGroup(db, event, discordId) {
   const own = await confirmedRow(db, event, s.rsn_key);
   if (!own) throw httpError("You're not in a group", 404);
   if (own.state === 'leader') throw httpError('You lead this group; disband it instead', 409);
-  await db.prepare('DELETE FROM seasonal_signup_members WHERE group_id = ? AND rsn_key = ?').bind(own.group_id, s.rsn_key).run();
+  await db
+    .prepare('DELETE FROM seasonal_signup_members WHERE group_id = ? AND rsn_key = ?')
+    .bind(own.group_id, s.rsn_key)
+    .run();
 }
 
 /** Staff: put a signed-up player straight into a group as accepted. Same eligibility and caps. */
 export async function staffAddToGroup(db, event, groupId, rsnKey) {
   await requireGroup(db, event, groupId);
   const key = normalizeRsnKey(rsnKey);
-  const s = await db.prepare('SELECT * FROM seasonal_signups WHERE event_id = ? AND rsn_key = ?').bind(event.id, key).first();
+  const s = await db
+    .prepare('SELECT * FROM seasonal_signups WHERE event_id = ? AND rsn_key = ?')
+    .bind(event.id, key)
+    .first();
   if (!s) throw httpError(`${rsnKey} is not signed up`, 404);
   const elig = checkEligible(await resolveRosterRow(db, { discordId: s.discord_id }), event);
   if (!elig.ok) throw httpError(`${s.rsn} can't sign up: ${elig.reason}`, 409);
@@ -321,7 +410,12 @@ export async function getMyStatus(db, event, discordId) {
   const [row, signup, ing] = await Promise.all([
     resolveRosterRow(db, { discordId }),
     getSignup(db, event, discordId),
-    db.prepare('SELECT ingots, synced_at FROM ironforged_ingots WHERE discord_id = ? ORDER BY synced_at DESC LIMIT 1').bind(String(discordId)).first(),
+    db
+      .prepare(
+        'SELECT ingots, synced_at FROM ironforged_ingots WHERE discord_id = ? ORDER BY synced_at DESC LIMIT 1',
+      )
+      .bind(String(discordId))
+      .first(),
   ]);
   const elig = checkEligible(row, event);
   const status = {
@@ -338,11 +432,27 @@ export async function getMyStatus(db, event, discordId) {
   if (!rsnKey) return status;
   const own = await confirmedRow(db, event, rsnKey);
   const pending = signup
-    ? (await db.prepare(`SELECT group_id FROM seasonal_signup_members WHERE event_id = ? AND rsn_key = ? AND state = 'pending' ORDER BY invited_at`).bind(event.id, rsnKey).all()).results.map((r) => r.group_id)
+    ? (
+        await db
+          .prepare(
+            `SELECT group_id FROM seasonal_signup_members WHERE event_id = ? AND rsn_key = ? AND state = 'pending' ORDER BY invited_at`,
+          )
+          .bind(event.id, rsnKey)
+          .all()
+      ).results.map((r) => r.group_id)
     : [];
   const members = await membersByGroup(db, event, [...(own ? [own.group_id] : []), ...pending]);
-  if (own) status.group = { id: own.group_id, is_leader: own.state === 'leader', members: members.get(own.group_id) };
-  status.invites = pending.map((id) => ({ group_id: id, leader_rsn: leaderRsn(members.get(id)), members: members.get(id) }));
+  if (own)
+    status.group = {
+      id: own.group_id,
+      is_leader: own.state === 'leader',
+      members: members.get(own.group_id),
+    };
+  status.invites = pending.map((id) => ({
+    group_id: id,
+    leader_rsn: leaderRsn(members.get(id)),
+    members: members.get(id),
+  }));
   return status;
 }
 
@@ -367,9 +477,15 @@ export async function getReport(db, event) {
          WHERE s.event_id = ?1 ORDER BY s.created_at`,
       )
       .bind(event.id),
-    db.prepare('SELECT id FROM seasonal_signup_groups WHERE event_id = ? ORDER BY created_at').bind(event.id),
+    db
+      .prepare('SELECT id FROM seasonal_signup_groups WHERE event_id = ? ORDER BY created_at')
+      .bind(event.id),
   ]);
-  const members = await membersByGroup(db, event, groups.map((g) => g.id));
+  const members = await membersByGroup(
+    db,
+    event,
+    groups.map((g) => g.id),
+  );
   return {
     event: { id: event.id, name: event.name },
     cost,
@@ -385,13 +501,23 @@ export async function getReport(db, event) {
         ingots: r.ingots ?? null,
         ingots_synced_at: r.ingots_synced_at ?? null,
         can_pay: r.ingots != null && r.ingots >= cost,
-        roster_problem: !onRoster ? 'not_on_roster' : r.is_banned ? 'banned' : r.is_blacklisted ? 'blacklisted' : null,
+        roster_problem: !onRoster
+          ? 'not_on_roster'
+          : r.is_banned
+            ? 'banned'
+            : r.is_blacklisted
+              ? 'blacklisted'
+              : null,
         group_id: groupId,
         group_state: groupState,
         signed_up_at: r.created_at,
       };
     }),
-    groups: groups.map((g) => ({ id: g.id, leader_rsn: leaderRsn(members.get(g.id)), members: members.get(g.id) })),
+    groups: groups.map((g) => ({
+      id: g.id,
+      leader_rsn: leaderRsn(members.get(g.id)),
+      members: members.get(g.id),
+    })),
   };
 }
 
@@ -416,7 +542,11 @@ export async function searchRoster(db, event, q) {
   const seen = new Set();
   return (results || [])
     .filter((r) => !seen.has(r.rsn_key) && seen.add(r.rsn_key) && checkEligible(r, event).ok)
-    .sort((a, b) => Number(b.rsn_key.startsWith(key)) - Number(a.rsn_key.startsWith(key)) || a.rsn_key.localeCompare(b.rsn_key))
+    .sort(
+      (a, b) =>
+        Number(b.rsn_key.startsWith(key)) - Number(a.rsn_key.startsWith(key)) ||
+        a.rsn_key.localeCompare(b.rsn_key),
+    )
     .slice(0, 8)
     .map((r) => ({ rsn: r.rsn, signed_up: Boolean(r.signed_up) }));
 }

@@ -8,7 +8,12 @@ import { resolveRosterEventId, saveSeasonalTeams } from '../src/lib/seasonalTeam
 const db = () => env.EVENT_TRACK_DB;
 let testEnv;
 let inboxId;
-const call = (q = '') => worker.fetch(new Request(`https://api.ironforged.gg/plugins/seasonal/teams${q}`), testEnv, createExecutionContext());
+const call = (q = '') =>
+  worker.fetch(
+    new Request(`https://api.ironforged.gg/plugins/seasonal/teams${q}`),
+    testEnv,
+    createExecutionContext(),
+  );
 
 async function addEvent(id, status, { scope = 'member', updated = '2026-11-01 00:00:00' } = {}) {
   await db()
@@ -62,7 +67,11 @@ describe('GET /plugins/seasonal/teams is keyed by the event id', () => {
     expect(body.teams.map((t) => t.name)).toEqual(['Copper']);
   });
 
-  for (const [label, q] of [['no event id', ''], ['a wrong event id', '?event_id=nope'], ['another event id', `?event_id=${inboxId}`]]) {
+  for (const [label, q] of [
+    ['no event id', ''],
+    ['a wrong event id', '?event_id=nope'],
+    ['another event id', `?event_id=${inboxId}`],
+  ]) {
     it(`gives an empty roster for ${label}`, async () => {
       const res = await call(q);
       expect(res.status).toBe(200);
@@ -75,12 +84,17 @@ describe('GET /plugins/seasonal/teams is keyed by the event id', () => {
 
 describe('public seasonal snapshot', () => {
   it('never hands out the roster key (the event id players type into the plugin)', async () => {
-    const res = await worker.fetch(new Request('https://api.ironforged.gg/plugins/seasonal'), testEnv, createExecutionContext());
+    const res = await worker.fetch(
+      new Request('https://api.ironforged.gg/plugins/seasonal'),
+      testEnv,
+      createExecutionContext(),
+    );
     expect(res.status).toBe(200);
     const text = await res.text();
     expect(text).not.toContain(String((await resolveRosterEventId(testEnv)).eventId));
     const body = JSON.parse(text);
-    for (const k of ['id', 'seasonal_event_id', 'plugin_keyword', 'event_key']) expect(body.event).not.toHaveProperty(k);
+    for (const k of ['id', 'seasonal_event_id', 'plugin_keyword', 'event_key'])
+      expect(body.event).not.toHaveProperty(k);
     expect(body).toHaveProperty('catalog');
   });
 });

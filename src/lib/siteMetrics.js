@@ -79,7 +79,10 @@ function bucketKey(value, hourly) {
 async function graphql(env, query) {
   const res = await fetch('https://api.cloudflare.com/client/v4/graphql', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${env.CLOUDFLARE_METRICS_TOKEN}`, 'Content-Type': 'application/json' },
+    headers: {
+      Authorization: `Bearer ${env.CLOUDFLARE_METRICS_TOKEN}`,
+      'Content-Type': 'application/json',
+    },
     body: JSON.stringify({ query }),
   });
   const body = await res.json().catch(() => ({}));
@@ -95,7 +98,11 @@ async function graphql(env, query) {
 async function aeSql(env, sql) {
   const res = await fetch(
     `https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/analytics_engine/sql`,
-    { method: 'POST', headers: { Authorization: `Bearer ${env.CLOUDFLARE_METRICS_TOKEN}` }, body: sql },
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.CLOUDFLARE_METRICS_TOKEN}` },
+      body: sql,
+    },
   );
   const text = await res.text();
   if (!res.ok) throw new Error(`Analytics Engine ${res.status}: ${text.slice(0, 160)}`);
@@ -110,7 +117,9 @@ async function aeSql(env, sql) {
  * @param {string} alias
  */
 function errorFor(errors, alias) {
-  const hit = errors.find((e) => (e.path || []).includes(alias) || String(e.message || '').includes(alias));
+  const hit = errors.find(
+    (e) => (e.path || []).includes(alias) || String(e.message || '').includes(alias),
+  );
   return hit ? String(hit.message || 'failed') : null;
 }
 
@@ -229,7 +238,8 @@ export async function loadSiteMetrics(env, opts) {
         rowsWritten: row.sum.rowsWritten,
       });
     }
-    if (!acct.worker && !errors.worker && gqlErrors.length) errors.worker = String(gqlErrors[0].message);
+    if (!acct.worker && !errors.worker && gqlErrors.length)
+      errors.worker = String(gqlErrors[0].message);
   })().catch((err) => {
     const message = err instanceof Error ? err.message : String(err);
     errors.site ??= message;
@@ -257,7 +267,12 @@ export async function loadSiteMetrics(env, opts) {
     ae(
       'externalFeatures',
       `SELECT blob2 AS service, blob3 AS feature, SUM(_sample_interval) AS n, SUM(_sample_interval * double1) / SUM(_sample_interval) AS avg_ms FROM ${ds} WHERE blob1 = 'external' AND ${aeSince} GROUP BY service, feature ORDER BY n DESC LIMIT 30`,
-      (r) => ({ service: r.service, feature: r.feature, n: Number(r.n), avgMs: Math.round(Number(r.avg_ms)) }),
+      (r) => ({
+        service: r.service,
+        feature: r.feature,
+        n: Number(r.n),
+        avgMs: Math.round(Number(r.avg_ms)),
+      }),
     ),
     ae(
       'requests',
@@ -267,7 +282,11 @@ export async function loadSiteMetrics(env, opts) {
     ae(
       'latency',
       `SELECT ${tCol}, quantileExactWeighted(0.5)(double1, _sample_interval) AS p50, quantileExactWeighted(0.99)(double1, _sample_interval) AS p99 FROM ${ds} WHERE blob1 = 'request' AND ${aeSince} GROUP BY t ORDER BY t`,
-      (r) => ({ t: bucketKey(r.t, hourly), p50: Math.round(Number(r.p50)), p99: Math.round(Number(r.p99)) }),
+      (r) => ({
+        t: bucketKey(r.t, hourly),
+        p50: Math.round(Number(r.p50)),
+        p99: Math.round(Number(r.p99)),
+      }),
     ),
     ae(
       'routes',
@@ -277,7 +296,12 @@ export async function loadSiteMetrics(env, opts) {
     ae(
       'crons',
       `SELECT blob2 AS job, blob3 AS outcome, SUM(_sample_interval) AS n, SUM(_sample_interval * double1) / SUM(_sample_interval) AS avg_ms FROM ${ds} WHERE blob1 = 'cron' AND ${aeSince} GROUP BY job, outcome ORDER BY job`,
-      (r) => ({ job: r.job, outcome: r.outcome, n: Number(r.n), avgMs: Math.round(Number(r.avg_ms)) }),
+      (r) => ({
+        job: r.job,
+        outcome: r.outcome,
+        n: Number(r.n),
+        avgMs: Math.round(Number(r.avg_ms)),
+      }),
     ),
   ]);
 
@@ -301,8 +325,14 @@ export async function activityLast24h(env, target) {
   );
   const n = (r) => Number(r.n) || 0;
   return {
-    outbound: rows.filter((r) => r.kind === 'external').map((r) => ({ service: String(r.name), bucket: String(r.bucket), n: n(r) })),
-    crons: rows.filter((r) => r.kind === 'cron').map((r) => ({ job: String(r.name), outcome: String(r.outcome), n: n(r) })),
-    plugins: rows.filter((r) => r.kind === 'request').map((r) => ({ bucket: String(r.bucket), n: n(r) })),
+    outbound: rows
+      .filter((r) => r.kind === 'external')
+      .map((r) => ({ service: String(r.name), bucket: String(r.bucket), n: n(r) })),
+    crons: rows
+      .filter((r) => r.kind === 'cron')
+      .map((r) => ({ job: String(r.name), outcome: String(r.outcome), n: n(r) })),
+    plugins: rows
+      .filter((r) => r.kind === 'request')
+      .map((r) => ({ bucket: String(r.bucket), n: n(r) })),
   };
 }

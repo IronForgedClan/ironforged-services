@@ -63,10 +63,7 @@ async function writeXpRaceModelMeta(db, meta) {
  * @param {D1Database} db
  */
 async function clearXpRaceModelMeta(db) {
-  await db
-    .prepare('DELETE FROM clan_app_config WHERE key = ?')
-    .bind(XP_RACE_MODEL_META_KEY)
-    .run();
+  await db.prepare('DELETE FROM clan_app_config WHERE key = ?').bind(XP_RACE_MODEL_META_KEY).run();
 }
 
 /**
@@ -107,8 +104,7 @@ export async function putXpRaceModel(env, db, input) {
   const resolved = resolveSubmissionsBucket(env);
   if (!resolved?.bucket) throw new Error('R2 submissions bucket is not configured');
 
-  const bytes =
-    input.bytes instanceof Uint8Array ? input.bytes : new Uint8Array(input.bytes);
+  const bytes = input.bytes instanceof Uint8Array ? input.bytes : new Uint8Array(input.bytes);
   // Always the GLB type: a client-chosen type (text/html) would render on the API origin.
   const contentType = 'model/gltf-binary';
   const updatedAt = new Date().toISOString();

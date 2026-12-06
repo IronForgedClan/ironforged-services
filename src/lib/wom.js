@@ -132,7 +132,8 @@ export async function womGet(env, path, opts) {
  */
 async function stale(db, key) {
   const old = memory.get(key);
-  if (old && Date.now() - old.at < STALE_OK_MS && old.value.ok) return { ...old.value, source: /** @type {const} */ ('stale') };
+  if (old && Date.now() - old.at < STALE_OK_MS && old.value.ok)
+    return { ...old.value, source: /** @type {const} */ ('stale') };
   const d1Old = await getCachedJson(db, key, STALE_OK_MS);
   if (d1Old?.data?.ok) return { ...d1Old.data, source: /** @type {const} */ ('stale') };
   return null;
@@ -162,7 +163,9 @@ async function fetchFromWom(env, path, opts) {
       }
       if (res.status === 429) {
         breakerUntil = Date.now() + Math.max(MIN_BACKOFF_MS, retryAfterMs(res));
-        console.warn(`wom: 429 on ${path}; pausing WOM calls until ${new Date(breakerUntil).toISOString()}`);
+        console.warn(
+          `wom: 429 on ${path}; pausing WOM calls until ${new Date(breakerUntil).toISOString()}`,
+        );
         return { ok: false, status, data: null, source: 'network' };
       }
       if (res.status < 500) return { ok: false, status, data: null, source: 'network' };

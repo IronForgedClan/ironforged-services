@@ -107,9 +107,7 @@ export function shouldAuditCronResult(job, result) {
   }
   if (job === 'attendance_name_sync') {
     return (
-      Number(r.applied?.length || 0) > 0 ||
-      Number(r.errors?.length || 0) > 0 ||
-      Boolean(r.error)
+      Number(r.applied?.length || 0) > 0 || Number(r.errors?.length || 0) > 0 || Boolean(r.error)
     );
   }
   if (job === 'ironforged_mirror') {

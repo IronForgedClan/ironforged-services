@@ -46,7 +46,8 @@ function claim(token, taskId, { type = 'image/png', name = 'a.png', pet = false 
 }
 
 const tilesFor = (slot) => getDelveBoard(db(), EV, slot);
-const rowTask = async (slot, r, c) => (await tilesFor(slot)).find((x) => x.row_index === r && x.col_index === c).task_id;
+const rowTask = async (slot, r, c) =>
+  (await tilesFor(slot)).find((x) => x.row_index === r && x.col_index === c).task_id;
 
 beforeAll(async () => {
   testEnv = { ...env, JWT_SECRET: env.JWT_SECRET || 'test-jwt-secret' };
@@ -58,8 +59,10 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  for (const t of ['delve_tasks', 'delve_boards', 'drop_inbox', 'clan_members']) await db().prepare(`DELETE FROM ${t}`).run();
-  const setRsn = (rsn, id) => testEnv.AUTH_DB.prepare('UPDATE users SET rsn = ? WHERE discord_id = ?').bind(rsn, id).run();
+  for (const t of ['delve_tasks', 'delve_boards', 'drop_inbox', 'clan_members'])
+    await db().prepare(`DELETE FROM ${t}`).run();
+  const setRsn = (rsn, id) =>
+    testEnv.AUTH_DB.prepare('UPDATE users SET rsn = ? WHERE discord_id = ?').bind(rsn, id).run();
   await setRsn('Alpha', A);
   await setRsn('Bravo', B);
   await setRsn(null, C);
@@ -69,7 +72,13 @@ beforeEach(async () => {
   ]);
   for (let r = 1; r <= 9; r++) {
     for (let i = 0; i < 15; i++) {
-      await saveDelveTask(db(), EV, { id: `t-${r}-${i}`, row_index: r, title: `SECRET-${r}-${i}`, description: `desc ${r}-${i}`, proof_hint: `hint ${r}-${i}` });
+      await saveDelveTask(db(), EV, {
+        id: `t-${r}-${i}`,
+        row_index: r,
+        title: `SECRET-${r}-${i}`,
+        description: `desc ${r}-${i}`,
+        proof_hint: `hint ${r}-${i}`,
+      });
     }
   }
   await generateDelveBoards(db(), EV, [1, 2]);
@@ -144,8 +153,18 @@ describe('delve claims', () => {
     const res = await claim(tokenA, id);
     expect(res.status).toBe(201);
     expect((await res.json()).id).toBeTruthy();
-    const row = await db().prepare('SELECT * FROM drop_inbox WHERE delve_task_id = ?').bind(id).first();
-    expect(row).toMatchObject({ source: 'web', event_id: EV, team_slot: 1, boss: 'Delve row 1', rsn: 'Alpha', submitted_by_discord_id: A });
+    const row = await db()
+      .prepare('SELECT * FROM drop_inbox WHERE delve_task_id = ?')
+      .bind(id)
+      .first();
+    expect(row).toMatchObject({
+      source: 'web',
+      event_id: EV,
+      team_slot: 1,
+      boss: 'Delve row 1',
+      rsn: 'Alpha',
+      submitted_by_discord_id: A,
+    });
     const body = await (await get('/clan/seasonal-event/delve/board', tokenA)).json();
     const tile = body.tiles.find((t) => t.row === 1 && t.col === 0);
     expect(tile.state).toBe('pending');
@@ -156,7 +175,9 @@ describe('delve claims', () => {
     const id = await rowTask(1, 1, 0);
     await db().prepare('UPDATE delve_tasks SET required_count = 2 WHERE id = ?').bind(id).run();
     expect((await claim(tokenA, id)).status).toBe(201);
-    const mid = (await (await get('/clan/seasonal-event/delve/board', tokenA)).json()).tiles.find((t) => t.row === 1 && t.col === 0);
+    const mid = (await (await get('/clan/seasonal-event/delve/board', tokenA)).json()).tiles.find(
+      (t) => t.row === 1 && t.col === 0,
+    );
     expect(mid.state).toBe('open');
     expect(mid.progress).toEqual({ approved: 0, pending: 1, required: 2, pet: null });
     expect(mid.task.required_count).toBe(2);
@@ -170,7 +191,10 @@ describe('delve claims', () => {
     const first = await rowTask(1, 1, 0);
     await db().prepare('UPDATE delve_tasks SET required_count = 3 WHERE id = ?').bind(first).run();
     expect((await claim(tokenA, first, { pet: true })).status).toBe(201);
-    const row = await db().prepare('SELECT item, delve_pet FROM drop_inbox WHERE delve_task_id = ?').bind(first).first();
+    const row = await db()
+      .prepare('SELECT item, delve_pet FROM drop_inbox WHERE delve_task_id = ?')
+      .bind(first)
+      .first();
     expect(row.delve_pet).toBe(1);
     expect(row.item).toMatch(/\(pet\)$/);
     const body = await (await get('/clan/seasonal-event/delve/board', tokenA)).json();
@@ -228,12 +252,26 @@ describe('delve claims', () => {
     const fd = new FormData();
     fd.set('task_id', id);
     fd.set('note', 'x'.repeat(900));
-    fd.set('screenshot', new File([new Uint8Array([137, 80, 78, 71])], 'a.png', { type: 'image/png' }));
-    const res = await call(new Request('https://api.example.com/clan/seasonal-event/delve/claims', { method: 'POST', headers: { Cookie: `auth_token=${tokenA}` }, body: fd }));
+    fd.set(
+      'screenshot',
+      new File([new Uint8Array([137, 80, 78, 71])], 'a.png', { type: 'image/png' }),
+    );
+    const res = await call(
+      new Request('https://api.example.com/clan/seasonal-event/delve/claims', {
+        method: 'POST',
+        headers: { Cookie: `auth_token=${tokenA}` },
+        body: fd,
+      }),
+    );
     expect(res.status).toBe(201);
-    const row = await db().prepare('SELECT notes, data_json FROM drop_inbox WHERE delve_task_id = ?').bind(id).first();
+    const row = await db()
+      .prepare('SELECT notes, data_json FROM drop_inbox WHERE delve_task_id = ?')
+      .bind(id)
+      .first();
     expect(row.notes).toHaveLength(500);
-    expect(JSON.parse(row.data_json).screenshot_key).toMatch(/\/\d+-[0-9a-f]{8}-[0-9a-f-]{27}-a\.png$/);
+    expect(JSON.parse(row.data_json).screenshot_key).toMatch(
+      /\/\d+-[0-9a-f]{8}-[0-9a-f-]{27}-a\.png$/,
+    );
   });
 
   it('non-image screenshot is 400', async () => {
@@ -246,11 +284,17 @@ describe('delve staff override complete', () => {
   let staffA;
   beforeAll(async () => {
     // A stays on Team A and also holds seasonal staff rights.
-    staffA = (await seedAuthUser(testEnv, { discordId: A, permissions: ['is_seasonal_team_member'] })).token;
+    staffA = (
+      await seedAuthUser(testEnv, { discordId: A, permissions: ['is_seasonal_team_member'] })
+    ).token;
   });
   const complete = (token, taskId, e = { ...testEnv, ENVIRONMENT: 'production' }) =>
     worker.fetch(
-      apiRequest('/clan/seasonal-event/delve/staff-override/complete', { token, method: 'POST', body: { task_id: taskId } }),
+      apiRequest('/clan/seasonal-event/delve/staff-override/complete', {
+        token,
+        method: 'POST',
+        body: { task_id: taskId },
+      }),
       e,
       createExecutionContext(),
     );
@@ -259,12 +303,25 @@ describe('delve staff override complete', () => {
     const id = await rowTask(1, 1, 0);
     const res = await complete(staffA, id);
     expect(res.status, await res.clone().text()).toBe(201);
-    const rows = await db().prepare('SELECT reviewed_status, team_slot, submitted_by FROM drop_inbox WHERE delve_task_id = ?').bind(id).all();
-    expect(rows.results).toEqual([{ reviewed_status: 'approved', team_slot: 1, submitted_by: expect.stringMatching(/^staff override: /) }]);
+    const rows = await db()
+      .prepare(
+        'SELECT reviewed_status, team_slot, submitted_by FROM drop_inbox WHERE delve_task_id = ?',
+      )
+      .bind(id)
+      .all();
+    expect(rows.results).toEqual([
+      {
+        reviewed_status: 'approved',
+        team_slot: 1,
+        submitted_by: expect.stringMatching(/^staff override: /),
+      },
+    ]);
     const board = await (await get('/clan/seasonal-event/delve/board', staffA)).json();
     expect(board.tiles.find((t) => t.row === 1 && t.col === 0).state).toBe('completed');
     expect((await complete(staffA, id)).status).toBe(409);
-    const logs = await testEnv.AUTH_DB.prepare("SELECT * FROM activity_logs WHERE action = 'delve.staff_override_complete'").all();
+    const logs = await testEnv.AUTH_DB.prepare(
+      "SELECT * FROM activity_logs WHERE action = 'delve.staff_override_complete'",
+    ).all();
     expect(logs.results.length).toBeGreaterThan(0);
   });
 
@@ -272,20 +329,32 @@ describe('delve staff override complete', () => {
     const id = await rowTask(1, 1, 0);
     await db().prepare('UPDATE delve_tasks SET required_count = 3 WHERE id = ?').bind(id).run();
     expect((await complete(staffA, id)).status).toBe(201);
-    const n = await db().prepare("SELECT COUNT(*) AS n FROM drop_inbox WHERE delve_task_id = ? AND reviewed_status = 'approved'").bind(id).first();
+    const n = await db()
+      .prepare(
+        "SELECT COUNT(*) AS n FROM drop_inbox WHERE delve_task_id = ? AND reviewed_status = 'approved'",
+      )
+      .bind(id)
+      .first();
     expect(n.n).toBe(3);
   });
 
   it('403 for non-staff (staging too), 409 on a locked tile', async () => {
     const id = await rowTask(1, 1, 0);
     expect((await complete(tokenB, await rowTask(2, 1, 0))).status).toBe(403);
-    expect((await complete(tokenB, await rowTask(2, 1, 0), { ...testEnv, ENVIRONMENT: 'staging' })).status).toBe(403);
+    expect(
+      (await complete(tokenB, await rowTask(2, 1, 0), { ...testEnv, ENVIRONMENT: 'staging' }))
+        .status,
+    ).toBe(403);
     expect((await complete(staffA, await rowTask(1, 9, 0))).status).toBe(409);
     expect((await complete(staffA, id)).status).toBe(201);
   });
 
   it('board offers the override only to seasonal staff', async () => {
-    expect((await (await get('/clan/seasonal-event/delve/board', staffA)).json()).staff_override).toBe(true);
-    expect((await (await get('/clan/seasonal-event/delve/board', tokenB)).json()).staff_override).toBeUndefined();
+    expect(
+      (await (await get('/clan/seasonal-event/delve/board', staffA)).json()).staff_override,
+    ).toBe(true);
+    expect(
+      (await (await get('/clan/seasonal-event/delve/board', tokenB)).json()).staff_override,
+    ).toBeUndefined();
   });
 });

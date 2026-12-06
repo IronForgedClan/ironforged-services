@@ -23,7 +23,13 @@ describe('isPublicApiPath', () => {
   });
 
   it('leaves everything else to the gateway', () => {
-    for (const p of ['/pluginsx', '/auth/callback', '/clan/members', '/admin/devops/health', '/health']) {
+    for (const p of [
+      '/pluginsx',
+      '/auth/callback',
+      '/clan/members',
+      '/admin/devops/health',
+      '/health',
+    ]) {
       expect(isPublicApiPath(p)).toBe(false);
     }
   });

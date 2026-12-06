@@ -56,9 +56,7 @@ export async function ensureIronforgedMirrorTables(db) {
     )
     .run();
   await db
-    .prepare(
-      `CREATE INDEX IF NOT EXISTS idx_ironforged_members_rsn ON ironforged_members(rsn_key)`,
-    )
+    .prepare(`CREATE INDEX IF NOT EXISTS idx_ironforged_members_rsn ON ironforged_members(rsn_key)`)
     .run();
 
   await db
@@ -121,7 +119,9 @@ export async function ensureIronforgedMirrorTables(db) {
     .run();
   // Members staff asked to refresh first (seasonal sign-ups "Update"); cleared once their ingots sync.
   await db
-    .prepare('CREATE TABLE IF NOT EXISTS ironforged_ingot_priority (member_id TEXT PRIMARY KEY, requested_at TEXT NOT NULL)')
+    .prepare(
+      'CREATE TABLE IF NOT EXISTS ironforged_ingot_priority (member_id TEXT PRIMARY KEY, requested_at TEXT NOT NULL)',
+    )
     .run();
 
   await db
@@ -254,10 +254,7 @@ async function syncMembers(env, db, opts = {}) {
 
   while (used < BUDGET.members) {
     used += 1;
-    const res = await ironforgedGet(
-      env,
-      `/members?limit=100&offset=${offset}&filter=active`,
-    );
+    const res = await ironforgedGet(env, `/members?limit=100&offset=${offset}&filter=active`);
     if (!res.ok) {
       await putSyncState(db, 'members', {
         last_run_at: nowIso,
@@ -265,7 +262,12 @@ async function syncMembers(env, db, opts = {}) {
         last_request_id: res.requestId,
         stats_json: JSON.stringify({ upserted, offset, used, error: res.errorCode }),
       });
-      return { ok: false, complete: false, rateLimited: res.status === 429, error: res.errorMessage };
+      return {
+        ok: false,
+        complete: false,
+        rateLimited: res.status === 429,
+        error: res.errorMessage,
+      };
     }
 
     const members = Array.isArray(res.data?.members) ? res.data.members : [];
@@ -526,7 +528,9 @@ export async function prioritizeIngotSync(db, memberIds) {
   await db.batch(
     ids.map((id) =>
       db
-        .prepare('INSERT INTO ironforged_ingot_priority (member_id, requested_at) VALUES (?, ?) ON CONFLICT(member_id) DO UPDATE SET requested_at = excluded.requested_at')
+        .prepare(
+          'INSERT INTO ironforged_ingot_priority (member_id, requested_at) VALUES (?, ?) ON CONFLICT(member_id) DO UPDATE SET requested_at = excluded.requested_at',
+        )
         .bind(id, now),
     ),
   );
@@ -583,7 +587,11 @@ async function syncIngots(env, db) {
         JSON.stringify(res.data),
       )
       .run();
-    if (row.prioritized) await db.prepare('DELETE FROM ironforged_ingot_priority WHERE member_id = ?').bind(String(row.member_id)).run();
+    if (row.prioritized)
+      await db
+        .prepare('DELETE FROM ironforged_ingot_priority WHERE member_id = ?')
+        .bind(String(row.member_id))
+        .run();
     synced += 1;
   }
 
@@ -799,8 +807,7 @@ export async function syncIronforgedIngotsForMember(env, db, identity) {
 
   const nowIso = new Date().toISOString();
   const ingotCount = Number(res.data?.ingots) || 0;
-  const nickname =
-    res.data?.nickname != null ? String(res.data.nickname) : member.nickname || null;
+  const nickname = res.data?.nickname != null ? String(res.data.nickname) : member.nickname || null;
 
   await db
     .prepare(
@@ -1164,9 +1171,7 @@ export async function getIronforgedSyncStatus(db) {
   for (const job of jobs) {
     out[job] = await getSyncState(db, job);
   }
-  const memberCount = await db
-    .prepare('SELECT COUNT(*) AS c FROM ironforged_members')
-    .first();
+  const memberCount = await db.prepare('SELECT COUNT(*) AS c FROM ironforged_members').first();
   return {
     jobs: out,
     memberCount: Number(memberCount?.c) || 0,

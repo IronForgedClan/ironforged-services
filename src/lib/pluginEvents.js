@@ -68,11 +68,7 @@ export function normalizePluginEvent(raw) {
  */
 export function normalizePluginEventsPayload(payload) {
   const body = payload && typeof payload === 'object' ? payload : {};
-  const list = Array.isArray(body.events)
-    ? body.events
-    : Array.isArray(payload)
-      ? payload
-      : [];
+  const list = Array.isArray(body.events) ? body.events : Array.isArray(payload) ? payload : [];
   const events = list
     .map(normalizePluginEvent)
     .filter(Boolean)

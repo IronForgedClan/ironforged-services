@@ -359,7 +359,9 @@ export async function handleOsrsRoutes(request, env, url) {
   // GET /osrs/runeprofile/accounts/:username/collection-log[/{tab}[/{page}]]
   if (
     method === 'GET' &&
-    url.pathname.match(/^\/osrs\/runeprofile\/accounts\/[^/]+\/collection-log(?:\/[^/]+(?:\/[^/]+)?)?$/)
+    url.pathname.match(
+      /^\/osrs\/runeprofile\/accounts\/[^/]+\/collection-log(?:\/[^/]+(?:\/[^/]+)?)?$/,
+    )
   ) {
     const parts = url.pathname.split('/').map((p) => decodeURIComponent(p));
     // ['', 'osrs', 'runeprofile', 'accounts', username, 'collection-log', tab?, page?]

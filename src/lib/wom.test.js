@@ -69,7 +69,9 @@ describe('womGet', () => {
 
   it('names the feature in the User-Agent', async () => {
     const fetchMock = stubFetch(() => ok({}));
-    await womGet({ WOM_API_KEY: 'k', SITE_DOMAIN: 'ironforged.dev' }, '/players/a', { agent: 'Profile' });
+    await womGet({ WOM_API_KEY: 'k', SITE_DOMAIN: 'ironforged.dev' }, '/players/a', {
+      agent: 'Profile',
+    });
     const init = fetchMock.mock.calls[0][1];
     expect(init.headers['User-Agent']).toBe('IronForged-Profile/1.0 (ironforged.dev)');
     expect(init.headers['x-api-key']).toBe('k');

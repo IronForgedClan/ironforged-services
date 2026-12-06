@@ -91,14 +91,15 @@ export async function authenticatePluginSubmit(request, env, form, config) {
     // A session stands in for the passphrase only with the account's own linked RSN; it can't
     // pick another player's name. Unlinked sessions fall through to the passphrase check.
     const rsn = String(member?.rsn || user.rsn || '').trim();
-    if (rsn) return {
-      ok: true,
-      rsn,
-      submittedBy: user.username
-        ? `${user.username} (${user.discord_id})`
-        : String(user.discord_id || 'unknown'),
-      discordId: String(user.discord_id || ''),
-    };
+    if (rsn)
+      return {
+        ok: true,
+        rsn,
+        submittedBy: user.username
+          ? `${user.username} (${user.discord_id})`
+          : String(user.discord_id || 'unknown'),
+        discordId: String(user.discord_id || ''),
+      };
   }
 
   if (!configured) {
@@ -137,9 +138,7 @@ export async function handlePluginSeasonalSubmit(request, env) {
   const time = String(form.get('time') || '').trim();
   const notes = String(form.get('notes') || '').trim();
   const client = String(form.get('client') || '').trim();
-  const offeredEventId = String(
-    form.get('seasonal_event_id') || form.get('event_id') || '',
-  ).trim();
+  const offeredEventId = String(form.get('seasonal_event_id') || form.get('event_id') || '').trim();
   const offeredEventPassphrase = String(
     form.get('EventPassphrase') ||
       form.get('event_passphrase') ||

@@ -59,14 +59,14 @@ async function importGooglePrivateKey(pem) {
     .replace('-----END PRIVATE KEY-----', '')
     .replace(/\s/g, '');
 
-  const binaryKey = Uint8Array.from(atob(pemContents), c => c.charCodeAt(0));
+  const binaryKey = Uint8Array.from(atob(pemContents), (c) => c.charCodeAt(0));
 
   return crypto.subtle.importKey(
     'pkcs8',
     binaryKey,
     { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
     false,
-    ['sign']
+    ['sign'],
   );
 }
 
@@ -98,7 +98,7 @@ async function createGoogleJWT(serviceAccountEmail, privateKeyPem, scope) {
   const signature = await crypto.subtle.sign(
     { name: 'RSASSA-PKCS1-v1_5' },
     privateKey,
-    new TextEncoder().encode(signatureInput)
+    new TextEncoder().encode(signatureInput),
   );
 
   return `${signatureInput}.${base64urlEncode(signature)}`;
@@ -161,7 +161,7 @@ export async function handleInternalRoutes(request, env, url) {
       if (missingGoogleSecrets.length > 0) {
         return error(
           `Google service account not configured in ironforged-services (missing: ${missingGoogleSecrets.join(', ')}). Configure these secrets on ironforged-services, not sesh-calendar-worker.`,
-          500
+          500,
         );
       }
 
@@ -169,7 +169,7 @@ export async function handleInternalRoutes(request, env, url) {
       const jwt = await createGoogleJWT(
         env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
         env.GOOGLE_PRIVATE_KEY,
-        'https://www.googleapis.com/auth/spreadsheets'
+        'https://www.googleapis.com/auth/spreadsheets',
       );
       const accessToken = await getGoogleAccessToken(jwt);
 
@@ -184,7 +184,7 @@ export async function handleInternalRoutes(request, env, url) {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({ values: rows }),
-        }
+        },
       );
 
       if (!writeResponse.ok) {
@@ -201,7 +201,7 @@ export async function handleInternalRoutes(request, env, url) {
           {
             method: 'POST',
             headers: { Authorization: `Bearer ${accessToken}` },
-          }
+          },
         );
       }
 
@@ -229,14 +229,14 @@ export async function handleInternalRoutes(request, env, url) {
       if (missingGoogleSecrets.length > 0) {
         return error(
           `Google service account not configured in ironforged-services (missing: ${missingGoogleSecrets.join(', ')}). Configure these secrets on ironforged-services, not sesh-calendar-worker.`,
-          500
+          500,
         );
       }
 
       const jwt = await createGoogleJWT(
         env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
         env.GOOGLE_PRIVATE_KEY,
-        'https://www.googleapis.com/auth/spreadsheets.readonly'
+        'https://www.googleapis.com/auth/spreadsheets.readonly',
       );
       const accessToken = await getGoogleAccessToken(jwt);
 
@@ -245,7 +245,7 @@ export async function handleInternalRoutes(request, env, url) {
         `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheet_id}/values/${readRange}`,
         {
           headers: { Authorization: `Bearer ${accessToken}` },
-        }
+        },
       );
 
       if (!readResponse.ok) {

@@ -153,7 +153,9 @@ export async function resolveRosterEventId(env, requestedId) {
   // The drop-inbox id only covers the offseason, when no seasonal event exists.
   const current = await getActiveSeasonalEvent(env.EVENT_TRACK_DB).catch(() => null);
   const config = current?.id ? null : await loadDropInboxConfig(env.EVENT_TRACK_DB);
-  const configuredId = current?.id ? String(current.id) : config.seasonal_event_id || config.plugin_keyword || null;
+  const configuredId = current?.id
+    ? String(current.id)
+    : config.seasonal_event_id || config.plugin_keyword || null;
   const wanted = String(requestedId ?? '').trim();
   return { eventId: wanted || configuredId, configuredId };
 }
@@ -187,7 +189,9 @@ async function lookupEventName(db, eventId) {
 export async function getSeasonalTeams(db, eventId) {
   await ensureSeasonalTeamsTable(db);
   const result = await db
-    .prepare('SELECT slot, key, name, color, members_json, updated_at FROM seasonal_teams WHERE event_id = ? ORDER BY slot ASC')
+    .prepare(
+      'SELECT slot, key, name, color, members_json, updated_at FROM seasonal_teams WHERE event_id = ? ORDER BY slot ASC',
+    )
     .bind(eventId)
     .all();
 

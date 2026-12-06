@@ -4,7 +4,8 @@ import { isMediaKey } from '../lib/media.js';
 
 export async function handleMediaRoutes(request, env, url) {
   if (!url.pathname.startsWith('/media/')) return null;
-  if (request.method !== 'GET' && request.method !== 'HEAD') return error('Method not allowed', 405);
+  if (request.method !== 'GET' && request.method !== 'HEAD')
+    return error('Method not allowed', 405);
   let key;
   try {
     key = decodeURIComponent(url.pathname.slice('/media/'.length));

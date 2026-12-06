@@ -17,11 +17,15 @@ export function metricsConfigError(env) {
 export async function cloudflareApi(env, path) {
   if (!env.CLOUDFLARE_METRICS_TOKEN) throw new Error('CLOUDFLARE_METRICS_TOKEN is not configured');
   const response = await fetch(`${CF_API}${path}`, {
-    headers: { Authorization: `Bearer ${env.CLOUDFLARE_METRICS_TOKEN}`, 'Content-Type': 'application/json' },
+    headers: {
+      Authorization: `Bearer ${env.CLOUDFLARE_METRICS_TOKEN}`,
+      'Content-Type': 'application/json',
+    },
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || data.success === false) {
-    const msg = data?.errors?.[0]?.message || data?.messages?.[0] || `Cloudflare ${response.status}`;
+    const msg =
+      data?.errors?.[0]?.message || data?.messages?.[0] || `Cloudflare ${response.status}`;
     const err = new Error(`Cloudflare API ${response.status}: ${msg}`);
     err.status = response.status;
     throw err;

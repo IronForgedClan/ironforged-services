@@ -34,7 +34,9 @@ const getSlide = async (db, id) =>
  */
 export async function ensureHomepageSeed(db) {
   const claim = await db
-    .prepare('INSERT OR IGNORE INTO clan_app_config (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)')
+    .prepare(
+      'INSERT OR IGNORE INTO clan_app_config (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)',
+    )
     .bind(SEED_FLAG, '1')
     .run();
   if (!claim.meta?.changes) return;
@@ -44,7 +46,12 @@ export async function ensureHomepageSeed(db) {
   );
   await db.batch(
     HOMEPAGE_SEED.map((s, i) =>
-      insert.bind(crypto.randomUUID(), `/clan-slideshow/${encodeURIComponent(s.file)}.webp`, s.caption, i),
+      insert.bind(
+        crypto.randomUUID(),
+        `/clan-slideshow/${encodeURIComponent(s.file)}.webp`,
+        s.caption,
+        i,
+      ),
     ),
   );
 }
@@ -52,12 +59,17 @@ export async function ensureHomepageSeed(db) {
 /** @returns Slides ordered by position; hidden ones only when `includeHidden`. */
 export async function listSlides(db, { includeHidden = false } = {}) {
   const where = includeHidden ? '' : 'WHERE hidden = 0';
-  const { results } = await db.prepare(`SELECT ${COLS} FROM homepage_slides ${where} ORDER BY position, created_at`).all();
+  const { results } = await db
+    .prepare(`SELECT ${COLS} FROM homepage_slides ${where} ORDER BY position, created_at`)
+    .all();
   return results.map(toSlide);
 }
 
 /** Appends a photo at the end of the slider. */
-export async function addSlide(db, { image_url, r2_key = null, caption = null, created_by = null }) {
+export async function addSlide(
+  db,
+  { image_url, r2_key = null, caption = null, created_by = null },
+) {
   const id = crypto.randomUUID();
   await db
     .prepare(
@@ -77,7 +89,9 @@ export async function updateSlide(db, id, { caption, hidden } = {}) {
   if (hidden !== undefined) sets.push('hidden = ?') && args.push(hidden ? 1 : 0);
   if (sets.length) {
     await db
-      .prepare(`UPDATE homepage_slides SET ${sets.join(', ')}, updated_at = datetime('now') WHERE id = ?`)
+      .prepare(
+        `UPDATE homepage_slides SET ${sets.join(', ')}, updated_at = datetime('now') WHERE id = ?`,
+      )
       .bind(...args, id)
       .run();
   }
@@ -88,9 +102,12 @@ export async function updateSlide(db, id, { caption, hidden } = {}) {
 export async function reorderSlides(db, ids) {
   const current = (await listSlides(db, { includeHidden: true })).map((s) => s.id);
   const wanted = new Set(ids);
-  if (!Array.isArray(ids) || wanted.size !== ids.length || ids.length !== current.length) return false;
+  if (!Array.isArray(ids) || wanted.size !== ids.length || ids.length !== current.length)
+    return false;
   if (!current.every((id) => wanted.has(id))) return false;
-  const stmt = db.prepare("UPDATE homepage_slides SET position = ?, updated_at = datetime('now') WHERE id = ?");
+  const stmt = db.prepare(
+    "UPDATE homepage_slides SET position = ?, updated_at = datetime('now') WHERE id = ?",
+  );
   await db.batch(ids.map((id, i) => stmt.bind(i, id)));
   return true;
 }

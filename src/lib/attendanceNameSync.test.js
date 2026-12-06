@@ -35,15 +35,21 @@ afterEach(() => {
 
 describe('fetchGroupNameChanges', () => {
   it('stops at the last handled change in one request', async () => {
-    const full = Array.from({ length: 50 }, (_, i) => change(200 - i, i, `o${i}`, `n${i}`, `n${i}`));
+    const full = Array.from({ length: 50 }, (_, i) =>
+      change(200 - i, i, `o${i}`, `n${i}`, `n${i}`),
+    );
     const fetchMock = stubPages([full, full]);
     const feed = await fetchGroupNameChanges({}, { sinceId: 190, maxPages: 4 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(feed.changes.map((c) => c.id)).toEqual([200, 199, 198, 197, 196, 195, 194, 193, 192, 191]);
+    expect(feed.changes.map((c) => c.id)).toEqual([
+      200, 199, 198, 197, 196, 195, 194, 193, 192, 191,
+    ]);
   });
 
   it('never reads more than maxPages', async () => {
-    const full = Array.from({ length: 50 }, (_, i) => change(1000 - i, i, `o${i}`, `n${i}`, `n${i}`));
+    const full = Array.from({ length: 50 }, (_, i) =>
+      change(1000 - i, i, `o${i}`, `n${i}`, `n${i}`),
+    );
     const fetchMock = stubPages([full, full, full, full, full]);
     await fetchGroupNameChanges({}, { maxPages: 2 });
     expect(fetchMock).toHaveBeenCalledTimes(2);

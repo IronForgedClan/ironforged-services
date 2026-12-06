@@ -106,7 +106,10 @@ export async function handlePublicApiRoutes(request, env, url) {
       const snapshot = await getPublicSeasonalSnapshot(env);
       return json(snapshot, 200, CACHE_HEADERS);
     } catch (err) {
-      return error(`Seasonal catalog unavailable: ${String(err?.message || err).slice(0, 200)}`, 502);
+      return error(
+        `Seasonal catalog unavailable: ${String(err?.message || err).slice(0, 200)}`,
+        502,
+      );
     }
   }
 
@@ -116,7 +119,9 @@ export async function handlePublicApiRoutes(request, env, url) {
       // (players type it into the plugin). Anything else gets an empty roster, which the plugin
       // shows as "no teams", so a locked or unannounced season leaks nothing.
       const { eventId: current } = await resolveRosterEventId(env);
-      const asked = String(url.searchParams.get('event_id') || '').trim().toLowerCase();
+      const asked = String(url.searchParams.get('event_id') || '')
+        .trim()
+        .toLowerCase();
       if (!current || !asked || asked !== String(current).toLowerCase()) {
         return json({ ok: true, teams: [] }, 200, CACHE_HEADERS);
       }
@@ -131,7 +136,10 @@ export async function handlePublicApiRoutes(request, env, url) {
     try {
       const hosts = siteHosts(env);
       const webUrl = `https://${url.hostname.startsWith('dev-api.') ? hosts.devSite : hosts.site}/seasonal-event`;
-      const body = await buildPluginSeasonalView(env, (url.searchParams.get('rsn') || '').trim(), { nowMs: Date.now(), webUrl });
+      const body = await buildPluginSeasonalView(env, (url.searchParams.get('rsn') || '').trim(), {
+        nowMs: Date.now(),
+        webUrl,
+      });
       return json(body, 200, CACHE_HEADERS);
     } catch (err) {
       return error(`Seasonal view unavailable: ${String(err?.message || err).slice(0, 200)}`, 502);

@@ -5,7 +5,8 @@ import { apiRequest, initTestTables, seedAuthUser } from './helpers.js';
 import { submitSeasonalDrop } from '../src/lib/seasonalDropSubmit.js';
 
 let testEnv;
-const call = (path, opts) => worker.fetch(apiRequest(path, opts), testEnv, createExecutionContext());
+const call = (path, opts) =>
+  worker.fetch(apiRequest(path, opts), testEnv, createExecutionContext());
 
 beforeAll(async () => {
   testEnv = { ...env, JWT_SECRET: env.JWT_SECRET || 'test-jwt-secret' };
@@ -13,7 +14,9 @@ beforeAll(async () => {
   await env.SUBMISSIONS_BUCKET.put('seasonal-drops/7/a.png', new Uint8Array([1, 2, 3]), {
     httpMetadata: { contentType: 'image/png' },
   });
-  await env.SUBMISSIONS_BUCKET.put('rank-icons/iron.png', new Uint8Array([9]), { httpMetadata: { contentType: 'image/png' } });
+  await env.SUBMISSIONS_BUCKET.put('rank-icons/iron.png', new Uint8Array([9]), {
+    httpMetadata: { contentType: 'image/png' },
+  });
   await env.SUBMISSIONS_BUCKET.put('private/x', new Uint8Array([5]));
 });
 
@@ -54,13 +57,18 @@ describe('drop images by key', () => {
       submittedBy: 'x',
     });
     expect(result.ok).toBe(true);
-    const row = await testEnv.EVENT_TRACK_DB.prepare('SELECT screenshot_url FROM drop_inbox WHERE id = ?')
+    const row = await testEnv.EVENT_TRACK_DB.prepare(
+      'SELECT screenshot_url FROM drop_inbox WHERE id = ?',
+    )
       .bind(result.body.submission_id)
       .first();
     expect(row.screenshot_url).toMatch(/^seasonal-drops\/7\/.+drop\.png$/);
     expect(row.screenshot_url).not.toContain('https://');
 
-    const { token } = await seedAuthUser(testEnv, { discordId: 'media-1', permissions: ['is_events_team_member'] });
+    const { token } = await seedAuthUser(testEnv, {
+      discordId: 'media-1',
+      permissions: ['is_events_team_member'],
+    });
     const listed = await (await call('/clan/drop-inbox', { token })).json();
     const item = listed.items.find((i) => i.id === result.body.submission_id);
     expect(item.imageUrl).toBe(`https://api.example.com/media/${row.screenshot_url}`);
@@ -71,8 +79,13 @@ describe('drop images by key', () => {
       `INSERT INTO drop_inbox (id, rsn, boss, item, screenshot_url, source, reviewed_status, created_at)
        VALUES ('legacy-1', 'A', 'B', 'C', 'https://imgs.old.example/seasonal-drops/7/a.png', 'plugin', 'pending', '2026-08-15T16:00:00.000Z')`,
     ).run();
-    const { token } = await seedAuthUser(testEnv, { discordId: 'media-2', permissions: ['is_events_team_member'] });
+    const { token } = await seedAuthUser(testEnv, {
+      discordId: 'media-2',
+      permissions: ['is_events_team_member'],
+    });
     const listed = await (await call('/clan/drop-inbox', { token })).json();
-    expect(listed.items.find((i) => i.id === 'legacy-1').imageUrl).toBe('https://api.example.com/media/seasonal-drops/7/a.png');
+    expect(listed.items.find((i) => i.id === 'legacy-1').imageUrl).toBe(
+      'https://api.example.com/media/seasonal-drops/7/a.png',
+    );
   });
 });

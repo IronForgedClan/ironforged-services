@@ -71,10 +71,17 @@ export function assertReadOnlySql(sql) {
     upper.startsWith('PRAGMA INDEX_LIST') ||
     upper.startsWith('PRAGMA INDEX_INFO');
   if (!allowed) {
-    return { ok: false, error: 'Only SELECT / WITH / EXPLAIN / PRAGMA table_info|index_* are allowed' };
+    return {
+      ok: false,
+      error: 'Only SELECT / WITH / EXPLAIN / PRAGMA table_info|index_* are allowed',
+    };
   }
   // Belt-and-suspenders: block obvious write keywords even inside CTE abuse.
-  if (/\b(INSERT|UPDATE|DELETE|REPLACE|DROP|ALTER|CREATE|ATTACH|DETACH|VACUUM|REINDEX)\b/i.test(withoutTrail)) {
+  if (
+    /\b(INSERT|UPDATE|DELETE|REPLACE|DROP|ALTER|CREATE|ATTACH|DETACH|VACUUM|REINDEX)\b/i.test(
+      withoutTrail,
+    )
+  ) {
     return { ok: false, error: 'Mutating keywords are not allowed' };
   }
   return { ok: true, sql: withoutTrail };
@@ -214,10 +221,7 @@ export async function exportTableCsv(db, table) {
   if (!(await tableExists(db, table))) {
     return { error: 'Table not found', status: 404 };
   }
-  const { results } = await db
-    .prepare(`SELECT * FROM "${table}" LIMIT ?`)
-    .bind(MAX_CSV)
-    .all();
+  const { results } = await db.prepare(`SELECT * FROM "${table}" LIMIT ?`).bind(MAX_CSV).all();
   const rows = results || [];
   const columns = rows.length > 0 ? Object.keys(rows[0]) : await columnNames(db, table);
   const lines = [columns.map(csvEscape).join(',')];

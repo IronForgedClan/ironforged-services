@@ -40,10 +40,7 @@ export async function getCachedJson(db, key, ttlMs) {
       .first();
     if (!row?.value) return null;
     const parsed = JSON.parse(String(row.value));
-    const fetchedAt =
-      Number(parsed?.__cachedAt) ||
-      Date.parse(String(row.updated_at || '')) ||
-      0;
+    const fetchedAt = Number(parsed?.__cachedAt) || Date.parse(String(row.updated_at || '')) || 0;
     if (!fetchedAt) return null;
     const ageMs = Date.now() - fetchedAt;
     if (ageMs < 0) return null;

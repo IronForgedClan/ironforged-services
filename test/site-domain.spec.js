@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { siteDomains, siteHosts, isSiteHost, apiOriginFor } from '../src/lib/siteDomain.js';
 import { isAllowedOrigin } from '../src/utils/cors.js';
-import { sanitizeReturnUrl, resolveDiscordRedirectUri, resolveAuthDelivery } from '../src/routes/auth.js';
+import {
+  sanitizeReturnUrl,
+  resolveDiscordRedirectUri,
+  resolveAuthDelivery,
+} from '../src/routes/auth.js';
 import { isPublicIronforgedApiHost } from '../src/lib/publicApiHost.js';
 
 const both = { SITE_DOMAIN: 'ironforged.gg', EXTRA_SITE_DOMAINS: 'ironforged.dev' };
@@ -17,10 +21,9 @@ describe('siteDomain', () => {
   });
 
   it('lists SITE_DOMAIN then trimmed extras', () => {
-    expect(siteDomains({ SITE_DOMAIN: 'ironforged.gg', EXTRA_SITE_DOMAINS: ' ironforged.dev, ' })).toEqual([
-      'ironforged.gg',
-      'ironforged.dev',
-    ]);
+    expect(
+      siteDomains({ SITE_DOMAIN: 'ironforged.gg', EXTRA_SITE_DOMAINS: ' ironforged.dev, ' }),
+    ).toEqual(['ironforged.gg', 'ironforged.dev']);
   });
 
   it('allows nothing without a domain', () => {
@@ -53,7 +56,9 @@ describe('siteDomain', () => {
   });
 
   it('sanitizeReturnUrl', () => {
-    expect(sanitizeReturnUrl('https://ironforged.dev/staff', both)).toBe('https://ironforged.dev/staff');
+    expect(sanitizeReturnUrl('https://ironforged.dev/staff', both)).toBe(
+      'https://ironforged.dev/staff',
+    );
     expect(sanitizeReturnUrl('https://other.example/', both)).toBeNull();
     expect(sanitizeReturnUrl('http://ironforged.dev/', both)).toBeNull();
     expect(sanitizeReturnUrl('http://localhost:5173/', both)).toBe('http://localhost:5173/');
@@ -61,9 +66,9 @@ describe('siteDomain', () => {
 
   it('resolves the Discord redirect_uri from the request host', () => {
     const env = { SITE_DOMAIN: 'ironforged.dev' };
-    expect(resolveDiscordRedirectUri(env, new URL('https://dev-api.ironforged.dev/auth/login'))).toBe(
-      'https://dev-api.ironforged.dev/auth/callback',
-    );
+    expect(
+      resolveDiscordRedirectUri(env, new URL('https://dev-api.ironforged.dev/auth/login')),
+    ).toBe('https://dev-api.ironforged.dev/auth/callback');
     expect(resolveDiscordRedirectUri(env, new URL('https://workers.example/auth/login'))).toBe(
       'https://api.ironforged.dev/auth/callback',
     );
@@ -72,15 +77,23 @@ describe('siteDomain', () => {
 
 describe('resolveAuthDelivery', () => {
   it('uses a cookie only when the callback host is under the return URL domain', () => {
-    expect(resolveAuthDelivery(both, 'https://ironforged.gg/x', 'api.ironforged.dev')).toEqual({ mode: 'query' });
-    expect(resolveAuthDelivery(both, 'https://ironforged.dev/staff', 'api.ironforged.dev')).toEqual({
+    expect(resolveAuthDelivery(both, 'https://ironforged.gg/x', 'api.ironforged.dev')).toEqual({
+      mode: 'query',
+    });
+    expect(resolveAuthDelivery(both, 'https://ironforged.dev/staff', 'api.ironforged.dev')).toEqual(
+      {
+        mode: 'cookie',
+        domain: '.ironforged.dev',
+      },
+    );
+    expect(
+      resolveAuthDelivery(both, 'https://dev.ironforged.dev/', 'dev-api.ironforged.dev'),
+    ).toEqual({
       mode: 'cookie',
       domain: '.ironforged.dev',
     });
-    expect(resolveAuthDelivery(both, 'https://dev.ironforged.dev/', 'dev-api.ironforged.dev')).toEqual({
-      mode: 'cookie',
-      domain: '.ironforged.dev',
+    expect(resolveAuthDelivery(both, 'http://localhost:5173/', 'api.ironforged.dev')).toEqual({
+      mode: 'query',
     });
-    expect(resolveAuthDelivery(both, 'http://localhost:5173/', 'api.ironforged.dev')).toEqual({ mode: 'query' });
   });
 });

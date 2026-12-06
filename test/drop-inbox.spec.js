@@ -161,9 +161,7 @@ describe('drop inbox staff review', () => {
       createExecutionContext(),
     );
     expect(removed.status).toBe(200);
-    const gone = await testEnv.EVENT_TRACK_DB.prepare(
-      'SELECT id FROM drop_inbox WHERE id = ?',
-    )
+    const gone = await testEnv.EVENT_TRACK_DB.prepare('SELECT id FROM drop_inbox WHERE id = ?')
       .bind('drop-rejected')
       .first();
     expect(gone).toBeNull();
