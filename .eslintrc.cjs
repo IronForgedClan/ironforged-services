@@ -17,7 +17,7 @@ module.exports = {
     ecmaVersion: 'latest',
     sourceType: 'module',
   },
-  extends: ['eslint:recommended'],
+  extends: ['eslint:recommended', 'prettier'],
   ignorePatterns: ['node_modules/', 'coverage/', 'tmp/', 'dist/', '.wrangler/'],
   rules: {
     'no-unused-vars': [

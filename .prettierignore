@@ -1,0 +1,7 @@
+node_modules
+.wrangler
+coverage
+tmp
+package-lock.json
+# Large generated seed data, not hand-edited
+src/data/*.json
