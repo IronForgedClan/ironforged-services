@@ -1,0 +1,331 @@
+/**
+ * Delve Bingo data access (D1, EVENT_TRACK_DB): task pools, per-team boards, claim status, viewer team.
+ */
+import { DELVE_COLS, DELVE_ROWS, boardDims, computeUnlocked, shuffle, tileKey } from './delve.js';
+import { getSeasonalTeams, normalizeMember, resolveRosterEventId } from './seasonalTeams.js';
+
+const httpError = (message, status = 400) => Object.assign(new Error(message), { status });
+
+/** Screenshots a tile needs (1-50); blank means 1. */
+const MAX_COUNT = 50;
+/** An OSRS item id for the tile icon, or null when blank. */
+function parseItemId(raw, where = 'item_id') {
+  if (raw == null || raw === '') return null;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 0 || n > 1_000_000) throw httpError(`${where} must be an OSRS item id`);
+  return n;
+}
+
+function parseCount(raw, where = 'required_count') {
+  if (raw == null || raw === '') return 1;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1 || n > MAX_COUNT) throw httpError(`${where} must be 1-${MAX_COUNT}`);
+  return n;
+}
+
+/** The event's board size (rows x columns), falling back to 9 x 15. */
+export async function getBoardDims(db, eventId) {
+  const row = await db.prepare('SELECT board_rows, board_cols FROM seasonal_events WHERE id = ?').bind(eventId).first();
+  return { rows: Number(row?.board_rows) || DELVE_ROWS, cols: Number(row?.board_cols) || DELVE_COLS };
+}
+
+/** Case/space/underscore-insensitive RSN key (hyphens stay distinct, as in OSRS names). */
+const rsnKey = (v) => String(normalizeMember(v) ?? '').toLowerCase().replace(/[\s_]+/g, ' ').trim();
+
+export async function listDelveTasks(db, eventId) {
+  const { results } = await db
+    .prepare('SELECT id, row_index, title, description, proof_hint, required_count, position, item_id FROM delve_tasks WHERE event_id = ? ORDER BY row_index, position, created_at, id')
+    .bind(eventId)
+    .all();
+  return results || [];
+}
+
+export async function saveDelveTask(db, eventId, input) {
+  const { rows, cols } = await getBoardDims(db, eventId);
+  const row = Number(input.row_index);
+  if (!Number.isInteger(row) || row < 1 || row > rows) throw httpError(`row_index must be 1-${rows}`);
+  const title = String(input.title || '').trim();
+  if (!title) throw httpError('title is required');
+  const description = String(input.description || '').trim() || null;
+  const proof_hint = String(input.proof_hint || '').trim() || null;
+  const required_count = parseCount(input.required_count);
+  const item_id = parseItemId(input.item_id);
+  const id = String(input.id || '').trim() || crypto.randomUUID();
+  // Adding to a row, or moving a task into it, must not push it past 15 (boards need exactly 15).
+  const others = await db
+    .prepare('SELECT COUNT(*) AS n FROM delve_tasks WHERE event_id = ? AND row_index = ? AND id != ?')
+    .bind(eventId, row, id)
+    .first();
+  if ((others?.n ?? 0) >= cols) throw httpError(`row ${row} is full (${cols} tasks)`, 409);
+  const res = await db
+    .prepare(
+      `INSERT INTO delve_tasks (id, event_id, row_index, title, description, proof_hint, required_count, item_id, position)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position) + 1, 0) FROM delve_tasks WHERE event_id = ? AND row_index = ?))
+       ON CONFLICT(id) DO UPDATE SET row_index = excluded.row_index, title = excluded.title,
+         description = excluded.description, proof_hint = excluded.proof_hint, required_count = excluded.required_count,
+         item_id = excluded.item_id
+       WHERE delve_tasks.event_id = excluded.event_id`,
+    )
+    .bind(id, eventId, row, title, description, proof_hint, required_count, item_id, eventId, row)
+    .run();
+  if (!(res?.meta?.changes > 0)) throw httpError(`task id ${id} belongs to another event`, 409);
+  return { id, row_index: row, title, description, proof_hint, required_count, item_id };
+}
+
+/**
+ * Adds many tasks in one batch, or replaces every task (and board) of the event when `replace`.
+ * Validates everything first and refuses a row that would exceed 15, so a bad file writes nothing.
+ */
+export async function bulkSaveDelveTasks(db, eventId, input, { replace = false } = {}) {
+  const { rows: maxRow, cols: maxCols } = await getBoardDims(db, eventId);
+  if (!Array.isArray(input) || input.length === 0) throw httpError('tasks must be a non-empty array');
+  const rows = input.map((t, i) => {
+    const row = Number(t?.row_index);
+    if (!Number.isInteger(row) || row < 1 || row > maxRow) throw httpError(`line ${i + 1}: row must be 1-${maxRow}`);
+    const title = String(t?.title || '').trim();
+    if (!title) throw httpError(`line ${i + 1}: title is required`);
+    return {
+      id: crypto.randomUUID(),
+      row_index: row,
+      title,
+      description: String(t?.description || '').trim() || null,
+      proof_hint: String(t?.proof_hint || '').trim() || null,
+      required_count: parseCount(t?.required_count, `line ${i + 1}: count`),
+      item_id: parseItemId(t?.item_id, `line ${i + 1}: item_id`),
+    };
+  });
+  const counts = Array(maxRow + 1).fill(0);
+  const nextPos = Array(maxRow + 1).fill(0);
+  if (!replace) {
+    for (const t of await listDelveTasks(db, eventId)) {
+      counts[t.row_index] += 1;
+      nextPos[t.row_index] = Math.max(nextPos[t.row_index], (t.position ?? 0) + 1);
+    }
+  }
+  // Upload order becomes the row order (used when a row's shuffle is off).
+  for (const t of rows) {
+    counts[t.row_index] += 1;
+    t.position = nextPos[t.row_index]++;
+  }
+  const over = counts.findIndex((n) => n > maxCols);
+  if (over > 0) throw httpError(`row ${over} would have ${counts[over]} tasks (max ${maxCols})`);
+
+  const stmts = replace
+    ? [
+        db.prepare('DELETE FROM delve_boards WHERE event_id = ?').bind(eventId),
+        db.prepare('DELETE FROM delve_tasks WHERE event_id = ?').bind(eventId),
+      ]
+    : [];
+  for (const t of rows) {
+    stmts.push(
+      db
+        .prepare('INSERT INTO delve_tasks (id, event_id, row_index, title, description, proof_hint, required_count, item_id, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(t.id, eventId, t.row_index, t.title, t.description, t.proof_hint, t.required_count, t.item_id, t.position),
+    );
+  }
+  await db.batch(stmts);
+  return rows;
+}
+
+export async function deleteDelveTask(db, eventId, id) {
+  const res = await db.prepare('DELETE FROM delve_tasks WHERE event_id = ? AND id = ?').bind(eventId, id).run();
+  return (res?.meta?.changes ?? 0) > 0;
+}
+
+/** Rows whose shuffle is turned off: they keep task order for every team. */
+export async function getFixedRows(db, eventId) {
+  const { results } = await db.prepare('SELECT row_index FROM delve_rows WHERE event_id = ? AND shuffle = 0').bind(eventId).all();
+  return (results || []).map((r) => r.row_index);
+}
+
+export async function setRowShuffle(db, eventId, row, shuffleOn) {
+  const { rows } = await getBoardDims(db, eventId);
+  if (!Number.isInteger(row) || row < 1 || row > rows) throw httpError(`row must be 1-${rows}`);
+  await db
+    .prepare(
+      `INSERT INTO delve_rows (event_id, row_index, shuffle) VALUES (?, ?, ?)
+       ON CONFLICT(event_id, row_index) DO UPDATE SET shuffle = excluded.shuffle`,
+    )
+    .bind(eventId, row, shuffleOn ? 1 : 0)
+    .run();
+  return { row_index: row, shuffle: Boolean(shuffleOn) };
+}
+
+/** Sets a row's task order (used when its shuffle is off). `taskIds` must be exactly the row's current tasks. */
+export async function reorderDelveRow(db, eventId, row, taskIds) {
+  const { rows } = await getBoardDims(db, eventId);
+  if (!Number.isInteger(row) || row < 1 || row > rows) throw httpError(`row must be 1-${rows}`);
+  const current = (await listDelveTasks(db, eventId)).filter((t) => t.row_index === row).map((t) => t.id);
+  const ids = Array.isArray(taskIds) ? taskIds.map(String) : [];
+  const same = ids.length === current.length && new Set(ids).size === ids.length && ids.every((id) => current.includes(id));
+  if (!same) throw httpError(`task_ids must be exactly row ${row}'s ${current.length} tasks`);
+  if (!ids.length) return { row_index: row, task_ids: [] };
+  await db.batch(
+    ids.map((id, i) => db.prepare('UPDATE delve_tasks SET position = ? WHERE event_id = ? AND id = ?').bind(i, eventId, id)),
+  );
+  return { row_index: row, task_ids: ids };
+}
+
+/**
+ * Lays each row's 15 tasks across the columns for every slot: shuffled per team, or in task order when the
+ * row's shuffle is off. Throws unless every pool has exactly 15.
+ */
+export async function generateDelveBoards(db, eventId, teamSlots, { onlyMissing = false } = {}) {
+  const tasks = await listDelveTasks(db, eventId);
+  const fixed = new Set(await getFixedRows(db, eventId));
+  const { rows, cols } = await getBoardDims(db, eventId);
+  const pools = Array.from({ length: rows + 1 }, () => []);
+  for (const t of tasks) {
+    if (t.row_index > rows) throw httpError(`row ${t.row_index} is past the board's ${rows} rows; move or delete its tasks`);
+    pools[t.row_index].push(t.id);
+  }
+  for (let r = 1; r <= rows; r++) {
+    if (pools[r].length !== cols) throw httpError(`row ${r} needs ${cols} tasks, has ${pools[r].length}`);
+  }
+  const generated = [];
+  for (const slot of teamSlots) {
+    if (onlyMissing) {
+      const have = await db
+        .prepare('SELECT 1 AS x FROM delve_boards WHERE event_id = ? AND team_slot = ? LIMIT 1')
+        .bind(eventId, slot)
+        .first();
+      if (have) continue;
+    }
+    const stmts = [db.prepare('DELETE FROM delve_boards WHERE event_id = ? AND team_slot = ?').bind(eventId, slot)];
+    for (let r = 1; r <= rows; r++) {
+      (fixed.has(r) ? pools[r] : shuffle(pools[r])).forEach((taskId, c) =>
+        stmts.push(
+          db
+            .prepare('INSERT INTO delve_boards (event_id, team_slot, row_index, col_index, task_id) VALUES (?, ?, ?, ?, ?)')
+            .bind(eventId, slot, r, c, taskId),
+        ),
+      );
+    }
+    await db.batch(stmts);
+    generated.push(slot);
+  }
+  return { generated };
+}
+
+export async function getDelveBoard(db, eventId, slot) {
+  const { results } = await db
+    .prepare('SELECT row_index, col_index, task_id FROM delve_boards WHERE event_id = ? AND team_slot = ? ORDER BY row_index, col_index')
+    .bind(eventId, slot)
+    .all();
+  return results || [];
+}
+
+/**
+ * taskId -> { approved, pending, petApproved, petPending } claim counts (rejected ignored). Pet claims are
+ * counted apart from screenshot claims. `excludeId` leaves one inbox row out.
+ */
+export async function getDelveClaimStatus(db, eventId, slot, { excludeId = null } = {}) {
+  const { results } = await db
+    .prepare(
+      `SELECT delve_task_id, reviewed_status, delve_pet, COUNT(*) AS n FROM drop_inbox
+       WHERE event_id = ? AND team_slot = ? AND delve_task_id IS NOT NULL AND reviewed_status IN ('pending','approved')
+         AND id IS NOT ?
+       GROUP BY delve_task_id, reviewed_status, delve_pet`,
+    )
+    .bind(eventId, slot, excludeId)
+    .all();
+  const map = new Map();
+  for (const r of results || []) {
+    const c = map.get(r.delve_task_id) ?? { approved: 0, pending: 0, petApproved: 0, petPending: 0 };
+    const key = r.delve_pet ? (r.reviewed_status === 'approved' ? 'petApproved' : 'petPending') : r.reviewed_status;
+    c[key] = Number(r.n);
+    map.set(r.delve_task_id, c);
+  }
+  return map;
+}
+
+/** Rows where the team has a pet claim pending or approved (`approvedOnly` counts approved ones only). */
+export function petRowsUsed(board, status, { approvedOnly = false } = {}) {
+  const rows = new Set();
+  for (const b of board) {
+    const c = status.get(b.task_id);
+    if (c && (c.petApproved || (!approvedOnly && c.petPending))) rows.add(b.row_index);
+  }
+  return rows;
+}
+
+/** Board tiles (as tileKeys) whose approved claims reached their task's required_count, or that a pet completed. */
+export function completedTileKeys(board, tasksById, status) {
+  const done = new Set();
+  for (const b of board) {
+    const need = tasksById.get(b.task_id)?.required_count ?? 1;
+    const c = status.get(b.task_id);
+    // An approved pet claim completes the tile whatever its screenshot count.
+    if ((c?.approved ?? 0) >= need || c?.petApproved) done.add(tileKey(b.row_index, b.col_index));
+  }
+  return done;
+}
+
+/** @returns {Promise<{slot:number,name:string|undefined,color:string|undefined,rsn:string}|null>} */
+export async function findTeamByRsn(env, rsn) {
+  const { eventId } = await resolveRosterEventId(env);
+  if (!eventId) return null;
+  const { teams } = await getSeasonalTeams(env.EVENT_TRACK_DB, eventId);
+  const want = rsnKey(rsn);
+  const team = teams.find((t) => t.members.some((m) => rsnKey(m) === want));
+  return team ? { slot: team.slot, name: team.name, color: team.color, rsn } : null;
+}
+
+/** @returns {Promise<{slot:number,name:string|undefined,color:string|undefined,rsn:string}|null>} */
+export async function resolveViewerTeam(env, user) {
+  const db = env.EVENT_TRACK_DB;
+  const member = user?.discord_id
+    ? await db.prepare('SELECT rsn FROM clan_members WHERE discord_id = ?').bind(String(user.discord_id)).first()
+    : null;
+  const rsn = String(member?.rsn || user?.rsn || '').trim();
+  return rsn ? findTeamByRsn(env, rsn) : null;
+}
+
+/**
+ * Tile states for one team. Only non-locked tiles get a task and progress, unless `full` (staff view).
+ * completed: approvals reached required_count, or a pet claim was approved. pending: the rest (or a pet claim)
+ * is waiting on review. open: more can be submitted.
+ */
+export function buildTiles(board, tasksById, status, full = false) {
+  const done = completedTileKeys(board, tasksById, status);
+  const unlocked = computeUnlocked(done, boardDims(board));
+  return board.map((b) => {
+    const key = tileKey(b.row_index, b.col_index);
+    const t = tasksById.get(b.task_id);
+    const required = t?.required_count ?? 1;
+    const { approved = 0, pending = 0, petApproved = 0, petPending = 0 } = status.get(b.task_id) ?? {};
+    const waiting = approved + pending >= required || petPending > 0;
+    const state = done.has(key) ? 'completed' : !unlocked.has(key) ? 'locked' : waiting ? 'pending' : 'open';
+    if (state === 'locked' && !full) return { row: b.row_index, col: b.col_index, state };
+    const pet = petApproved ? 'approved' : petPending ? 'pending' : null;
+    return {
+      row: b.row_index,
+      col: b.col_index,
+      state,
+      progress: { approved, pending, required, pet },
+      task: {
+        id: b.task_id,
+        title: t?.title ?? '',
+        description: t?.description ?? null,
+        proof_hint: t?.proof_hint ?? null,
+        required_count: required,
+        item_id: t?.item_id ?? null,
+      },
+    };
+  });
+}
+
+/**
+ * Staging debug: drops every generated board and Delve claim for the event, plus tasks in rows past the board
+ * (left behind when the board shrinks), so boards can be regenerated from a clean slate.
+ */
+export async function resetDelveEvent(db, eventId) {
+  const { rows } = await getBoardDims(db, eventId);
+  const teams = await db.prepare('SELECT COUNT(DISTINCT team_slot) AS n FROM delve_boards WHERE event_id = ?').bind(eventId).first();
+  const [, claims, tasks] = await db.batch([
+    db.prepare('DELETE FROM delve_boards WHERE event_id = ?').bind(eventId),
+    db.prepare('DELETE FROM drop_inbox WHERE event_id = ? AND delve_task_id IS NOT NULL').bind(eventId),
+    db.prepare('DELETE FROM delve_tasks WHERE event_id = ? AND row_index > ?').bind(eventId, rows),
+  ]);
+  return { boards: Number(teams?.n ?? 0), claims: claims.meta?.changes ?? 0, tasks: tasks.meta?.changes ?? 0 };
+}

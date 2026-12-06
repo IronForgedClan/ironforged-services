@@ -1,0 +1,85 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# Diagnostic reports (https://nodejs.org/api/report.html)
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage / test output
+lib-cov
+coverage
+*.lcov
+.nyc_output
+tmp/
+coverage/
+
+# Dependency directories
+node_modules/
+jspm_packages/
+web_modules/
+
+# Caches
+.npm
+.eslintcache
+.stylelintcache
+*.tsbuildinfo
+.cache
+.parcel-cache
+
+# Build output
+dist
+build/Release
+out
+
+# Output of 'npm pack'
+*.tgz
+
+# Yarn
+.yarn-integrity
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml
+.yarn/install-state.gz
+.pnp.*
+
+# dotenv environment files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Temp commit-message files used by local git helpers
+.commitmsg*.txt
+
+# Cloudflare Wrangler
+.dev.vars
+.wrangler/
+
+# Local D1 prod→staging sync dumps (may contain PII)
+.tmp-d1-sync/
+
+# Local agent context (workspace handoff; not shipped)
+AGENT_CONTEXT.md
+
+# Local-only folders
+.planning/
+local-archive/
+.claude/worktrees/

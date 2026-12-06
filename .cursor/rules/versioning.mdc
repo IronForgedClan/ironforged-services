@@ -1,0 +1,23 @@
+---
+description: Bump the ironforged-services version on every deploy — MAJOR/MINOR/PATCH correctly
+globs:
+  - "src/**/*"
+  - "version.json"
+  - "package.json"
+  - "wrangler.jsonc"
+alwaysApply: true
+---
+
+# ironforged-services versioning
+
+Canonical version is `version.json` (also `package.json`; exposed on `GET /health`).
+
+**Do not default to MINOR.** Pick the smallest correct bump before every deploy.
+
+| Bump | Use when | examples |
+|---|---|---|
+| **PATCH** | bugfix, copy/docs in responses, catalog label tweak, no new routes | clarify D1 notes, probe expect-status fix |
+| **MINOR** | new backwards-compatible endpoint or capability | `/admin/devops/*`, read-only D1 browser APIs |
+| **MAJOR** | breaking API contract | remove/rename public path, change auth claim shape without compat |
+
+Ship checklist: bump `version.json` + `package.json` → commit → `wrangler deploy` (staging via `--env staging` / prod via `main` as directed).

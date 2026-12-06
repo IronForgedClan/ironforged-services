@@ -1,0 +1,28 @@
+{
+	"name": "ironforged-services",
+	"version": "1.6.0",
+	"private": true,
+	"scripts": {
+		"deploy:staging": "wrangler deploy --env staging",
+		"deploy:prod": "wrangler deploy",
+		"deploy:staging:doppler": "doppler run --project ironforged-ci --config prd -- npm run deploy:staging",
+		"deploy:prod:doppler": "doppler run --project ironforged-ci --config prd -- npm run deploy:prod",
+		"dev": "wrangler dev",
+		"dev-login:doppler": "doppler run --project ironforged-services --config stg -- node --experimental-detect-module scripts/dev-login.mjs",
+		"start": "wrangler dev",
+		"lint": "eslint \"src/lib/**/*.js\" \"test/**/*.js\" \"scripts/ci-summary.mjs\" \"scripts/coverage-summary.mjs\"",
+		"check:wom": "node scripts/check-wom-calls.mjs",
+		"lint:all": "eslint \"src/**/*.js\" \"test/**/*.js\" \"scripts/**/*.mjs\"",
+		"test": "vitest run",
+		"test:ci": "vitest run --reporter=default --reporter=verbose --reporter=json --outputFile.json=tmp/vitest-report.json",
+		"test:coverage": "vitest run --config vitest.config.node.js --coverage --reporter=default --reporter=verbose --reporter=json --outputFile.json=tmp/vitest-report.json",
+		"ci:summary": "node scripts/ci-summary.mjs tmp/vitest-report.json"
+	},
+	"devDependencies": {
+		"@cloudflare/vitest-pool-workers": "~0.8.71",
+		"@vitest/coverage-v8": "~3.2.7",
+		"eslint": "^8.57.1",
+		"vitest": "~3.2.7",
+		"wrangler": "^4.16.0"
+	}
+}
