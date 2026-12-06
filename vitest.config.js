@@ -2,9 +2,14 @@ import { defineWorkersConfig } from '@cloudflare/vitest-pool-workers/config';
 
 export default defineWorkersConfig({
   test: {
-    // node:test + node:sqlite; runs under plain node (CI "Import script tests"), not in workerd.
+    // These two use node:test + node:sqlite and run under plain node (CI "Import script tests"), not in workerd.
     // archive/ holds retired features kept for reference; it is not part of the Worker.
-    exclude: ['scripts/**/*.test.mjs', 'archive/**', '**/node_modules/**'],
+    exclude: [
+      'scripts/import-lib.test.mjs',
+      'scripts/schema-lib.test.mjs',
+      'archive/**',
+      '**/node_modules/**',
+    ],
     poolOptions: {
       workers: {
         wrangler: { configPath: './wrangler.jsonc' },
