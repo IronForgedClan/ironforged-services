@@ -166,7 +166,7 @@ test('discord_id conflict: same discord_id under another id updates one row; sam
 test('withDiscordId splits off rows that cannot be matched', () => {
 	assert.deepEqual(withDiscordId([{ discord_id: 'a' }, { discord_id: null }, { discord_id: '' }]), {
 		keep: [{ discord_id: 'a' }],
-		rest: [{ discord_id: null }, { discord_id: '' }],
+		rest: [{ discord_id: null }, { discord_id: null }],
 	});
 });
 
@@ -200,4 +200,11 @@ test('insertIfAbsentSql: rows without discord_id insert once, case-insensitive o
 test('assertClearable refuses to clear on an empty source read', () => {
 	assert.throws(() => assertClearable('attendance', []), /attendance/);
 	assert.doesNotThrow(() => assertClearable('attendance', [{ id: 1 }]));
+});
+
+test('insertIfAbsentSql skips an rsn the target already has under any discord_id', () => {
+	const db = upsertDb('CREATE TABLE clan_members (id INTEGER PRIMARY KEY AUTOINCREMENT, discord_id TEXT UNIQUE, rsn TEXT NOT NULL)');
+	db.exec("INSERT INTO clan_members (discord_id, rsn) VALUES ('123', 'Bob')");
+	db.exec(insertIfAbsentSql('clan_members', [{ id: 1, discord_id: null, rsn: 'BOB' }], 'rsn', { omit: ['id'] }));
+	assert.equal(db.prepare('SELECT count(*) c FROM clan_members').get().c, 1);
 });

@@ -157,8 +157,11 @@ function copyObjects(wanted, creds, srcBuckets, dstBucket, staging) {
 	return stats;
 }
 
+// New database names (wrangler.jsonc); the old ones are the keys of DBS.
+const NEW_DB = { 'auth-db': 'ironforged-auth', event_tracking: 'ironforged-events', 'attendance-db': 'ironforged-attendance' };
+
 function writeRows(db, table, pk, rows, creds, staging, opts = {}) {
-	const name = staging ? `${db}-dev` : db;
+	const name = NEW_DB[db] + (staging ? '-dev' : '');
 	const dir = mkdtempSync(join(tmpdir(), 'if-import-'));
 	if (opts.orphans?.length) {
 		const file = join(dir, `${table}-orphans.sql`);
