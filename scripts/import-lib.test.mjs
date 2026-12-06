@@ -145,6 +145,13 @@ test('resolveCreds: SOURCE_* wins, falls back for reads, dry run needs no TARGET
   });
 });
 
+test('resolveCreds: sourceR2 uses SOURCE_R2_CLOUDFLARE_API_TOKEN, else the source credentials', () => {
+  const env = { SOURCE_CLOUDFLARE_API_TOKEN: 'd1', SOURCE_CLOUDFLARE_ACCOUNT_ID: 'sa' };
+  assert.deepEqual(resolveCreds(env, true).sourceR2, resolveCreds(env, true).source);
+  const r2 = resolveCreds({ ...env, SOURCE_R2_CLOUDFLARE_API_TOKEN: 'r2' }, true).sourceR2;
+  assert.deepEqual(r2, { CLOUDFLARE_API_TOKEN: 'r2', CLOUDFLARE_ACCOUNT_ID: 'sa' });
+});
+
 test('rankRowsFromApi rewrites icon_url to a rank-icons key and drops the id', () => {
   const rows = rankRowsFromApi({
     ranks: [

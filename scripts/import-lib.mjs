@@ -127,7 +127,11 @@ export function resolveCreds(env, dryRun) {
       ? { CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account }
       : { CLOUDFLARE_API_TOKEN: token };
   };
-  return { source: pick('SOURCE_', true), target: dryRun ? null : pick('TARGET_', false) };
+  const source = pick('SOURCE_', true);
+  // The R2 read token may be a separate, R2-only token; without it the D1 source token is used for R2 too.
+  const r2Token = env.SOURCE_R2_CLOUDFLARE_API_TOKEN;
+  const sourceR2 = r2Token ? { ...source, CLOUDFLARE_API_TOKEN: r2Token } : source;
+  return { source, sourceR2, target: dryRun ? null : pick('TARGET_', false) };
 }
 
 /** Prod's GET /clan/ranks/config body to clan_rank_config rows; icon_url becomes the rank-icons key in `icon`. */

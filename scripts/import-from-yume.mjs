@@ -7,6 +7,7 @@
  *   node scripts/import-from-yume.mjs --from staging --to staging --event <id> [--dry-run]
  *
  * Env: SOURCE_CLOUDFLARE_API_TOKEN / SOURCE_CLOUDFLARE_ACCOUNT_ID (reads; fall back to CLOUDFLARE_*),
+ *      SOURCE_R2_CLOUDFLARE_API_TOKEN (optional: a separate R2-read token for the source bucket reads),
  *      TARGET_CLOUDFLARE_API_TOKEN / TARGET_CLOUDFLARE_ACCOUNT_ID (writes; not needed for --dry-run).
  * The only HTTP call is GET <old prod API>/clan/ranks/config (our own API). A dry run writes nothing anywhere.
  * Reads use `wrangler d1 execute --json SELECT` rather than `d1 export`: export emits SQL text, and the
@@ -215,13 +216,13 @@ function copyObjects(wanted, creds, srcBuckets, dstBucket, staging) {
         try {
           wrangler(
             ['r2', 'object', 'get', `${bucket}/${path}`, '--remote', '--file', file],
-            creds.source,
+            creds.sourceR2,
             SOURCE_CONFIG,
             staging,
           );
           found = true;
         } catch (e) {
-          if (!isNotFound(e.stderr || e.message)) throw fail(e, creds.source);
+          if (!isNotFound(e.stderr || e.message)) throw fail(e, creds.sourceR2);
         }
         if (found) break;
       }
