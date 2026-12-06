@@ -220,25 +220,14 @@ export async function seedIronforgedRbacDefaults(db) {
 
   // App-only admin / web-dev roles — never granted or revoked by IF membership sync.
   const developerPerms = [
-    'view_dashboard',
-    'view_docs',
     'view_cruddy',
     'edit_cruddy',
-    'view_events',
-    'join_events',
     'is_events_team_member',
     'is_seasonal_team_member',
     'view_events_admin',
     'manage_events',
-    'view_bingo',
-    'join_bingo',
-    'view_bingo_admin',
-    'manage_bingo',
     'view_admin',
     'view_devops',
-    'deploy_staging',
-    'view_architecture',
-    'view_osrs',
     'manage_osrs',
     'ironforged_member',
     'manage_users',
@@ -359,7 +348,7 @@ export async function initClanTables(db) {
 
   // Clan Skills XP race: singleton start timestamp (admin-configured). The clan is treated as one
   // OSRS player by summing member skill XP gained since start_at. Per-member rows are filled by
-  // runClanXpRaceCron in paced batches; GET /clan/xp-race only reads the published snapshot.
+  // the staff sync step (runXpRaceSyncStep); GET /clan/xp-race only reads the published snapshot.
   await db
     .prepare(
       `CREATE TABLE IF NOT EXISTS clan_xp_race_config (
@@ -590,10 +579,6 @@ export async function initClanTables(db) {
   } catch (e) {
     /* Column already exists */
   }
-
-  // Legacy D1 damage-engine satellite tables (teams, captain abilities, greenlog, milestones,
-  // ingest keys, D1 submissions/uniques/manual entries, drop_values) were removed. Live seasonal
-  // is sheet-driven via sheet_cache + seasonal_events; see scripts/drop-unused-seasonal-tables.sql.
 
   // Staff-published team roster synced by the RuneLite plugin (GET /plugins/seasonal/teams).
   // One row per team slot; members are a JSON array of RSNs. Capped at 16 slots in application
@@ -907,27 +892,6 @@ export async function initClanTables(db) {
 }
 
 /**
- * Initialize the OSRS automation tables (rules, state, logs, watchlist).
- *
- * @param {D1Database} db - The EVENT_TRACK_DB binding.
- * @returns {Promise<void>} Resolves once all tables exist.
- */
-export async function initOsrsTables(db) {
-  // Rules + logs only — osrs_state / osrs_watchlist were never wired and were dropped.
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS osrs_rules (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, description TEXT, source TEXT NOT NULL, trigger_type TEXT NOT NULL, trigger_config TEXT, action_type TEXT NOT NULL, action_config TEXT, is_enabled INTEGER DEFAULT 1, last_triggered TEXT, trigger_count INTEGER DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)`,
-    )
-    .run();
-
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS osrs_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, rule_id INTEGER, rule_name TEXT, source TEXT, trigger_type TEXT, trigger_data TEXT, action_type TEXT, action_result TEXT, success INTEGER DEFAULT 1, error_message TEXT, executed_at TEXT DEFAULT CURRENT_TIMESTAMP)`,
-    )
-    .run();
-}
-
-/**
  * Initialize the attendance table.
  *
  * @param {D1Database} db - The ATTENDANCE_DB binding.
@@ -979,25 +943,4 @@ export async function initAttendanceTables(db) {
        VALUES (1, 0, NULL)`,
     )
     .run();
-}
-
-/**
- * Initialize every table across all bound databases (auth + clan + OSRS + attendance),
- * skipping any database whose binding is absent.
- *
- * @param {object} env - Worker environment with database bindings (AUTH_DB, EVENT_TRACK_DB, ATTENDANCE_DB).
- * @returns {Promise<void>} Resolves once all present databases are initialized.
- */
-export async function initAllTables(env) {
-  if (env.AUTH_DB) {
-    await initAuthTables(env.AUTH_DB);
-    await seedIronforgedRbacDefaults(env.AUTH_DB);
-  }
-  if (env.EVENT_TRACK_DB) {
-    await initClanTables(env.EVENT_TRACK_DB);
-    await initOsrsTables(env.EVENT_TRACK_DB);
-  }
-  if (env.ATTENDANCE_DB) {
-    await initAttendanceTables(env.ATTENDANCE_DB);
-  }
 }
