@@ -121,9 +121,9 @@ export function resolveCreds(env, dryRun) {
 
 /** Prod's GET /clan/ranks/config body to clan_rank_config rows; icon_url becomes the rank-icons key in `icon`. */
 export function rankRowsFromApi(body) {
-	const COLS = ['rank_name', 'display_name', 'min_points', 'color', 'icon', 'sort_order', 'created_at', 'updated_at'];
+	const COLS = ['rank_name', 'display_name', 'min_points', 'color', 'icon', 'xp_required', 'sort_order', 'created_at', 'updated_at'];
 	return (body?.ranks ?? []).map((r) => {
-		// Prod serves Firebase-shaped rows: id is the rank key, name the display name, xp_required has no column here.
+		// Prod serves Firebase-shaped rows: id is the rank key, name the display name.
 		const src = { ...r, rank_name: r.rank_name ?? r.id, display_name: r.display_name ?? r.name };
 		const row = Object.fromEntries(COLS.filter((c) => c in src).map((c) => [c, src[c]]));
 		const key = urlToKey(r.icon_url, null);
