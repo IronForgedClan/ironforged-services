@@ -1,6 +1,6 @@
 /**
  * Discord login, the caller's session and page access checks; the site calls these.
- * - GET /auth/providers, /auth/login, /auth/callback, /auth/logout: public (logout ends the session if any)
+ * - GET /auth/login, /auth/callback, /auth/logout: public (logout ends the session if any)
  * - GET /auth/me: public (reports `authenticated: false` without a session)
  * - POST /auth/audit: signed in
  * - POST /auth/resources/check, GET /auth/resources/:id: public (results depend on the caller's permissions)
@@ -99,21 +99,6 @@ export async function handleSessionRoutes(request, env, url) {
   // =========================================================================
   // PUBLIC AUTH ENDPOINTS
   // =========================================================================
-
-  // GET /auth/providers — OAuth readiness (no redirect / no login session).
-  // Used by the staff health probes; browser fetch cannot safely inspect 302
-  // Location headers on cross-origin login kickoffs (opaque-redirect).
-  if (method === 'GET' && url.pathname === '/auth/providers') {
-    const discord = !!(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET && siteHosts(env).site);
-    return json({
-      discord: {
-        configured: discord,
-        authorize_host: 'discord.com',
-      },
-      ready: discord,
-      timestamp: new Date().toISOString(),
-    });
-  }
 
   // GET /auth/login - Initiate OAuth flow
   if (method === 'GET' && url.pathname === '/auth/login') {

@@ -106,11 +106,7 @@ const worker = {
         response = await handleForgeHeatRoutes(request, env, ctx);
       } else if (url.pathname.startsWith('/attendance')) {
         response = await handleAttendanceRoutes(request, env, url);
-      } else if (
-        url.pathname === '/sesh-author-map' ||
-        url.pathname === '/sesh-sync' ||
-        url.pathname.startsWith('/sesh/')
-      ) {
+      } else if (url.pathname === '/sesh-author-map' || url.pathname.startsWith('/sesh/')) {
         response = await handleSeshRoutes(request, env, url);
       } else if (url.pathname.startsWith('/internal/')) {
         response = await handleInternalRoutes(request, env, url);

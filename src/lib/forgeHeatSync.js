@@ -1,7 +1,7 @@
 /**
  * Forge Heat I/O: gathers the inputs (WOM group gains for hours, the RuneProfile clan feed for
  * achievements), computes the score with forgeHeat.js and stores one row a day. Run by the cron
- * in index.js and by POST /internal/forge-heat/run; routes/forgeHeat.js reads the latest row.
+ * in index.js and, when no row exists yet, by GET /forge-heat (routes/forgeHeat.js), which reads it.
  *
  * Both inputs are clan-wide calls (one WOM group request, a paged clan activity feed), never a
  * per-member fan-out, which keeps it inside the subrequest and third-party rate limits.
@@ -235,7 +235,7 @@ export async function readLatestForgeHeat(db) {
  * are daily — so each pass rewrites today's row in place rather than
  * appending.
  */
-export async function runForgeHeatCron(env, { force = false } = {}) {
+export async function runForgeHeatCron(env) {
   const db = env.EVENT_TRACK_DB;
   if (!db) return { skipped: 'no EVENT_TRACK_DB' };
 
@@ -247,7 +247,7 @@ export async function runForgeHeatCron(env, { force = false } = {}) {
     .bind(date)
     .first();
 
-  if (existing && !force) {
+  if (existing) {
     const writtenAt = Date.parse(existing.updated_at ?? '');
     const ageMs = Number.isFinite(writtenAt) ? Date.now() - writtenAt : Infinity;
     if (ageMs < REFRESH_INTERVAL_MS) {
@@ -255,14 +255,10 @@ export async function runForgeHeatCron(env, { force = false } = {}) {
     }
   }
 
-  if (!force) {
-    const state = await db
-      .prepare('SELECT attempted_at FROM forge_heat_state WHERE id = 1')
-      .first();
-    const attemptedAt = Date.parse(state?.attempted_at ?? '');
-    if (Number.isFinite(attemptedAt) && Date.now() - attemptedAt < REFRESH_INTERVAL_MS) {
-      return { skipped: 'attempted within six hours' };
-    }
+  const state = await db.prepare('SELECT attempted_at FROM forge_heat_state WHERE id = 1').first();
+  const attemptedAt = Date.parse(state?.attempted_at ?? '');
+  if (Number.isFinite(attemptedAt) && Date.now() - attemptedAt < REFRESH_INTERVAL_MS) {
+    return { skipped: 'attempted within six hours' };
   }
   // Stamp the attempt before calling WOM so a failure waits for the next interval instead of retrying every minute.
   await db

@@ -1,7 +1,6 @@
 /**
  * Event attendance (the staff Cruddy panel) on ATTENDANCE_DB. "Edit" below means super admin,
  * edit_cruddy or is_events_team_member.
- * - GET /attendance: public leaderboard
  * - GET /attendance/stats: signed in
  * - GET /attendance/records: signed in + view_cruddy, edit_cruddy or is_events_team_member (or super admin)
  * - POST /attendance/records, PUT|DELETE /attendance/records/:id, DELETE /attendance/records/batch,
@@ -126,43 +125,6 @@ export async function handleAttendanceRoutes(request, env, url) {
   }
 
   await ensureAttendanceTables(db);
-
-  // ===========================================================================
-  // LEADERBOARD (public)
-  // ===========================================================================
-
-  // GET /attendance - Leaderboard counts by player
-  if (method === 'GET' && url.pathname === '/attendance') {
-    const top = Math.min(parseInt(url.searchParams.get('top')) || 50, 500);
-    const event = url.searchParams.get('event');
-    const start = url.searchParams.get('start');
-    const end = url.searchParams.get('end');
-
-    let query = 'SELECT name, COUNT(*) as count FROM attendance WHERE 1=1';
-    const params = [];
-
-    if (event) {
-      query += ' AND event = ?';
-      params.push(event);
-    }
-    if (start && isValidDate(start)) {
-      query += ' AND date >= ?';
-      params.push(start);
-    }
-    if (end && isValidDate(end)) {
-      query += ' AND date <= ?';
-      params.push(end);
-    }
-
-    query += ' GROUP BY name ORDER BY count DESC LIMIT ?';
-    params.push(top);
-
-    const results = await db
-      .prepare(query)
-      .bind(...params)
-      .all();
-    return json({ results: results.results || [] });
-  }
 
   // ===========================================================================
   // RECORDS (require authentication)
