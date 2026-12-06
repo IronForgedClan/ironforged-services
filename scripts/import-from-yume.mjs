@@ -213,8 +213,12 @@ async function main() {
 
 	const res = await fetch(`${OLD_PROD_API}/clan/ranks/config`);
 	if (!res.ok) throw new Error(`GET /clan/ranks/config answered ${res.status}`);
-	const ranks = rankRowsFromApi(await res.json());
-	for (const r of ranks) if (String(r.icon).startsWith('rank-icons/')) wanted.set(r.icon, new Set([r.icon]));
+	const body = await res.json();
+	const ranks = rankRowsFromApi(body);
+	for (const r of body.ranks ?? []) {
+		const k = urlToKey(r.icon_url, null);
+		if (k) wanted.set(k, new Set([k]));
+	}
 	console.log(`  event_tracking.clan_rank_config: ${ranks.length} rows from ${OLD_PROD_API}/clan/ranks/config`);
 	console.log(`  R2 objects referenced: ${wanted.size}`);
 	if (args.dryRun) return console.log('dry run done; no writes, no R2 puts.');

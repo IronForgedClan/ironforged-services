@@ -89,7 +89,7 @@ test('rankRowsFromApi rewrites icon_url to a rank-icons key and drops the id', (
 			{ id: 4, rank_name: 'odd', min_points: 5, icon: 'odd', icon_url: 'https://elsewhere.example/x.png' },
 		],
 	});
-	assert.equal(rows[0].icon, 'rank-icons/iron.png');
+	assert.equal(rows[0].icon, 'iron');
 	assert.equal('icon_url' in rows[0], false);
 	assert.equal('id' in rows[0], false);
 	assert.equal(rows[1].icon, 'odd'); // unmapped host: keep the old icon name
@@ -217,5 +217,5 @@ test('rankRowsFromApi keeps only clan_rank_config columns', () => {
 
 test('rankRowsFromApi maps the Firebase-shaped rows prod serves (id, name, xp_required)', () => {
 	const [row] = rankRowsFromApi({ ranks: [{ id: 'god', name: 'God', min_points: 20000, xp_required: 5, icon_url: 'https://imgs.ironforged-events.emuy.gg/rank-icons/god.gif', color: null, sort_order: 1, created_at: 'a', updated_at: 'b' }] });
-	assert.deepEqual(row, { rank_name: 'god', display_name: 'God', min_points: 20000, color: null, icon: 'rank-icons/god.gif', sort_order: 1, created_at: 'a', updated_at: 'b' });
+	assert.deepEqual(row, { rank_name: 'god', display_name: 'God', min_points: 20000, color: null, icon: 'god', sort_order: 1, created_at: 'a', updated_at: 'b' });
 });
