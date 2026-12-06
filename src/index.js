@@ -40,7 +40,7 @@ import { isPublicApiPath, isPublicIronforgedApiHost } from './lib/publicApiHost.
 import { handlePublicApiRoutes } from './routes/publicApi.js';
 import { handleHealthRoutes } from './routes/health.js';
 import { handleMediaRoutes } from './routes/media.js';
-import { handleAuthRoutes } from './routes/auth.js';
+import { handleAuthRoutes } from './routes/auth/index.js';
 import { handleAdminRoutes } from './routes/admin.js';
 import { handleClanRoutes } from './routes/clan/index.js';
 import { runSheetMirrorCron } from './routes/clan/sheets.js';

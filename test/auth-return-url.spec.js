@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sanitizeReturnUrl as sanitize } from '../src/routes/auth.js';
+import { sanitizeReturnUrl as sanitize } from '../src/routes/auth/session.js';
 
 const env = { SITE_DOMAIN: 'ironforged.dev' };
 const sanitizeReturnUrl = (url) => sanitize(url, env);
