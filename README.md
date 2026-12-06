@@ -1,87 +1,88 @@
 # ironforged-services
 
-The backend for the Iron Forged clan site and RuneLite plugins, running on Cloudflare Workers.
+The Cloudflare Worker behind the Iron Forged clan site and its RuneLite plugins: Discord login,
+roles and permissions, clan data, seasonal events, attendance and the plugin API. External
+credentials (Iron Forged API, Wise Old Man, Discord, Google) live only here, so the site and the
+plugins hold no secrets.
 
-It provides a single API surface for authentication, clan data, and event tooling used by the
-clan's website and RuneLite plugins. External credentials are held only here (the gateway pattern), so
-downstream services never hold their own secrets.
-
-## Responsibilities
-
-- **Authentication** — Discord OAuth2 sign-in and session management.
-- **Access control** — role- and permission-based authorization for members and staff.
-- **Clan data** — members, points/ranks configuration, profiles, and rankings.
-- **Seasonal event** — reads a Google-Sheet-backed event and serves its live state.
-- **Attendance** — event attendance records and bulk imports.
-- **Integrations** — Wise Old Man, the event calendar sync, and Google Sheets.
-- **Iron Forged API mirror** — cron sync of mithril (staging) / runite (prod) members,
-  scores, score breakdowns, and ingots into D1 (30 req/min/route budget). **Iron Forged is the
-  upstream source of truth for clan points; the D1 mirror is the read SoT** the website hits
-  (`points_source: ironforged`, or `unavailable` when not synced yet). There is no WOM points
-  fallback. WOM remains enrichment only (combat level / monthly XP / competitions) and is linked
-  from the UI; a WOM vs IF audit suite is planned separately.
+Iron Forged's own API is the source of truth for clan points, ranks and ingots. A cron mirrors it
+into D1 and the site reads the mirror. Wise Old Man only adds XP and name-change data.
 
 ## Hosts
 
 Every hostname derives from the `SITE_DOMAIN` var in `wrangler.jsonc`.
 
-| Env            | URL                             | Notes                            |
-| -------------- | ------------------------------- | -------------------------------- |
-| **Production** | `https://api.<SITE_DOMAIN>`     |                                  |
-| **Staging**    | `https://dev-api.<SITE_DOMAIN>` | Isolated `*-dev` D1/R2, no crons |
+| Env        | URL                             | Notes                                                   |
+| ---------- | ------------------------------- | ------------------------------------------------------- |
+| Production | `https://api.<SITE_DOMAIN>`     | One every-minute cron; each job decides whether it runs |
+| Staging    | `https://dev-api.<SITE_DOMAIN>` | Isolated `*-dev` D1/R2, no crons                        |
 
-## Health check
+`GET /health` answers with the version and a D1 probe.
 
-```bash
-curl https://api.<SITE_DOMAIN>/health
-curl https://dev-api.<SITE_DOMAIN>/health
+Two switches, both off unless set to the string `"true"`: `CRONS_ENABLED` (the crons do nothing
+without it) and `MAINTENANCE` (every write gets a 503 "Moving servers, back shortly.").
+
+## Layout
+
+```
+src/
+  index.js            Worker entry: CORS, rate limit, dispatch by path prefix, scheduled crons
+  version.js          version string served by /health
+  db/init.js          the whole schema, by database: AUTH_DB, EVENT_TRACK_DB (by area), ATTENDANCE_DB
+  routes/
+    auth/             session.js (login, callback, /auth/me, logout, page access), users.js (/auth/admin/*)
+    clan/             index.js dispatcher, then one file per area: members, profile, suggestions,
+                      seasonalAdmin, submitDrop, xpRace; shared helpers in shared, sheets,
+                      seasonalEvent, seasonalSheet
+    *.js              attendance, delve, dropCatalog, dropInbox, forgeHeat, health, homepageSlides,
+                      internal, media, osrs, publicApi (/plugins/*), seasonalSignups, sesh, admin
+  lib/                domain logic the routes and crons share (one area per file)
+  utils/              auth (session, permissions, rate limit), cors, jwt, response
+  data/               drop catalog seed
+scripts/              CI checks, staging login, the one-time import from yume-api, one-off ops scripts
+test/                 route tests (workerd via @cloudflare/vitest-pool-workers); src/lib/*.test.js are unit tests
 ```
 
-Iron Forged API secrets (Doppler -> Worker): `IRONFORGED_DEV_API_KEY`, `IRONFORGED_PROD_API_KEY`.
-Optional override: `IRONFORGED_API_BASE`.
+Every file opens with a header saying what it does and who calls it; route files list their routes
+and the permission each needs.
 
-## Stack
+## npm scripts
 
-- **Runtime:** Cloudflare Workers
-- **Storage:** Cloudflare D1 (SQLite) and R2 (object storage)
-- **Auth:** Discord OAuth2
-- **CI:** GitHub Actions runs the tests; deploys are below
+| Script                                            | What                                                                  |
+| ------------------------------------------------- | --------------------------------------------------------------------- |
+| `dev`                                             | `wrangler dev`                                                        |
+| `test`, `test:coverage`                           | Vitest (all suites / lib suites with coverage, as CI runs it)         |
+| `lint`, `lint:all`                                | ESLint (lib + tests / everything)                                     |
+| `format`, `format:check`                          | Prettier write / check                                                |
+| `check:wom`                                       | Fails if Wise Old Man is called anywhere but `src/lib/wom.js`         |
+| `deploy:staging:doppler`, `deploy:prod:doppler`   | Deploy with the token from the `ironforged-ci` Doppler project        |
+| `secrets:staging:doppler`, `secrets:prod:doppler` | Push the `ironforged-services` Doppler config to the Worker's secrets |
+| `dev-login:doppler`                               | Mint a 12-hour staging session (see `CLAUDE.md`)                      |
 
-## Development
+`deploy:staging` / `deploy:prod` are the bare `wrangler deploy` calls the Doppler scripts wrap.
 
-```bash
-npm install
-npm run dev      # wrangler dev
-npm test         # vitest
-```
+## CI
 
-## Configuration
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push and PR to `dev` and `main`. It
+holds no secrets and deploys nothing.
 
-Runtime configuration lives in `wrangler.jsonc`. All secrets (OAuth, signing, service, and
-third-party API keys) are provisioned separately via `wrangler secret put <NAME>` and are never
-committed to the repository. Staging secrets need `--env staging`. See the comments in
-`wrangler.jsonc`.
+- **Static analysis:** Prettier check, ESLint, `check:wom`, the import script tests, and a dry-run
+  build of the Worker for staging and prod (catches broken lazy imports no test reaches).
+- **Library unit tests:** `src/lib/**` with coverage.
+- **Route integration tests:** `test/` against workerd with local D1/R2.
+- **Version verify:** `version.json` matches `package.json`.
 
 ## Deploying
 
-GitHub holds no secrets. Both paths run the same npm scripts against the same `wrangler.jsonc`.
+Both paths run the same npm scripts against the same `wrangler.jsonc`.
 
-**Cloudflare Workers Builds (intended steady state).** Connect the repo in the Worker's Settings > Builds with:
+- **Cloudflare Workers Builds (intended steady state):** production branch `main` runs
+  `npm run deploy:prod`, branch `dev` runs `npm run deploy:staging`.
+- **By hand:** `npm run deploy:staging:doppler`, or `npm run deploy:prod:doppler` when releasing.
 
-- Production branch `main`, deploy command `npm run deploy:prod`.
-- Non-production branch `dev`, deploy command `npm run deploy:staging`.
-- Build token: the one Workers Builds creates for itself.
-
-**By hand (fallback).**
-
-```bash
-npm run deploy:staging:doppler   # staging (dev-api hosts)
-npm run deploy:prod:doppler      # production, only when releasing
-```
-
-These run under the `ironforged-ci` Doppler project, which holds the deploy token. Worker runtime
-secrets reach the Worker through Doppler's Cloudflare Workers sync on the `ironforged-services`
-project, not through the deploy command.
+Runtime secrets are not part of a deploy: change them in Doppler (`ironforged-services`, configs
+`stg` / `prd`), then run `npm run secrets:staging:doppler` or `secrets:prod:doppler`. Staging
+secrets need `--env staging`, which the script adds.
 
 ## License
 

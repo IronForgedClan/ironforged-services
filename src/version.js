@@ -1,7 +1,4 @@
-/**
- * App name and version from ../version.json, reported by routes/health.js, publicApi.js,
- * internal.js.
- */
+/** App name and version from ../version.json, reported by routes/health.js and publicApi.js. */
 
 import info from '../version.json';
 

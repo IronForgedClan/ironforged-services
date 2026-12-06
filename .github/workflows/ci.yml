@@ -81,9 +81,7 @@ jobs:
             echo ''
             echo '| File | Guards |'
             echo '|---|---|'
-            echo '| `src/lib/adminR2.test.js` | Multi-bucket R2 catalog + key safety |'
             echo '| `src/lib/clanXpRaceCounted.test.js` | clan-skills counted-XP merge math |'
-            echo '| `src/lib/clanXpRaceCron.test.js` | clan-skills cron stepper vs button path |'
             echo '| `src/lib/staffRank.test.js` | Admiral+ rank identifier matching (pure) |'
             echo ''
           } >> "$GITHUB_STEP_SUMMARY"
