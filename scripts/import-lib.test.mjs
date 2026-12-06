@@ -23,6 +23,7 @@ import {
   withDiscordId,
   insertIfAbsentSql,
   assertClearable,
+  assertSourceReadOnly,
 } from './import-lib.mjs';
 import { IF_MANAGED_ROLE_IDS, IF_PROTECTED_ROLE_IDS } from '../src/lib/ironforgedMembershipSync.js';
 
@@ -119,10 +120,13 @@ test('parseArgs refuses cross-environment copies and bad input', () => {
   assert.throws(() => parseArgs(['--from', 'dev', '--to', 'dev', '--event', '1']), /--from/);
 });
 
+const OLD = 'e469b73f199408a0796fc241684711bf';
+const NEW = '32217a5b1ee3b66d4e27fdd0b7eae651';
+
 test('resolveCreds: SOURCE_* wins, falls back for reads, dry run needs no TARGET_*, names only in errors', () => {
-  const env = { CLOUDFLARE_API_TOKEN: 'secret-a', CLOUDFLARE_ACCOUNT_ID: 'acct-a' };
+  const env = { CLOUDFLARE_API_TOKEN: 'secret-a', CLOUDFLARE_ACCOUNT_ID: OLD };
   const c = resolveCreds(env, true);
-  assert.deepEqual(c.source, { CLOUDFLARE_API_TOKEN: 'secret-a', CLOUDFLARE_ACCOUNT_ID: 'acct-a' });
+  assert.deepEqual(c.source, { CLOUDFLARE_API_TOKEN: 'secret-a', CLOUDFLARE_ACCOUNT_ID: OLD });
   assert.equal(c.target, null);
   assert.throws(
     () => resolveCreds(env, false),
@@ -132,25 +136,64 @@ test('resolveCreds: SOURCE_* wins, falls back for reads, dry run needs no TARGET
     {
       ...env,
       SOURCE_CLOUDFLARE_API_TOKEN: 's',
-      SOURCE_CLOUDFLARE_ACCOUNT_ID: 'sa',
+      SOURCE_CLOUDFLARE_ACCOUNT_ID: OLD,
       TARGET_CLOUDFLARE_API_TOKEN: 't',
-      TARGET_CLOUDFLARE_ACCOUNT_ID: 'ta',
+      TARGET_CLOUDFLARE_ACCOUNT_ID: NEW,
     },
     false,
   );
   assert.equal(full.source.CLOUDFLARE_API_TOKEN, 's');
-  assert.equal(full.target.CLOUDFLARE_ACCOUNT_ID, 'ta');
+  assert.equal(full.target.CLOUDFLARE_ACCOUNT_ID, NEW);
   assert.throws(() => resolveCreds({}, true), /SOURCE_CLOUDFLARE_API_TOKEN/);
-  assert.deepEqual(resolveCreds({ CLOUDFLARE_API_TOKEN: 'x' }, true).source, {
-    CLOUDFLARE_API_TOKEN: 'x',
-  });
+});
+
+test('resolveCreds: refuses unless source is the old account and target the Ironforged Clan account', () => {
+  const ok = {
+    SOURCE_CLOUDFLARE_API_TOKEN: 's',
+    SOURCE_CLOUDFLARE_ACCOUNT_ID: OLD,
+    TARGET_CLOUDFLARE_API_TOKEN: 't',
+    TARGET_CLOUDFLARE_ACCOUNT_ID: NEW,
+  };
+  assert.doesNotThrow(() => resolveCreds(ok, false));
+  const bad = [
+    { SOURCE_CLOUDFLARE_ACCOUNT_ID: undefined }, // wrangler would guess the account
+    { SOURCE_CLOUDFLARE_ACCOUNT_ID: NEW },
+    { SOURCE_CLOUDFLARE_ACCOUNT_ID: 'other' },
+    { TARGET_CLOUDFLARE_ACCOUNT_ID: OLD }, // writes into the old account
+    { TARGET_CLOUDFLARE_ACCOUNT_ID: 'other' },
+    { SOURCE_CLOUDFLARE_ACCOUNT_ID: NEW, TARGET_CLOUDFLARE_ACCOUNT_ID: NEW },
+  ];
+  for (const b of bad) assert.throws(() => resolveCreds({ ...ok, ...b }, false), /Refused/);
+  // A dry run writes nothing but still reads only from the old account.
+  assert.throws(() => resolveCreds({ ...ok, SOURCE_CLOUDFLARE_ACCOUNT_ID: NEW }, true), /Refused/);
 });
 
 test('resolveCreds: sourceR2 uses SOURCE_R2_CLOUDFLARE_API_TOKEN, else the source credentials', () => {
-  const env = { SOURCE_CLOUDFLARE_API_TOKEN: 'd1', SOURCE_CLOUDFLARE_ACCOUNT_ID: 'sa' };
+  const env = { SOURCE_CLOUDFLARE_API_TOKEN: 'd1', SOURCE_CLOUDFLARE_ACCOUNT_ID: OLD };
   assert.deepEqual(resolveCreds(env, true).sourceR2, resolveCreds(env, true).source);
   const r2 = resolveCreds({ ...env, SOURCE_R2_CLOUDFLARE_API_TOKEN: 'r2' }, true).sourceR2;
-  assert.deepEqual(r2, { CLOUDFLARE_API_TOKEN: 'r2', CLOUDFLARE_ACCOUNT_ID: 'sa' });
+  assert.deepEqual(r2, { CLOUDFLARE_API_TOKEN: 'r2', CLOUDFLARE_ACCOUNT_ID: OLD });
+});
+
+test('assertSourceReadOnly: only SELECT via d1 execute --command, and r2 object get', () => {
+  const ok = [
+    ['d1', 'execute', 'auth-db', '--remote', '--json', '--command', 'SELECT * FROM users'],
+    ['d1', 'execute', 'x', '--remote', '--json', '--command', 'SELECT COUNT(*) AS c FROM users'],
+    ['r2', 'object', 'get', 'yume-submissions/a.png', '--remote', '--file', 'f'],
+  ];
+  for (const a of ok) assert.doesNotThrow(() => assertSourceReadOnly(a));
+  const bad = [
+    ['d1', 'execute', 'x', '--remote', '--command', 'DELETE FROM users'],
+    ['d1', 'execute', 'x', '--remote', '--command', 'SELECT 1; DROP TABLE users'],
+    ['d1', 'execute', 'x', '--remote', '--file', 'a.sql'],
+    ['d1', 'execute', 'x', '--remote', '--command', 'SELECT 1', '--file', 'a.sql'],
+    ['d1', 'export', 'x', '--remote'],
+    ['r2', 'object', 'put', 'b/k', '--file', 'f'],
+    ['r2', 'object', 'delete', 'b/k'],
+    ['secret', 'put', 'X'],
+    ['deploy'],
+  ];
+  for (const a of bad) assert.throws(() => assertSourceReadOnly(a), /Refused/);
 });
 
 test('parseJsonc: line comments, block comments and trailing commas', () => {
