@@ -3,6 +3,7 @@
  * calculates on request (the cron writes the row); five minutes of caching suits a daily number.
  */
 
+import { json, error } from '../utils/response.js';
 import {
   REFRESH_INTERVAL_MS,
   readLatestForgeHeat,
@@ -40,23 +41,15 @@ export async function handleForgeHeatRoutes(request, env, ctx) {
     // background and answer the next request from storage; the caller never waits on a compute.
     if (db && ctx && !seeding) {
       seeding = runForgeHeatCron(env)
-        .catch((error) => console.error('forge-heat: seed failed', error?.message ?? error))
+        .catch((err) => console.error('forge-heat: seed failed', err?.message ?? err))
         .finally(() => {
           seeding = null;
         });
       ctx.waitUntil(seeding);
     }
 
-    return new Response(JSON.stringify({ error: 'no reading yet' }), {
-      status: 404,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return error('no reading yet', 404);
   }
 
-  return new Response(JSON.stringify(data), {
-    headers: {
-      'Content-Type': 'application/json',
-      'Cache-Control': 'public, max-age=300',
-    },
-  });
+  return json(data, 200, { 'Cache-Control': 'public, max-age=300' });
 }
