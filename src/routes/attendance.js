@@ -519,46 +519,6 @@ export async function handleAttendanceRoutes(request, env, url) {
     }
   }
 
-  // PUT /attendance/players/rename - Rename a player across name + host columns
-  if (method === 'PUT' && url.pathname === '/attendance/players/rename') {
-    const auth = await resolveAttendanceUser(request, env);
-    if (!auth) return error('Not authenticated', 401);
-    if (!canEditAttendance(auth)) {
-      return error('Forbidden - needs Events Team or edit_cruddy', 403);
-    }
-
-    try {
-      const body = await request.json();
-      const oldName = sanitizeString(body.old_name || body.old_player, 50);
-      const newName = sanitizeString(body.new_name || body.new_player, 50);
-      if (!oldName || !newName) return error('old_name and new_name are required');
-
-      const [result] = await applyRenames(db, [{ old_name: oldName, new_name: newName }]);
-      const updated = (result?.name_updated || 0) + (result?.host_updated || 0);
-      await auditUser(
-        env,
-        auth.user,
-        'attendance_player_rename',
-        {
-          old_name: oldName,
-          new_name: newName,
-          name_updated: result?.name_updated || 0,
-          host_updated: result?.host_updated || 0,
-          updated,
-        },
-        request,
-      );
-      return json({
-        success: true,
-        updated,
-        name_updated: result?.name_updated || 0,
-        host_updated: result?.host_updated || 0,
-      });
-    } catch (err) {
-      return error(err.message, 500);
-    }
-  }
-
   // POST /attendance/name-sync/scan - Recent WOM group name changes vs attendance (no writes)
   if (method === 'POST' && url.pathname === '/attendance/name-sync/scan') {
     const auth = await resolveAttendanceUser(request, env);

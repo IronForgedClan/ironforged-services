@@ -48,8 +48,6 @@ import { resolveSubmitCatalog } from '../lib/dropCatalog.js';
 import { siteHosts } from '../lib/siteDomain.js';
 import { loadDropInboxConfig, saveDropInboxConfig } from '../lib/dropInboxConfig.js';
 
-export { runClanXpRaceCron } from '../lib/clanXpRace.js';
-
 /**
  * Schema init runs ~30 CREATE/ALTER DDL statements and MUST NOT run on every request: at scale that
  * DDL write flood saturates D1 and stalls every query (requests were observed hanging 15–54s under
@@ -969,66 +967,7 @@ function mergeEventWithSheetRuntime(event, sheetConfig) {
   return merged;
 }
 
-/**
- * Chooses the destination sheet tab when mirroring a submission back to the Google Sheet, based
- * on the payload type (plugin vs manual), an explicit override, and configured tab names.
- *
- * @param {object|null} event D1 event row (fallback tab names).
- * @param {object|null} payload Mirror payload (type, sheet_tab).
- * @param {object|null} sheetConfig Parsed sheet event config (preferred tab names).
- * @returns {string} Resolved tab name.
- */
-function resolveMirrorSheetTab(event, payload, sheetConfig) {
-  const pluginTab =
-    String(
-      sheetConfig?.sheet_tab_plugin_submissions ||
-        event?.sheet_tab_plugin_submissions ||
-        'submissions_plugin',
-    ).trim() || 'submissions_plugin';
-  const manualTab =
-    String(
-      sheetConfig?.sheet_tab_manual_submissions ||
-        event?.sheet_tab_manual_submissions ||
-        'submissions_manual',
-    ).trim() || 'submissions_manual';
-  const explicitTab = String(payload?.sheet_tab || '').trim();
-  const type = String(payload?.type || '')
-    .trim()
-    .toLowerCase();
-  if (type === 'plugin_submission') return pluginTab;
-  if (type === 'manual_submission') return manualTab;
-  return explicitTab || manualTab;
-}
-
 /** Audit log embeds live in ../lib/seasonalDropSubmit.js (shared with the public plugin API). */
-
-/**
- * Appends the sheet write secret as a `secret` query param to the mirror webhook URL when one is
- * configured and not already present. Leaves malformed URLs untouched.
- *
- * @param {unknown} rawWebhookUrl Base Apps Script webhook URL.
- * @param {object|null} sheetConfig Parsed sheet config carrying the write secret.
- * @returns {string} Webhook URL, possibly with the secret query param appended.
- */
-function buildWebhookUrlWithSecret(rawWebhookUrl, sheetConfig) {
-  const webhook = String(rawWebhookUrl || '').trim();
-  if (!webhook) return webhook;
-  const secret = String(
-    sheetConfig?.sheet_write_secret ||
-      sheetConfig?.webhook_secret ||
-      sheetConfig?.write_secret ||
-      '',
-  ).trim();
-  if (!secret) return webhook;
-  try {
-    const u = new URL(webhook);
-    if (!u.searchParams.get('secret')) u.searchParams.set('secret', secret);
-    return u.toString();
-  } catch {
-    // Fallback for malformed URLs: do not mutate.
-    return webhook;
-  }
-}
 
 /**
  * Normalizes one event-config sheet row (or key/value object) into the canonical event config
@@ -1139,7 +1078,7 @@ function parseSheetEventConfigRow(row) {
  * @param {object} event Active seasonal event row (provides sheet_id / configured tab name / id).
  * @returns {Promise<object|null>} Parsed sheet event config, or null when none is readable.
  */
-export async function fetchSheetEventConfig(event) {
+async function fetchSheetEventConfig(event) {
   const configuredTab =
     String(event?.sheet_tab_event_config || 'event_config').trim() || 'event_config';
   const tabCandidates = Array.from(
@@ -1333,7 +1272,7 @@ function resolveResourceIcon(resources, itemName) {
  *   available_at: number|null, item_image_url: string}>>} Flat catalog rows; grouping/sorting is
  *   left to the client.
  */
-export async function fetchSheetDropCatalog(event) {
+async function fetchSheetDropCatalog(event) {
   const [dropRows, resourceRows] = await Promise.all([
     fetchSheetTabWithFallback(event, ['drop_values', 'drop values']).catch(() => []),
     fetchSheetTabWithFallback(event, ['_resources', 'resources']).catch(() => []),
@@ -1777,8 +1716,6 @@ function classifySeasonalBossType(metric) {
 const SEASONAL_ANALYTICS_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 /** A staff "refresh" is ignored until the snapshot is at least this old (one roster fan-out each). */
 const SEASONAL_ANALYTICS_MIN_REFRESH_MS = 30 * 60 * 1000;
-/** How long a persisted (D1) analytics snapshot is considered fresh before a background refresh. */
-const SEASONAL_ANALYTICS_D1_TTL_MS = 12 * 60 * 1000;
 /** clan_app_config key prefix under which analytics snapshots are persisted (per window). */
 const SEASONAL_ANALYTICS_D1_PREFIX = 'seasonal_analytics::';
 /** cacheKey -> { data: object|null, ts: number, inflight: Promise<object>|null } */
@@ -1870,70 +1807,6 @@ function ensureSeasonalAnalyticsCompute(db, event, env, cacheKey, windowOverride
   });
   scheduleBackground(inflight);
   return inflight;
-}
-
-/**
- * Cron entrypoint: warms the DEFAULT-window analytics snapshot into D1 so the staff tool always has
- * a ready result to serve instantly, regardless of isolate lifetime. Safe to run on a schedule —
- * the compute paces WOM calls well under the rate limit and only runs when the snapshot is stale.
- *
- * @param {Record<string, unknown>} env Worker env (DB + secrets).
- * @returns {Promise<void>}
- */
-export async function runSeasonalAnalyticsCron(env) {
-  const db = env?.EVENT_TRACK_DB;
-  if (!db) return { skipped: true, reason: 'no_db' };
-  setSheetFetchContext(null, env);
-  await ensureClanTables(db).catch(() => {});
-  const event = await getActiveSeasonalEvent(db).catch(() => null);
-  if (!event) return { skipped: true, reason: 'no_event' };
-  const cacheKey = `${event.id}||`; // default window (no start/end overrides)
-  const persisted = await readSeasonalAnalyticsFromD1(db, cacheKey);
-  if (persisted?.data && Date.now() - persisted.ts < SEASONAL_ANALYTICS_D1_TTL_MS) {
-    // Still fresh — nothing to do this tick.
-    seasonalAnalyticsCache.set(cacheKey, {
-      data: persisted.data,
-      ts: persisted.ts,
-      inflight: null,
-    });
-    return { skipped: true, reason: 'fresh' };
-  }
-
-  // The cron fires every minute but a full compute takes ~90s, so guard against overlapping passes
-  // (which would double our WOM request rate and trip 429s) with a short-lived D1 lock.
-  const lockKey = `${SEASONAL_ANALYTICS_D1_PREFIX}lock::${cacheKey}`;
-  const lockRow = await db
-    .prepare('SELECT value FROM clan_app_config WHERE key = ?')
-    .bind(lockKey)
-    .first()
-    .catch(() => null);
-  if (Date.now() - (Number(lockRow?.value) || 0) < 5 * 60 * 1000) {
-    return { skipped: true, reason: 'overlap_lock' };
-  }
-  await db
-    .prepare(
-      'INSERT OR REPLACE INTO clan_app_config (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)',
-    )
-    .bind(lockKey, String(Date.now()))
-    .run()
-    .catch(() => {});
-
-  try {
-    const data = await computeSeasonalAnalytics(event, env, { startIso: null, endIso: null });
-    seasonalAnalyticsCache.set(cacheKey, { data, ts: Date.now(), inflight: null });
-    await writeSeasonalAnalyticsToD1(db, cacheKey, data);
-    return { recomputed: true, event_id: event.id };
-  } finally {
-    // Release the lock so a failed pass can retry on the next tick (a successful pass won't reach
-    // here again until the fresh snapshot expires).
-    await db
-      .prepare(
-        'INSERT OR REPLACE INTO clan_app_config (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)',
-      )
-      .bind(lockKey, '0')
-      .run()
-      .catch(() => {});
-  }
 }
 
 /**
@@ -2371,70 +2244,6 @@ async function enrichRosterMembers(rosterRows, db, env) {
       is_prospect: discordId ? prospectDiscordIds.has(discordId) : false,
     };
   });
-}
-
-/**
- * Best-effort mirror of a submission to the event's write webhook (Apps Script). Resolves the
- * destination tab and secret, posts the payload, and interprets both the HTTP status and an Apps
- * Script { ok, statusCode } body to decide success. Never throws — always returns a result summary.
- *
- * @param {object} event Active seasonal event row (provides sheet_write_webhook).
- * @param {object} payload Submission payload to mirror.
- * @returns {Promise<{attempted: boolean, ok: boolean, [key: string]: any}>} Mirror outcome summary.
- */
-async function maybeMirrorToSheet(event, payload) {
-  const webhook = String(event?.sheet_write_webhook || '').trim();
-  if (!webhook) return { attempted: false, ok: false, reason: 'webhook_not_configured' };
-  try {
-    const sheetConfig = await fetchSheetEventConfig(event).catch(() => null);
-    const webhookUrl = buildWebhookUrlWithSecret(webhook, sheetConfig);
-    const resolvedTab = resolveMirrorSheetTab(event, payload, sheetConfig);
-    const outboundPayload = {
-      ...(payload || {}),
-      sheet_tab: resolvedTab,
-      tab: resolvedTab,
-      tab_name: resolvedTab,
-      target_tab: resolvedTab,
-      // Common Apps Script conventions; harmless if unused.
-      append: true,
-      mode: 'append',
-    };
-    const res = await fetch(webhookUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(outboundPayload),
-    });
-    const bodyText = await res.text().catch(() => '');
-    let bodyJson = null;
-    try {
-      bodyJson = JSON.parse(bodyText);
-    } catch {}
-    const appOk = bodyJson && typeof bodyJson === 'object' ? bodyJson.ok !== false : true;
-    const appStatus =
-      bodyJson && typeof bodyJson === 'object' && Number.isFinite(Number(bodyJson.statusCode))
-        ? Number(bodyJson.statusCode)
-        : res.ok
-          ? 200
-          : res.status;
-    const effectiveOk = Boolean(res.ok && appOk && appStatus < 400);
-    if (!effectiveOk) {
-      console.warn(
-        `Seasonal sheet mirror failed: http=${res.status} appStatus=${appStatus} tab=${resolvedTab} response=${String(bodyText || '').slice(0, 400)}`,
-      );
-    }
-    return {
-      attempted: true,
-      ok: effectiveOk,
-      status: res.status,
-      app_status: appStatus,
-      tab: resolvedTab,
-      webhook_url: webhookUrl,
-      response_body_preview: String(bodyText || '').slice(0, 300),
-    };
-  } catch {
-    // Mirror is best-effort; primary flow should continue.
-    return { attempted: true, ok: false, reason: 'network_or_runtime_error' };
-  }
 }
 
 /**
@@ -3635,157 +3444,6 @@ export async function handleClanRoutes(request, env, url, ctx) {
     return json(result.body, result.status);
   }
 
-  // GET /clan/seasonal-event/submissions/recent - recent accepted submissions for event feed
-  if (method === 'GET' && url.pathname === '/clan/seasonal-event/submissions/recent') {
-    const event = await getActiveSeasonalEvent(db);
-    if (!event) return json({ event_id: null, team_id: null, submissions: [] });
-    const access = await requireSeasonalReadAccess(request, env, event, db);
-    if (!access.allowed) return error(access.message, access.status);
-    const limit = Math.min(Math.max(Number(url.searchParams.get('limit') || 20), 1), 100);
-
-    // Submissions are private to the viewer's own team — never expose the other team's drops.
-    // Requires a logged-in member who is on a roster; otherwise the feed is intentionally empty.
-    const user = await getAuthUser(request, env);
-    if (!user) return json({ event_id: event.id, team_id: null, submissions: [] });
-
-    const sheetScore = await fetchSheetScoreboard(event).catch(() => null);
-    const [rawRoster, resourceRows] = await Promise.all([
-      fetchSheetManualRoster(event, sheetScore).catch(() => []),
-      fetchSheetTabWithFallback(event, ['_resources', 'resources']),
-    ]);
-    const candidateRsns = await buildViewerRosterKeys(user, db);
-    const rosterMatch = rawRoster.find((entry) => rosterEntryMatchesViewer(entry, candidateRsns));
-    if (!rosterMatch?.team_id || !['team_a', 'team_b'].includes(rosterMatch.team_id)) {
-      return json({ event_id: event.id, team_id: null, submissions: [] });
-    }
-
-    const resources = buildResourceImageLookup(resourceRows);
-    const submissions = (
-      await readTeamSheetSubmissions(event, rosterMatch.team_id, resources)
-    ).slice(0, limit);
-    return json({ event_id: event.id, team_id: rosterMatch.team_id, submissions });
-  }
-
-  // GET /clan/seasonal-event/sheet-health - validate seasonal sheet read configuration
-  if (method === 'GET' && url.pathname === '/clan/seasonal-event/sheet-health') {
-    const user = await getAuthUser(request, env);
-    if (!user) return error('Not authenticated', 401);
-    const permissions = await getUserPermissions(user.discord_id, env);
-    if (!canManageSeasonalIntegration(env, user, permissions)) {
-      return error('Forbidden', 403);
-    }
-
-    const eventId = String(url.searchParams.get('event_id') || '').trim();
-    const activeEvent = await getActiveSeasonalEvent(db);
-    const event = eventId
-      ? await db.prepare('SELECT * FROM seasonal_events WHERE id = ?').bind(eventId).first()
-      : activeEvent;
-    if (!event) return error('Event not found', 404);
-
-    const out = {
-      event_id: event.id,
-      sheet_id: event.sheet_id || null,
-      sheet_tab_scoreboard: event.sheet_tab_scoreboard || 'scoreboard',
-      sheet_tab_event_config: event.sheet_tab_event_config || 'event_config',
-      sheet_tab_drop_values: event.sheet_tab_drop_values || 'drop_values',
-      sheet_tab_greenlog_requirements:
-        event.sheet_tab_greenlog_requirements || 'greenlog_requirements',
-      sheet_write_webhook_configured: !!String(event.sheet_write_webhook || '').trim(),
-      read_ok: false,
-      read_error: null,
-      scoreboard_preview: null,
-      config_read_ok: false,
-      config_preview: null,
-    };
-
-    if (!String(event.sheet_id || '').trim()) {
-      out.read_error = 'sheet_id is not configured';
-      return json(out);
-    }
-
-    try {
-      const score = await fetchSheetScoreboard(event);
-      if (!score) {
-        out.read_error = 'Could not parse scoreboard row from sheet';
-      } else {
-        out.read_ok = true;
-        out.scoreboard_preview = score;
-      }
-    } catch (e) {
-      out.read_error = e instanceof Error ? e.message : 'Unknown read error';
-    }
-
-    try {
-      const cfg = await fetchSheetEventConfig(event);
-      if (cfg) {
-        out.config_read_ok = true;
-        out.config_preview = {
-          event_id: cfg.event_id,
-          event_start: cfg.event_start,
-          event_end: cfg.event_end,
-          event_start_iso: cfg.event_start_iso,
-          event_end_iso: cfg.event_end_iso,
-          event_passphrase_configured: !!cfg.event_passphrase,
-        };
-      }
-    } catch {
-      // Keep score health response stable even if config tab parse fails.
-    }
-
-    return json(out);
-  }
-
-  // POST /clan/seasonal-event/sheet-write-test - fire test payload to configured sheet webhook
-  if (method === 'POST' && url.pathname === '/clan/seasonal-event/sheet-write-test') {
-    const user = await getAuthUser(request, env);
-    if (!user) return error('Not authenticated', 401);
-    const permissions = await getUserPermissions(user.discord_id, env);
-    if (!canManageSeasonalIntegration(env, user, permissions)) {
-      return error('Forbidden', 403);
-    }
-
-    const body = await request.json();
-    const eventId = String(body?.event_id || '').trim();
-    const activeEvent = await getActiveSeasonalEvent(db);
-    const event = eventId
-      ? await db.prepare('SELECT * FROM seasonal_events WHERE id = ?').bind(eventId).first()
-      : activeEvent;
-    if (!event) return error('Event not found', 404);
-
-    const webhook = String(event.sheet_write_webhook || '').trim();
-    if (!webhook) return error('sheet_write_webhook is not configured', 400);
-    const sheetConfig = await fetchSheetEventConfig(event).catch(() => null);
-    const resolvedTab = resolveMirrorSheetTab(event, { type: 'manual_submission' }, sheetConfig);
-
-    const payload = {
-      type: 'sheet_health_test',
-      event_id: event.id,
-      performed_by_discord_id: user.discord_id,
-      sheet_tab: resolvedTab,
-      tab: resolvedTab,
-      tab_name: resolvedTab,
-      target_tab: resolvedTab,
-      append: true,
-      mode: 'append',
-      timestamp: new Date().toISOString(),
-      note: 'Connectivity test from admin panel',
-    };
-
-    const mirrorResult = await maybeMirrorToSheet(event, payload);
-    if (!mirrorResult?.attempted) {
-      return error('Webhook write test skipped: webhook not configured', 400);
-    }
-    return json(
-      {
-        success: !!mirrorResult.ok,
-        status: mirrorResult.status || 0,
-        resolved_tab: mirrorResult.tab || resolvedTab,
-        response_body_preview: String(mirrorResult.response_body_preview || '').slice(0, 200),
-        mirror: mirrorResult,
-      },
-      mirrorResult.ok ? 200 : 502,
-    );
-  }
   // DELETE /clan/member/:discordId - Delete clan member
   if (method === 'DELETE' && url.pathname.match(/^\/clan\/member\/\d{17,20}$/)) {
     const user = await getAuthUser(request, env);
