@@ -4,8 +4,8 @@ import { json, error } from '../../utils/response.js';
 import { getAuthUser } from '../../utils/auth.js';
 import { viewerHasAdmiralPlusAccess } from '../../lib/staffRank.js';
 import { auditUser } from '../../lib/audit.js';
+import { createXpRaceTables } from '../../db/init.js';
 import {
-  ensureXpRaceTables,
   getXpRaceResponse,
   normalizeXpRaceDisplayName,
   normalizeXpRaceVisibilityScope,
@@ -31,7 +31,7 @@ export async function handleXpRaceRoutes(request, env, url) {
   if (method === 'GET' && url.pathname === '/clan/xp-race/visibility') {
     const user = await getAuthUser(request, env);
     if (!user) return error('Not authenticated', 401);
-    await ensureXpRaceTables(db);
+    await createXpRaceTables(db);
     const config = await readXpRaceConfig(db);
     const model = await getXpRaceModelPublicFields(db);
     return json({
@@ -45,7 +45,7 @@ export async function handleXpRaceRoutes(request, env, url) {
 
   // GET /clan/xp-race/model - Public custom character GLB (CORS via worker wrapper).
   if (method === 'GET' && url.pathname === '/clan/xp-race/model') {
-    await ensureXpRaceTables(db);
+    await createXpRaceTables(db);
     const meta = await readXpRaceModelMeta(db);
     if (!meta?.updatedAt) return error('No custom model uploaded', 404);
     const obj = await getXpRaceModelObject(env);
@@ -83,7 +83,7 @@ export async function handleXpRaceRoutes(request, env, url) {
     if (!validation.ok) return error(validation.error, 400);
 
     try {
-      await ensureXpRaceTables(db);
+      await createXpRaceTables(db);
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (bytes.byteLength > XP_RACE_MODEL_MAX_BYTES) {
         return error(
@@ -120,7 +120,7 @@ export async function handleXpRaceRoutes(request, env, url) {
     const user = await getAuthUser(request, env);
     if (!user) return error('Not authenticated', 401);
     if (!(await viewerHasAdmiralPlusAccess(user, env))) return error('Forbidden', 403);
-    await ensureXpRaceTables(db);
+    await createXpRaceTables(db);
     const previous = await readXpRaceModelMeta(db);
     await deleteXpRaceModel(env, db);
     await auditUser(
@@ -144,7 +144,7 @@ export async function handleXpRaceRoutes(request, env, url) {
     const user = await getAuthUser(request, env);
     if (!user) return error('Not authenticated', 401);
     if (!(await viewerHasAdmiralPlusAccess(user, env))) return error('Forbidden', 403);
-    await ensureXpRaceTables(db);
+    await createXpRaceTables(db);
     const config = await readXpRaceConfig(db);
     const model = await getXpRaceModelPublicFields(db);
     return json({ ...config, ...model });
@@ -215,7 +215,7 @@ export async function handleXpRaceRoutes(request, env, url) {
   if (method === 'GET' && url.pathname === '/clan/xp-race') {
     const user = await getAuthUser(request, env);
     if (!user) return error('Not authenticated', 401);
-    await ensureXpRaceTables(db);
+    await createXpRaceTables(db);
     const config = await readXpRaceConfig(db);
     const scope = normalizeXpRaceVisibilityScope(config.visibilityScope);
     if (scope === 'admiral' && !(await viewerHasAdmiralPlusAccess(user, env))) {

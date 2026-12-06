@@ -7,6 +7,7 @@
  * newest change it has already handled, so a normal day costs one WOM request.
  */
 
+import { createAttendanceNameSyncState } from '../db/init.js';
 import { normalizeRsnKey } from './ironforgedApi.js';
 import { WOM_GROUP_ID, womGet } from './wom.js';
 
@@ -24,38 +25,6 @@ const CRON_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 /** @type {boolean} */
 let cronRunning = false;
-
-/**
- * Ensures name-sync cursor table exists on ATTENDANCE_DB.
- *
- * @param {D1Database} db
- * @returns {Promise<void>}
- */
-async function ensureAttendanceNameSyncState(db) {
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS attendance_name_sync_state (
-        id INTEGER PRIMARY KEY CHECK (id = 1),
-        "offset" INTEGER NOT NULL DEFAULT 0,
-        updated_at TEXT,
-        last_applied_json TEXT,
-        last_error TEXT,
-        roster_json TEXT
-      )`,
-    )
-    .run();
-  try {
-    await db.prepare(`ALTER TABLE attendance_name_sync_state ADD COLUMN roster_json TEXT`).run();
-  } catch {
-    // Column already exists.
-  }
-  await db
-    .prepare(
-      `INSERT OR IGNORE INTO attendance_name_sync_state (id, "offset", updated_at)
-       VALUES (1, 0, NULL)`,
-    )
-    .run();
-}
 
 /**
  * @param {unknown} value
@@ -391,7 +360,7 @@ export async function runAttendanceNameSyncCron(env) {
 
   cronRunning = true;
   try {
-    await ensureAttendanceNameSyncState(attendanceDb);
+    await createAttendanceNameSyncState(attendanceDb);
     const state = await attendanceDb
       .prepare(`SELECT "offset", updated_at FROM attendance_name_sync_state WHERE id = 1`)
       .first();

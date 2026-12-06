@@ -3,6 +3,7 @@
  * Claiming later matches approved rows to a catalog; no seasonal event required.
  */
 
+import { createDropInboxTable } from '../db/init.js';
 import { mediaKeyFromValue } from './media.js';
 
 export const DROP_INBOX_STATUSES = ['pending', 'approved', 'rejected'];
@@ -51,61 +52,7 @@ async function ensureDropInboxTable(db) {
   // (client gone), its D1 calls are cancelled too and every request awaiting that promise hangs
   // forever. Concurrent cold requests each run the idempotent DDL instead.
   if (dropInboxReady) return;
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS drop_inbox (
-        id TEXT PRIMARY KEY,
-        rsn TEXT NOT NULL,
-        boss TEXT NOT NULL,
-        item TEXT NOT NULL,
-        notes TEXT,
-        data_json TEXT,
-        screenshot_url TEXT,
-        client TEXT,
-        source TEXT NOT NULL DEFAULT 'plugin',
-        submitted_by TEXT,
-        submitted_by_discord_id TEXT,
-        reviewed_status TEXT NOT NULL DEFAULT 'pending',
-        reviewed_by TEXT,
-        reviewed_at TEXT,
-        review_note TEXT,
-        event_id TEXT,
-        created_at TEXT NOT NULL
-      )`,
-    )
-    .run();
-  await db
-    .prepare(
-      `CREATE INDEX IF NOT EXISTS idx_drop_inbox_status_created ON drop_inbox(reviewed_status, created_at)`,
-    )
-    .run();
-  await db
-    .prepare(`CREATE INDEX IF NOT EXISTS idx_drop_inbox_created ON drop_inbox(created_at)`)
-    .run();
-  await db.prepare(`CREATE INDEX IF NOT EXISTS idx_drop_inbox_rsn ON drop_inbox(rsn)`).run();
-  for (const col of [
-    'team_slot INTEGER',
-    'delve_task_id TEXT',
-    'delve_pet INTEGER NOT NULL DEFAULT 0',
-  ]) {
-    try {
-      await db.prepare(`ALTER TABLE drop_inbox ADD COLUMN ${col}`).run();
-    } catch {
-      // Column already exists
-    }
-  }
-  await db
-    .prepare(
-      // Multi-count tiles allow several open claims per tile; the claim route enforces the cap.
-      'DROP INDEX IF EXISTS idx_drop_inbox_delve_open',
-    )
-    .run();
-  // Every Delve board load counts one team's claims; without this it walks every pending/approved drop.
-  await db
-    .prepare(
-      'CREATE INDEX IF NOT EXISTS idx_drop_inbox_delve_team ON drop_inbox(event_id, team_slot, delve_task_id)',
-    )
-    .run();
+  await createDropInboxTable(db);
   dropInboxReady = true;
 }
 

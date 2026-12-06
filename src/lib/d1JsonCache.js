@@ -3,6 +3,8 @@
  * Survives isolate cold starts; best-effort writes never throw.
  */
 
+import { createClanAppConfigTable } from '../db/init.js';
+
 /**
  * Ensure the generic config/cache table exists (idempotent).
  *
@@ -10,16 +12,7 @@
  */
 export async function ensureJsonCacheTable(db) {
   if (!db) return;
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS clan_app_config (
-        key TEXT PRIMARY KEY,
-        value TEXT NOT NULL,
-        updated_at TEXT DEFAULT CURRENT_TIMESTAMP
-      )`,
-    )
-    .run()
-    .catch(() => {});
+  await createClanAppConfigTable(db).catch(() => {});
 }
 
 /**

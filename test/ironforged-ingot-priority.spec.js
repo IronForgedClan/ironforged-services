@@ -5,11 +5,11 @@
 import { env } from 'cloudflare:test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  ensureIronforgedMirrorTables,
   prioritizeIngotSync,
   runIronforgedMirrorCron,
   upsertIronforgedMemberRow,
 } from '../src/lib/ironforgedMirror.js';
+import { createIronforgedMirrorTables } from '../src/db/init.js';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -21,7 +21,7 @@ describe('ingot sync priority', () => {
       IRONFORGED_API_BASE: 'https://if.test',
     };
     const db = testEnv.EVENT_TRACK_DB;
-    await ensureIronforgedMirrorTables(db);
+    await createIronforgedMirrorTables(db);
     for (const t of ['ironforged_sync_attempts', 'ironforged_ingots', 'ironforged_ingot_priority'])
       await db.prepare(`DELETE FROM ${t}`).run();
     const now = new Date().toISOString();
