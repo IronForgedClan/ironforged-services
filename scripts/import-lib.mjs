@@ -127,7 +127,8 @@ export function rankRowsFromApi(body) {
 		const src = { ...r, rank_name: r.rank_name ?? r.id, display_name: r.display_name ?? r.name };
 		const row = Object.fromEntries(COLS.filter((c) => c in src).map((c) => [c, src[c]]));
 		const key = urlToKey(r.icon_url, null);
-		return key ? { ...row, icon: key } : row;
+		// The Worker builds the icon URL from the bare name (clan_rank_config has no icon_url column), so store `god`, not the key.
+		return key ? { ...row, icon: key.slice('rank-icons/'.length).replace(/\.[^.]+$/, '') } : row;
 	});
 }
 
