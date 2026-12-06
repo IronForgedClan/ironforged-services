@@ -60,8 +60,9 @@ test('toUpsertSql run twice leaves one row and updates it', () => {
 
 test('parseArgs refuses cross-environment copies and bad input', () => {
 	assert.deepEqual(parseArgs(['--from', 'staging', '--to', 'staging', '--event', '12', '--dry-run']), {
-		from: 'staging', to: 'staging', eventId: '12', dryRun: true,
+		from: 'staging', to: 'staging', eventId: '12', dryRun: true, skipR2: false,
 	});
+	assert.equal(parseArgs(['--from', 'prod', '--to', 'prod', '--event', '1', '--skip-r2']).skipR2, true);
 	assert.throws(() => parseArgs(['--from', 'staging', '--to', 'prod', '--event', '1']), /same environment/);
 	assert.throws(() => parseArgs(['--from', 'prod', '--to', 'staging', '--event', '1']), /same environment/);
 	assert.throws(() => parseArgs(['--from', 'prod', '--to', 'prod']), /--event/);
@@ -207,4 +208,9 @@ test('insertIfAbsentSql skips an rsn the target already has under any discord_id
 	db.exec("INSERT INTO clan_members (discord_id, rsn) VALUES ('123', 'Bob')");
 	db.exec(insertIfAbsentSql('clan_members', [{ id: 1, discord_id: null, rsn: 'BOB' }], 'rsn', { omit: ['id'] }));
 	assert.equal(db.prepare('SELECT count(*) c FROM clan_members').get().c, 1);
+});
+
+test('rankRowsFromApi keeps only clan_rank_config columns', () => {
+	const [row] = rankRowsFromApi({ ranks: [{ id: 1, rank_name: 'iron', name: 'Iron', min_points: 0, extra: 1, icon_url: 'x' }] });
+	assert.deepEqual(Object.keys(row).sort(), ['min_points', 'rank_name']);
 });

@@ -219,11 +219,14 @@ async function main() {
 	console.log(`  R2 objects referenced: ${wanted.size}`);
 	if (args.dryRun) return console.log('dry run done; no writes, no R2 puts.');
 
+	if (args.skipR2) console.log('  R2: skipped (--skip-r2); copy the referenced objects separately.');
+	else {
 	const srcBuckets = ['SUBMISSIONS_BUCKET', 'EVENT_SUBMISSIONS_BUCKET'].map((b) => bucketName(SOURCE_CONFIG, b, staging));
 	const dst = bucketName(TARGET_CONFIG, 'SUBMISSIONS_BUCKET', staging);
 	const r2 = copyObjects(wanted, creds, srcBuckets, dst, staging);
 	console.log(`  R2: copied ${r2.copied}, already there ${r2.skipped}, not found in source ${r2.missing.length}`);
 	for (const k of r2.missing) console.log(`    missing: ${k}`);
+	}
 	for (const [db, table, pk, rows, opts] of plan) if (rows.length || opts.clear || opts.orphans.length) writeRows(db, table, pk, rows, creds.target, staging, opts);
 	if (ranks.length) writeRows('event_tracking', 'clan_rank_config', 'rank_name', ranks, creds.target, staging);
 	console.log('import done.');
