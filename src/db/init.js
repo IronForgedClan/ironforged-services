@@ -262,7 +262,10 @@ export async function initClanTables(db) {
     await db.prepare(`DROP TABLE IF EXISTS clan_point_config`).run();
   } catch (e) { /* ignore */ }
 
-  await db.prepare(`CREATE TABLE IF NOT EXISTS clan_rank_config (id INTEGER PRIMARY KEY AUTOINCREMENT, rank_name TEXT NOT NULL UNIQUE, display_name TEXT, min_points INTEGER NOT NULL, color TEXT, icon TEXT, sort_order INTEGER DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)`).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS clan_rank_config (id INTEGER PRIMARY KEY AUTOINCREMENT, rank_name TEXT NOT NULL UNIQUE, display_name TEXT, min_points INTEGER NOT NULL, color TEXT, icon TEXT, xp_required INTEGER, sort_order INTEGER DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)`).run();
+  try {
+    await db.prepare(`ALTER TABLE clan_rank_config ADD COLUMN xp_required INTEGER`).run();
+  } catch (e) { /* Column already exists */ }
 
   // Curated Discord ID -> display name overrides for sesh event hosts. The base
   // name map is derived from the auth users DB; this table only stores intentional

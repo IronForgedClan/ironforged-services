@@ -217,5 +217,5 @@ test('rankRowsFromApi keeps only clan_rank_config columns', () => {
 
 test('rankRowsFromApi maps the Firebase-shaped rows prod serves (id, name, xp_required)', () => {
 	const [row] = rankRowsFromApi({ ranks: [{ id: 'god', name: 'God', min_points: 20000, xp_required: 5, icon_url: 'https://imgs.ironforged-events.emuy.gg/rank-icons/god.gif', color: null, sort_order: 1, created_at: 'a', updated_at: 'b' }] });
-	assert.deepEqual(row, { rank_name: 'god', display_name: 'God', min_points: 20000, color: null, icon: 'god', sort_order: 1, created_at: 'a', updated_at: 'b' });
+	assert.deepEqual(row, { rank_name: 'god', display_name: 'God', min_points: 20000, color: null, icon: 'god', xp_required: 5, sort_order: 1, created_at: 'a', updated_at: 'b' });
 });
