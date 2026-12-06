@@ -5,8 +5,8 @@
  * Auth: Bearer token. Rate limit: 30 req/min per consumer per route.
  */
 
-export const IRONFORGED_STAGING_BASE = 'https://mithril.ironforged.cc';
-export const IRONFORGED_PROD_BASE = 'https://runite.ironforged.cc';
+const IRONFORGED_STAGING_BASE = 'https://mithril.ironforged.cc';
+const IRONFORGED_PROD_BASE = 'https://runite.ironforged.cc';
 
 /**
  * @param {unknown} value
@@ -75,7 +75,7 @@ export function resolveIronforgedConfig(env) {
  * @param {string} text
  * @returns {string}
  */
-export function quoteUnsafeJsonIntegers(text) {
+function quoteUnsafeJsonIntegers(text) {
   return String(text || '').replace(
     /([:[,]\s*)(-?\d{16,})(\s*[,}\]])/g,
     (_, pre, digits, post) => `${pre}"${digits}"${post}`,

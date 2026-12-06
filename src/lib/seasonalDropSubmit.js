@@ -9,9 +9,9 @@ import { siteHosts } from './siteDomain.js';
 import { mediaUrl } from './media.js';
 import { insertDropInbox } from './dropInbox.js';
 
-export const MAX_SCREENSHOT_BYTES = 8 * 1024 * 1024;
+const MAX_SCREENSHOT_BYTES = 8 * 1024 * 1024;
 export const MAX_NOTES_CHARS = 1000;
-export const MAX_PLUGIN_DATA_BYTES = 8 * 1024;
+const MAX_PLUGIN_DATA_BYTES = 8 * 1024;
 
 const ALLOWED_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp']);
 
@@ -124,7 +124,7 @@ export function validateScreenshot(screenshot, { requireImageType = false } = {}
  * @param {object} env
  * @returns {{ target: 'discord'|'sheet'|'api', destinationUrl: string, logWebhookUrl: string }}
  */
-export function resolveSeasonalDropDestination(config, env) {
+function resolveSeasonalDropDestination(config, env) {
   const targetRaw = String(config?.submission_target || config?.seasonal_submission_target || '')
     .trim()
     .toLowerCase();
@@ -160,7 +160,7 @@ export function resolveSeasonalDropDestination(config, env) {
  * @param {object} details
  * @returns {Promise<void>}
  */
-export async function sendSeasonalSubmissionLog(webhookUrl, details) {
+async function sendSeasonalSubmissionLog(webhookUrl, details) {
   const url = String(webhookUrl || '').trim();
   if (!url) return;
 

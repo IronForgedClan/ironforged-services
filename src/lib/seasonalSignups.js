@@ -4,7 +4,7 @@ import { normalizeRsnKey } from './ironforgedApi.js';
 
 const httpError = (message, status = 400) => Object.assign(new Error(message), { status });
 
-export const GROUP_MAX = 5;
+const GROUP_MAX = 5;
 const DEFAULT_COST = 50000;
 const CONFIRMED = `state IN ('leader','accepted')`;
 const nowIso = () => new Date().toISOString();
@@ -21,7 +21,7 @@ const ROSTER_COLS =
   'discord_id, nickname AS rsn, rsn_key, rank, joined_date, is_banned, is_blacklisted';
 
 /** Most recently synced roster row for a Discord login or an RSN (matched loosely via rsn_key). */
-export async function resolveRosterRow(db, { discordId, rsn } = {}) {
+async function resolveRosterRow(db, { discordId, rsn } = {}) {
   const [col, val] = discordId
     ? ['discord_id', String(discordId)]
     : ['rsn_key', normalizeRsnKey(rsn)];
@@ -34,7 +34,7 @@ export async function resolveRosterRow(db, { discordId, rsn } = {}) {
     .first();
 }
 
-export function checkEligible(row, event) {
+function checkEligible(row, event) {
   if (!row) return { ok: false, reason: 'not on the Iron Forged roster', joinDateUnknown: false };
   const joined = Date.parse(row.joined_date || '');
   const joinDateUnknown = Number.isNaN(joined);

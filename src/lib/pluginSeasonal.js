@@ -58,7 +58,7 @@ export async function getPublicSeasonalSnapshot(env) {
  * @param {{ passphrase?: string }} config
  * @returns {Promise<{ ok: true, rsn: string, submittedBy: string, discordId: string }|{ ok: false, status: number, error: string }>}
  */
-export async function authenticatePluginSubmit(request, env, form, config) {
+async function authenticatePluginSubmit(request, env, form, config) {
   const configured = String(config?.passphrase || '').trim();
   const offered = String(
     form.get('seasonal_event_passphrase') ||

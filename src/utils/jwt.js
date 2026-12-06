@@ -35,7 +35,7 @@ export function base64urlDecode(str) {
  * @param {string} secret - Secret key
  * @returns {Promise<string>}
  */
-export async function createHmacSignature(data, secret) {
+async function createHmacSignature(data, secret) {
   const encoder = new TextEncoder();
   const key = await crypto.subtle.importKey(
     'raw',
@@ -55,7 +55,7 @@ export async function createHmacSignature(data, secret) {
  * @param {string} secret - Secret key
  * @returns {Promise<boolean>}
  */
-export async function verifyHmacSignature(data, signature, secret) {
+async function verifyHmacSignature(data, signature, secret) {
   const expectedSignature = await createHmacSignature(data, secret);
   return signature === expectedSignature;
 }

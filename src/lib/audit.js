@@ -41,7 +41,7 @@ export async function auditUser(env, user, action, details = null, request = nul
  * @param {object|null} [details]
  * @param {{ discordId?: string, username?: string }} [actor]
  */
-export async function auditSystem(env, action, details = null, actor = {}) {
+async function auditSystem(env, action, details = null, actor = {}) {
   await logActivity(
     actor.discordId || 'system',
     actor.username || 'system',
@@ -92,7 +92,7 @@ function sanitizeCronDetails(value, depth = 0) {
  * @param {unknown} result
  * @returns {boolean}
  */
-export function shouldAuditCronResult(job, result) {
+function shouldAuditCronResult(job, result) {
   if (result == null) return false;
   if (typeof result !== 'object') return true;
   const r = /** @type {Record<string, any>} */ (result);
@@ -101,9 +101,6 @@ export function shouldAuditCronResult(job, result) {
 
   if (job === 'sheet_mirror') {
     return Number(r.refreshed || 0) > 0 || Number(r.pruned || 0) > 0;
-  }
-  if (job === 'seasonal_analytics') {
-    return Boolean(r.recomputed);
   }
   if (job === 'attendance_name_sync') {
     return (
@@ -130,13 +127,6 @@ export function shouldAuditCronResult(job, result) {
       Number(membership.rolesRemoved || 0) > 0 ||
       Number(membership.deactivated || 0) > 0 ||
       Boolean(members.error || scores.error || membership.error)
-    );
-  }
-  if (job === 'clan_xp_race') {
-    return (
-      Number(r.synced || r.fetched || r.updated || r.published || r.errors || 0) > 0 ||
-      Boolean(r.error) ||
-      r.done === true
     );
   }
   // Unknown job: log non-skip results.

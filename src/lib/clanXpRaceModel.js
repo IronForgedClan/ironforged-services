@@ -3,12 +3,10 @@
  * Default UI model remains the Pages static asset; custom uploads override it.
  */
 
-import { resolveSubmissionsBucket } from './adminR2.js';
-
 /** Fixed R2 object key for the active custom character model. */
-export const XP_RACE_MODEL_R2_KEY = 'clan-skills/character-model.glb';
+const XP_RACE_MODEL_R2_KEY = 'clan-skills/character-model.glb';
 /** Meta blob in clan_app_config. */
-export const XP_RACE_MODEL_META_KEY = 'clan_xp_race::model';
+const XP_RACE_MODEL_META_KEY = 'clan_xp_race::model';
 /** Soft upload ceiling (bytes). */
 export const XP_RACE_MODEL_MAX_BYTES = 20 * 1024 * 1024;
 
@@ -101,15 +99,15 @@ export function validateXpRaceModelUpload(file) {
  * @returns {Promise<{ modelUrl: string, updatedAt: string, bytes: number }>}
  */
 export async function putXpRaceModel(env, db, input) {
-  const resolved = resolveSubmissionsBucket(env);
-  if (!resolved?.bucket) throw new Error('R2 submissions bucket is not configured');
+  const bucket = env.SUBMISSIONS_BUCKET;
+  if (!bucket) throw new Error('R2 submissions bucket is not configured');
 
   const bytes = input.bytes instanceof Uint8Array ? input.bytes : new Uint8Array(input.bytes);
   // Always the GLB type: a client-chosen type (text/html) would render on the API origin.
   const contentType = 'model/gltf-binary';
   const updatedAt = new Date().toISOString();
 
-  await resolved.bucket.put(XP_RACE_MODEL_R2_KEY, bytes, {
+  await bucket.put(XP_RACE_MODEL_R2_KEY, bytes, {
     httpMetadata: { contentType },
     customMetadata: {
       updatedAt,
@@ -138,10 +136,10 @@ export async function putXpRaceModel(env, db, input) {
  * @param {D1Database} db
  */
 export async function deleteXpRaceModel(env, db) {
-  const resolved = resolveSubmissionsBucket(env);
-  if (resolved?.bucket) {
+  const bucket = env.SUBMISSIONS_BUCKET;
+  if (bucket) {
     try {
-      await resolved.bucket.delete(XP_RACE_MODEL_R2_KEY);
+      await bucket.delete(XP_RACE_MODEL_R2_KEY);
     } catch {
       /* best-effort */
     }
@@ -154,9 +152,9 @@ export async function deleteXpRaceModel(env, db) {
  * @returns {Promise<R2ObjectBody|null>}
  */
 export async function getXpRaceModelObject(env) {
-  const resolved = resolveSubmissionsBucket(env);
-  if (!resolved?.bucket) return null;
-  return resolved.bucket.get(XP_RACE_MODEL_R2_KEY);
+  const bucket = env.SUBMISSIONS_BUCKET;
+  if (!bucket) return null;
+  return bucket.get(XP_RACE_MODEL_R2_KEY);
 }
 
 /**

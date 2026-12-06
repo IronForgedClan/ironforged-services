@@ -6,7 +6,7 @@
  * (browsers cannot set User-Agent).
  */
 
-export const RUNEPROFILE_BASE = 'https://api.runeprofile.com/v1';
+const RUNEPROFILE_BASE = 'https://api.runeprofile.com/v1';
 
 /** Default Iron Forged clan name on RuneProfile. */
 export const IRON_FORGED_CLAN_NAME = 'Iron Forged';
@@ -45,7 +45,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * @param {number} [opts.cacheTtlMs]
  * @param {number} [opts.maxRetries]
  */
-export function createRuneProfileClient({
+function createRuneProfileClient({
   apiKey,
   userAgent = 'ironforged-services (@ironforged)',
   fetch: fetchImpl = globalThis.fetch,
@@ -106,30 +106,7 @@ export function createRuneProfileClient({
   }
 
   return {
-    raw,
-    clearCache: () => cache.clear(),
-
-    accounts: {
-      summary: (username) => raw(`/accounts/${seg(username)}`),
-      skills: (username) => raw(`/accounts/${seg(username)}/skills`).then((r) => r.data),
-      quests: (username) => raw(`/accounts/${seg(username)}/quests`).then((r) => r.data),
-      achievementDiaries: (username) =>
-        raw(`/accounts/${seg(username)}/achievement-diaries`).then((r) => r.data),
-      combatAchievements: (username) =>
-        raw(`/accounts/${seg(username)}/combat-achievements`).then((r) => r.data),
-      combatAchievementTasks: (username) =>
-        raw(`/accounts/${seg(username)}/combat-achievements/tasks`),
-      collectionLog: (username) => raw(`/accounts/${seg(username)}/collection-log`),
-      collectionLogTab: (username, tab) =>
-        raw(`/accounts/${seg(username)}/collection-log/${seg(tab)}`),
-      collectionLogPage: (username, tab, page) =>
-        raw(`/accounts/${seg(username)}/collection-log/${seg(tab)}/${seg(page)}`),
-      activities: (username, query = {}) => raw(`/accounts/${seg(username)}/activities`, query),
-      full: (username) => raw(`/accounts/${seg(username)}/full`),
-    },
-
     clans: {
-      info: (name, query = {}) => raw(`/clans/${seg(name)}`, query),
       activities: (name, query = {}) => raw(`/clans/${seg(name)}/activities`, query),
     },
   };

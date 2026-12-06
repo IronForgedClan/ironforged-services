@@ -23,7 +23,7 @@ import { WOM_GROUP_ID, womGet } from './wom.js';
 const WOM_GAINS_TTL_MS = 30 * 60 * 1000;
 
 /** RSNs differ by case and separator between sources; compare on this. */
-export function normaliseRsn(rsn) {
+function normaliseRsn(rsn) {
   return String(rsn ?? '')
     .trim()
     .toLowerCase()
@@ -72,7 +72,7 @@ function activityDetail(activity) {
   return { tier, level };
 }
 
-export async function gatherForgeHeatInputs(env, now = Date.now()) {
+async function gatherForgeHeatInputs(env, now = Date.now()) {
   const windowEnd = now;
   const windowStart = now - FORGE_HEAT_CONFIG.windowDays * 864e5;
 
@@ -198,7 +198,7 @@ async function applyFirstSeen(db, inputs, backdate = false) {
  * on its own schedule and the cron should not depend on having been there
  * first.
  */
-export async function ensureForgeHeatTables(db) {
+async function ensureForgeHeatTables(db) {
   await db
     .prepare(
       'CREATE TABLE IF NOT EXISTS forge_heat (date TEXT PRIMARY KEY, heat REAL NOT NULL, raw REAL, participation REAL, effort REAL, achievements REAL, active_members INTEGER, runeprofile_members INTEGER, participants INTEGER, capped_hours REAL, capped_points REAL, stage TEXT, stale INTEGER DEFAULT 0, failures INTEGER DEFAULT 0, sparks TEXT, updated_at TEXT)',

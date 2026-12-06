@@ -53,7 +53,7 @@ export function isCatalogEnabled(raw) {
  * @param {D1Database} db
  * @returns {Promise<void>}
  */
-export async function ensureDropCatalogTable(db) {
+async function ensureDropCatalogTable(db) {
   await db
     .prepare(
       `CREATE TABLE IF NOT EXISTS drop_catalog (
@@ -166,45 +166,13 @@ export function enabledSubmitItems(rows) {
 }
 
 /**
- * @param {Array<{ boss_key?: string, item_name?: string, boss?: string, item?: string }>} sheetRows
- * @param {Set<string>} existingKeys
- * @returns {{ toInsert: object[], skipped: number }}
- */
-export function partitionSheetImport(sheetRows, existingKeys) {
-  const toInsert = [];
-  let skipped = 0;
-  const seen = new Set();
-  for (const row of sheetRows || []) {
-    const boss = String(row.boss_key || row.boss || '').trim();
-    const item = String(row.item_name || row.item || '').trim();
-    const key = catalogPairKey(boss, item);
-    if (!boss || !item || key === '::') continue;
-    if (existingKeys.has(key) || seen.has(key)) {
-      skipped += 1;
-      continue;
-    }
-    seen.add(key);
-    toInsert.push({
-      boss,
-      item,
-      base_damage: toNumberOrNull(row.base_damage),
-      available_at: toNumberOrNull(row.available_at),
-      item_image_url: String(row.item_image_url || '').trim() || null,
-      item_id: toNumberOrNull(row.item_id),
-      source: 'sheet',
-    });
-  }
-  return { toInsert, skipped };
-}
-
-/**
  * Inserts the Titans snapshot if the managed catalog is still empty.
  *
  * @param {D1Database} db
  * @param {Array<object>} [seedRows]
  * @returns {Promise<{ seeded: number }>}
  */
-export async function seedDropCatalogIfEmpty(db, seedRows = catalogSeed) {
+async function seedDropCatalogIfEmpty(db, seedRows = catalogSeed) {
   await ensureDropCatalogTable(db);
   const count = await db.prepare('SELECT COUNT(*) AS n FROM drop_catalog').first();
   if (Number(count?.n || 0) > 0) return { seeded: 0 };
@@ -368,7 +336,7 @@ export async function upsertDropCatalogItem(db, input) {
  * @param {D1Database} db
  * @returns {Promise<number>}
  */
-export async function backfillCatalogItemIds(db) {
+async function backfillCatalogItemIds(db) {
   const missing = await db
     .prepare('SELECT id, item_key FROM drop_catalog WHERE item_id IS NULL')
     .all()

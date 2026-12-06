@@ -142,7 +142,7 @@ export function cronRows(ticks) {
  * @param {Array<{ bucket: string, n: number }>} buckets
  * @returns {HealthRow}
  */
-export function pluginRow(buckets) {
+function pluginRow(buckets) {
   const sum = (pred) => buckets.filter(pred).reduce((acc, b) => acc + Number(b.n || 0), 0);
   const calls = sum(() => true);
   const failed = sum((b) => b.bucket === '5xx' || b.bucket === 'error');

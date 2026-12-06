@@ -7,7 +7,7 @@
  * @param {'members'|'activities'} listKey
  * @param {{ maxPages?: number }} [opts]
  */
-export async function* paginate(fetchPage, listKey, { maxPages = Infinity } = {}) {
+async function* paginate(fetchPage, listKey, { maxPages = Infinity } = {}) {
   let cursor;
   let pages = 0;
   while (pages++ < maxPages) {
@@ -27,7 +27,7 @@ export async function* paginate(fetchPage, listKey, { maxPages = Infinity } = {}
  * @param {number} [limit]
  * @returns {Promise<T[]>}
  */
-export async function collect(iter, limit = Infinity) {
+async function collect(iter, limit = Infinity) {
   const out = [];
   for await (const item of iter) {
     out.push(item);

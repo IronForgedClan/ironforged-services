@@ -5,7 +5,7 @@
 
 import { ensureJsonCacheTable } from './d1JsonCache.js';
 
-export const DROP_INBOX_CONFIG_KEYS = {
+const DROP_INBOX_CONFIG_KEYS = {
   passphrase: 'drop_inbox.passphrase',
   target: 'drop_inbox.submission_target',
   discord: 'drop_inbox.discord_webhook_url',
