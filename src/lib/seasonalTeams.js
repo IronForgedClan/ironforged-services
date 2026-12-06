@@ -4,6 +4,7 @@
  * the plugin, so no public route reports it (GET /plugins/seasonal leaves it out).
  */
 
+import { createSeasonalTeamsTable } from '../db/init.js';
 import { getActiveSeasonalEvent } from '../routes/clan/seasonalEvent.js';
 import { loadDropInboxConfig } from './dropInboxConfig.js';
 
@@ -17,27 +18,6 @@ export const MAX_TEAMS = 10;
 
 /** Only `#RRGGBB` is accepted; the plugin falls back to its forge palette for anything else. */
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
-
-/**
- * @param {D1Database} db The EVENT_TRACK_DB binding.
- * @returns {Promise<void>}
- */
-async function ensureSeasonalTeamsTable(db) {
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS seasonal_teams (
-        event_id TEXT NOT NULL,
-        slot INTEGER NOT NULL,
-        key TEXT,
-        name TEXT,
-        color TEXT,
-        members_json TEXT NOT NULL DEFAULT '[]',
-        updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
-        PRIMARY KEY (event_id, slot)
-      )`,
-    )
-    .run();
-}
 
 /**
  * Coerce one roster entry to an RSN string.
@@ -177,7 +157,7 @@ async function lookupEventName(db, eventId) {
  * @returns {Promise<{ teams: object[], updatedAt: string|null }>} Empty teams when nothing is configured.
  */
 export async function getSeasonalTeams(db, eventId) {
-  await ensureSeasonalTeamsTable(db);
+  await createSeasonalTeamsTable(db);
   const result = await db
     .prepare(
       'SELECT slot, key, name, color, members_json, updated_at FROM seasonal_teams WHERE event_id = ? ORDER BY slot ASC',
@@ -250,7 +230,7 @@ export async function saveSeasonalTeams(db, eventId, rawTeams) {
   const { teams, errors } = normalizeTeams(rawTeams);
   if (errors.length) return { ok: false, errors };
 
-  await ensureSeasonalTeamsTable(db);
+  await createSeasonalTeamsTable(db);
   const statements = [db.prepare('DELETE FROM seasonal_teams WHERE event_id = ?').bind(eventId)];
 
   for (const team of teams) {
