@@ -18,7 +18,7 @@ import { setSheetFetchContext } from './sheets.js';
 import { handleSuggestionRoutes } from './suggestions.js';
 import { handleMemberRoutes } from './members.js';
 import { handleSeasonalAdminRoutes } from './seasonalAdmin.js';
-import { handleSeasonalBoardRoutes } from './seasonalBoard.js';
+import { handleSubmitDropRoutes } from './submitDrop.js';
 import { handleProfileRoutes } from './profile.js';
 import { handleXpRaceRoutes } from './xpRace.js';
 
@@ -80,7 +80,7 @@ export async function handleClanRoutes(request, env, url, ctx) {
     (await handleSuggestionRoutes(request, env, url)) ??
     (await handleMemberRoutes(request, env, url)) ??
     (await handleSeasonalAdminRoutes(request, env, url, ctx)) ??
-    (await handleSeasonalBoardRoutes(request, env, url)) ??
+    (await handleSubmitDropRoutes(request, env, url)) ??
     (await handleProfileRoutes(request, env, url)) ??
     (await handleXpRaceRoutes(request, env, url))
   );

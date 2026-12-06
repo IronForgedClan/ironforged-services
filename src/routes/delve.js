@@ -298,7 +298,7 @@ export async function handleDelveRoutes(request, env, url) {
   if (!user) return error('Not authenticated', 401);
   const event = await getActiveSeasonalEvent(db);
   if (!event || event.event_type !== 'delve') return NO_EVENT();
-  const access = await requireSeasonalReadAccess(request, env, event, db);
+  const access = await requireSeasonalReadAccess(request, env, event);
   if (!access.allowed) return error(access.message, access.status);
 
   const now = Date.now();

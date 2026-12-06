@@ -1,13 +1,11 @@
 /**
- * Readers for the seasonal event's Google Sheet tabs: scoreboard, event config, drop catalog, manual
- * roster, team submissions. Used by the seasonal route files in this folder; no routes here.
+ * Reads the seasonal event's event_config Google Sheet tab and overlays it on the D1 event row.
+ * Used by GET /clan/seasonal-event/config (seasonalAdmin.js); no routes here.
  */
 
-import { normalizeRsnKey } from './shared.js';
 import {
   fetchSheetCsvText,
   parseCsvRows,
-  normalizeBool,
   normalizeHeaderName,
   parseLooseDateToIso,
   toSheetBoolean,
@@ -15,183 +13,6 @@ import {
   pickFirstNonEmpty,
   parseNumberish,
 } from './sheets.js';
-
-/**
- * Parses the single summary row of the scoreboard tab into the event's live HP/damage state.
- * Selects the row matching the event id (or the first row), and leaves team labels null when the
- * sheet cell is blank so callers can fall back to their configured labels.
- *
- * @param {string} csvText Raw CSV of the scoreboard tab (header + summary row).
- * @param {string} eventId Event id used to pick the matching row.
- * @returns {object|null} Parsed scoreboard state, or null when there is no data row.
- */
-function parseSingleScoreboardRow(csvText, eventId) {
-  const rows = parseCsvRows(csvText);
-  if (rows.length < 2) return null;
-  const header = rows[0].map(normalizeHeaderName);
-  const toObj = (row) => {
-    const obj = {};
-    for (let i = 0; i < header.length; i++) obj[header[i]] = row[i];
-    return obj;
-  };
-  const candidates = rows.slice(1).map(toObj);
-  const selected =
-    candidates.find((r) => String(r.event_id || '').trim() === String(eventId || '').trim()) ||
-    candidates[0];
-  if (!selected) return null;
-
-  const num = (v, fallback = 0) => {
-    const n = Number(v);
-    return Number.isFinite(n) ? n : fallback;
-  };
-  const slug = (v) =>
-    String(v || '')
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, '_') || null;
-  return {
-    // Sheet-defined team identifiers (e.g. "molten"/"frost"). These drive the dynamic mapping to
-    // the site's fixed team_a/team_b slots so a new season can rename teams without code changes.
-    team_a_id: slug(selected.team_a_id),
-    team_b_id: slug(selected.team_b_id),
-    // Leave labels null when the sheet cell is blank so callers can fall back to the
-    // D1/staff-configured team label. Returning 'Team A'/'Team B' here would be truthy and
-    // permanently mask that fallback.
-    team_a_label:
-      String(selected.team_a_label || selected.team_a_name || selected.team_a || '').trim() || null,
-    team_b_label:
-      String(selected.team_b_label || selected.team_b_name || selected.team_b || '').trim() || null,
-    // null (not a 1M default) when the scoreboard omits the column, so the runtime can fall back to
-    // the D1-configured max instead of silently pinning the bar denominator to 1,000,000.
-    titan_max_hp: Number(selected.titan_max_hp) > 0 ? Number(selected.titan_max_hp) : null,
-    // Optional per-titan starting health. When present these let each titan have a distinct max;
-    // when absent (null) the runtime falls back to titan_max_hp / the D1 value.
-    team_a_starting_health:
-      Number(selected.team_a_starting_health) > 0 ? Number(selected.team_a_starting_health) : null,
-    team_b_starting_health:
-      Number(selected.team_b_starting_health) > 0 ? Number(selected.team_b_starting_health) : null,
-    team_a_hp: num(selected.team_a_hp, 1000000),
-    team_b_hp: num(selected.team_b_hp, 1000000),
-    team_a_damage: num(selected.team_a_damage, 0),
-    team_b_damage: num(selected.team_b_damage, 0),
-    winner: String(selected.winner || '').trim() || null,
-    status: String(selected.status || '').trim() || null,
-  };
-}
-
-/**
- * Map a sheet team identifier to the site's fixed team_a/team_b slot.
- *
- * Resolution order: the scoreboard's team_a_id/team_b_id columns first (authoritative, lets a
- * season rename teams freely), then built-in aliases for the common cases.
- *
- * @param {string} value Raw team id from a sheet row (e.g. "molten", "frost", "team_a").
- * @param {object|null} scoreboard Parsed scoreboard row carrying team_a_id/team_b_id, if available.
- * @returns {''|'team_a'|'team_b'} The resolved slot, or '' if it cannot be mapped.
- */
-function mapSheetTeamId(value, scoreboard) {
-  const raw = String(value || '')
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, '_');
-  if (!raw) return '';
-  if (scoreboard) {
-    if (scoreboard.team_a_id && raw === scoreboard.team_a_id) return 'team_a';
-    if (scoreboard.team_b_id && raw === scoreboard.team_b_id) return 'team_b';
-  }
-  if (['team_a', 'a', 'red', 'team_red', 'molten'].includes(raw)) return 'team_a';
-  if (['team_b', 'b', 'blue', 'team_blue', 'frost'].includes(raw)) return 'team_b';
-  return '';
-}
-
-/**
- * Read a team's drop submissions from the per-team sheet tab (submissions_team_a / submissions_team_b).
- *
- * The Google Sheet is the source of truth; this only reads. Each row is enriched with an item icon
- * resolved from the _resources tab (by item name). Rejected rows are dropped — only pending and
- * approved submissions surface to members.
- *
- * @param {object} event Active seasonal event row (provides sheet_id).
- * @param {'team_a'|'team_b'} teamSlot The site team slot to read.
- * @param {{byItemName: Map<string,string>}} resources Icon lookup built from the _resources tab.
- * @returns {Promise<Array<object>>} Normalized submission rows, newest-first is not guaranteed.
- */
-export async function readTeamSheetSubmissions(event, teamSlot, resources) {
-  const tab = teamSlot === 'team_a' ? 'submissions_team_a' : 'submissions_team_b';
-  const rows = await fetchSheetTabObjects(event, tab).catch(() => []);
-  return (
-    (rows || [])
-      .map((row) => {
-        const playerRsn =
-          String(pickFirstNonEmpty(row, ['player_rsn', 'rsn']) || '').trim() || null;
-        const itemName =
-          String(pickFirstNonEmpty(row, ['item_name', 'item', 'name']) || '').trim() || null;
-        const bossKey = String(row.boss_key || '').trim() || null;
-        const reviewedStatus = String(
-          pickFirstNonEmpty(row, ['reviewed_status', 'approval_status', 'status']) || 'pending',
-        )
-          .trim()
-          .toLowerCase();
-        const itemImageUrl = itemName ? resources.byItemName.get(normalizeRsnKey(itemName)) : null;
-        // Submission time from the sheet (Apps Script writes `submitted_at`). Used by Results
-        // damage-over-time charts; tolerate common aliases.
-        const rawTs = pickFirstNonEmpty(row, [
-          'submitted_at',
-          'timestamp',
-          'created_at',
-          'dropped_at',
-          'time',
-          'datetime',
-          'date_time',
-        ]);
-        const timestamp = parseLooseDateToIso(rawTs) || String(rawTs || '').trim() || null;
-        return {
-          player_rsn: playerRsn,
-          team_id: teamSlot,
-          boss_key: bossKey,
-          item_name: itemName,
-          item_image_url: String(itemImageUrl || '').trim() || null,
-          reviewed_status: reviewedStatus,
-          reviewed_by: String(row.reviewed_by || '').trim() || null,
-          screenshot_url: String(row.screenshot_url || '').trim() || null,
-          notes: String(row.notes || '').trim() || null,
-          timestamp,
-        };
-      })
-      // Surface pending + approved only; rejected drops stay hidden from members.
-      .filter((row) => (row.player_rsn || row.item_name) && row.reviewed_status !== 'rejected')
-  );
-}
-
-// The scoreboard tab is a single summary row (row 2) under a header. We constrain the gviz
-// read to A1:Z2 on purpose: gviz infers ONE data type per column from ALL returned rows and
-// blanks out cells that don't match. Numeric junk in the (unused) rows below the summary made
-// gviz type text columns like team_b_id/team_b_label as numbers, silently dropping values such
-// as "frost" and "Frost Forged Wardens". Reading only the header + summary row keeps every cell
-// text-typed so the labels/ids parse correctly.
-const SCOREBOARD_GVIZ_RANGE = 'A1:Z2';
-
-/**
- * Fetches and parses the scoreboard tab for an event via the gviz CSV endpoint, constrained to
- * the header + summary row range ({@link SCOREBOARD_GVIZ_RANGE}).
- *
- * @param {object} event Active seasonal event row (provides sheet_id / sheet_tab_scoreboard).
- * @returns {Promise<object|null>} Parsed scoreboard state, or null when unconfigured or unreadable.
- */
-export async function fetchSheetScoreboard(event) {
-  const sheetId = String(event?.sheet_id || '').trim();
-  if (!sheetId) return null;
-  const sheetTab = String(event?.sheet_tab_scoreboard || 'scoreboard').trim();
-  const base = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv&range=${SCOREBOARD_GVIZ_RANGE}`;
-  const csvUrl = sheetTab ? `${base}&sheet=${encodeURIComponent(sheetTab)}` : base;
-  let csv;
-  try {
-    csv = await fetchSheetCsvText(csvUrl);
-  } catch {
-    return null;
-  }
-  return parseSingleScoreboardRow(csv, event.id);
-}
 
 /**
  * Overlays the manually-maintained sheet event config on top of the D1 event row so the sheet is
@@ -213,7 +34,7 @@ export function mergeEventWithSheetRuntime(event, sheetConfig) {
   const applyNumber = (key, value) => {
     // Only override when the sheet actually provides a value. Without the null/'' guard,
     // Number(null) === 0 would clobber the D1 value with 0 for any config key the sheet omits
-    // (e.g. titan_max_hp, which no longer lives in the sheet).
+    // (e.g. a sheet with no captains_per_team row).
     if (value == null || value === '') return;
     const n = Number(value);
     if (Number.isFinite(n)) merged[key] = n;
@@ -242,7 +63,7 @@ export function mergeEventWithSheetRuntime(event, sheetConfig) {
     applyString('starts_at', sheetConfig.event_start);
   }
   // Prefer a recorded D1 finish once the event has actually ended. The sheet's event_end often
-  // stays at the planned calendar close (e.g. 7-31) after titans die earlier — don't push the
+  // stays at the planned calendar close (e.g. 7-31) after the event finishes early — don't push the
   // runtime end back into the future and erase the real finish timestamp.
   if (sheetConfig.event_end_iso) {
     const sheetEndMs = Date.parse(sheetConfig.event_end_iso);
@@ -257,7 +78,6 @@ export function mergeEventWithSheetRuntime(event, sheetConfig) {
     applyString('ends_at', sheetConfig.event_end);
   }
 
-  applyNumber('titan_max_hp', sheetConfig.titan_max_hp);
   applyNumber('captains_per_team', sheetConfig.captains_per_team);
   applyNumber('daily_damage_cap_per_player', sheetConfig.daily_damage_cap_per_player);
   applyNumber('greenlog_default_bonus_damage', sheetConfig.greenlog_default_bonus_damage);
@@ -346,7 +166,6 @@ function parseSheetEventConfigRow(row) {
     sheet_tab_scoreboard: sheetTabScoreboard || null,
     sheet_tab_event_config: sheetTabEventConfig || null,
     sheet_write_secret: sheetWriteSecret || null,
-    titan_max_hp: parseNumberish(pickFirstNonEmpty(row, ['titan_max_hp', 'titan_hp', 'max_hp'])),
     captains_per_team: parseNumberish(
       pickFirstNonEmpty(row, ['captains_per_team', 'team_captains', 'captains']),
     ),
@@ -465,7 +284,6 @@ async function fetchSheetEventConfigFromKeyValueTab(event, tabName) {
     'webhook_secret',
     'write_secret',
     'secret',
-    'titan_max_hp',
     'captains_per_team',
     'daily_damage_cap_per_player',
     'greenlog_default_bonus_damage',
@@ -504,8 +322,8 @@ async function fetchSheetTabObjects(event, tabName) {
   const sheetTab = String(tabName || '').trim();
   if (!sheetTab) return [];
   // `headers=1` pins the header to exactly one row. Without it, gviz AUTO-DETECTS the header-row
-  // count from column data types, and that heuristic can misfire on some tabs (observed on
-  // submissions_team_a) — collapsing the entire tab into a single giant cell and returning zero
+  // count from column data types, and that heuristic can misfire on some tabs, collapsing the
+  // entire tab into a single giant cell and returning zero
   // usable rows. Pinning it keeps parsing deterministic regardless of the data's type mix.
   const csvUrl = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(sheetTab)}`;
   let csv;
@@ -522,222 +340,4 @@ async function fetchSheetTabObjects(event, tabName) {
     for (let i = 0; i < header.length; i++) obj[header[i]] = row[i];
     return obj;
   });
-}
-
-/**
- * Resolves an item icon from the _resources lookup, tolerating combined slash names.
- * A drop_values row like "Ice/Fire element staff crown" has no direct _resources entry
- * (which lists "Ice element staff crown" and "Fire element staff crown" separately), so
- * we expand the slash token into alternatives and reuse the first variant's icon.
- *
- * @param {{byItemName: Map<string,string>}} resources Icon lookup from the _resources tab.
- * @param {string} itemName Raw drop item name.
- * @returns {string} Icon URL, or '' when nothing matches.
- */
-function resolveResourceIcon(resources, itemName) {
-  if (!itemName) return '';
-  const direct = resources.byItemName.get(normalizeRsnKey(itemName));
-  if (direct) return String(direct).trim();
-  if (itemName.includes('/')) {
-    const words = itemName.split(/\s+/);
-    const slashIdx = words.findIndex((w) => w.includes('/'));
-    if (slashIdx !== -1) {
-      const options = words[slashIdx]
-        .split('/')
-        .map((s) => s.trim())
-        .filter(Boolean);
-      for (const opt of options) {
-        const variant = words.slice();
-        variant[slashIdx] = opt;
-        const hit = resources.byItemName.get(normalizeRsnKey(variant.join(' ')));
-        if (hit) return String(hit).trim();
-      }
-    }
-  }
-  return '';
-}
-
-/**
- * Reads the drop_values tab and enriches each row with an item icon resolved from
- * the _resources tab. This is the reference catalog of how much bonus damage each
- * boss drop is worth — identical for both teams.
- *
- * The optional `available_at` column gates a drop behind a team's titan HP: it is the remaining
- * HP fraction (0–1) at/below which the drop unlocks (e.g. 0.9999 = available once the team's titan
- * has lost 0.01% of its HP). A blank cell means the drop is always available. The gate is applied
- * client-side against the viewer's own team HP; the server just surfaces the threshold.
- *
- * @param {object} event Active seasonal event row (provides sheet_id).
- * @returns {Promise<Array<{boss_key: string, item_name: string, base_damage: number|null,
- *   available_at: number|null, item_image_url: string}>>} Flat catalog rows; grouping/sorting is
- *   left to the client.
- */
-export async function fetchSheetDropCatalog(event) {
-  const [dropRows, resourceRows] = await Promise.all([
-    fetchSheetTabWithFallback(event, ['drop_values', 'drop values']).catch(() => []),
-    fetchSheetTabWithFallback(event, ['_resources', 'resources']).catch(() => []),
-  ]);
-  const resources = buildResourceImageLookup(resourceRows);
-  return (dropRows || [])
-    .map((row) => {
-      const bossKey = String(pickFirstNonEmpty(row, ['boss_key', 'boss', 'source']) || '').trim();
-      const itemName = String(pickFirstNonEmpty(row, ['item_name', 'item', 'name']) || '').trim();
-      const baseDamage = parseNumberish(
-        pickFirstNonEmpty(row, ['base_damage', 'bonus_damage', 'damage', 'points', 'value']),
-      );
-      const availableAt = parseNumberish(
-        pickFirstNonEmpty(row, ['available_at', 'available at', 'unlock_at', 'unlock at']),
-      );
-      const itemImageUrl = resolveResourceIcon(resources, itemName);
-      return {
-        boss_key: bossKey,
-        item_name: itemName,
-        base_damage: baseDamage,
-        available_at: availableAt,
-        item_image_url: itemImageUrl,
-      };
-    })
-    .filter((r) => r.item_name || r.boss_key);
-}
-
-/**
- * Builds the set of normalized identity keys for a viewer, used to match them against a seasonal
- * roster whose entries are keyed by RSN. Includes every name we might know them by — their account
- * RSN, their linked clan_members RSN and display name, and their Discord global/user name — so a
- * member still resolves to their team when the sheet spells their name slightly differently from
- * their stored RSN (or when their account has no RSN at all). Trying only the RSN fields leaves an
- * unlinked or mismatched member teamless, which hides the HP-gated drops (they fail closed).
- * All keys are normalized with normalizeRsnKey (case/space/punctuation-insensitive).
- *
- * @param {object} user Authenticated user row (AUTH_DB users) — may expose rsn/global_name/username.
- * @param {D1Database} db EVENT_TRACK_DB binding.
- * @returns {Promise<Set<string>>} Non-empty normalized candidate keys (possibly empty when unknown).
- */
-export async function buildViewerRosterKeys(user, db) {
-  const member = await db
-    .prepare('SELECT rsn, display_name FROM clan_members WHERE discord_id = ?')
-    .bind(user?.discord_id)
-    .first()
-    .catch(() => null);
-  return new Set(
-    [
-      normalizeRsnKey(user?.rsn),
-      normalizeRsnKey(user?.global_name),
-      normalizeRsnKey(user?.username),
-      normalizeRsnKey(member?.rsn),
-      normalizeRsnKey(member?.display_name),
-    ].filter(Boolean),
-  );
-}
-
-/**
- * Returns whether a seasonal roster entry belongs to the viewer, matching the entry's RSN — and its
- * display name when present — against the viewer's candidate keys.
- *
- * @param {object} entry Roster entry (has at least `rsn`, sometimes `display_name`).
- * @param {Set<string>} keys Viewer candidate keys from {@link buildViewerRosterKeys}.
- * @returns {boolean} True when the entry matches the viewer.
- */
-export function rosterEntryMatchesViewer(entry, keys) {
-  if (keys.has(normalizeRsnKey(entry?.rsn))) return true;
-  if (entry?.display_name && keys.has(normalizeRsnKey(entry.display_name))) return true;
-  return false;
-}
-
-/**
- * Normalizes manual-roster sheet rows into roster entries, mapping each row's sheet team id to a
- * fixed slot (via the scoreboard) and dropping rows without an RSN or a resolvable team_a/team_b.
- *
- * @param {Array<Record<string, any>>} rows Raw manual-roster rows.
- * @param {object|null} scoreboard Parsed scoreboard used for team-id mapping.
- * @returns {Array<{rsn: string, team_id: string, is_captain: boolean, rank: string|null,
- *   ehb: number|null}>} Filtered roster entries.
- */
-function parseManualRosterRows(rows, scoreboard) {
-  return (rows || [])
-    .map((row) => ({
-      rsn: String(row?.rsn || '').trim(),
-      team_id: mapSheetTeamId(row?.team_id, scoreboard),
-      is_captain: normalizeBool(row?.is_captain),
-      rank: String(row?.rank || '').trim() || null,
-      ehb: Number.isFinite(Number(row?.ehb)) ? Number(row.ehb) : null,
-    }))
-    .filter((row) => row.rsn && ['team_a', 'team_b'].includes(row.team_id));
-}
-
-/**
- * Loads the manual roster from the sheet across several accepted tab names, de-duplicating entries
- * by RSN + team. The manual_roster tab is the source of truth for who is on which team.
- *
- * @param {object} event Active seasonal event row (provides sheet_id).
- * @param {object|null} [scoreboard] Optional pre-fetched scoreboard to reuse for team mapping.
- * @returns {Promise<Array<object>>} De-duplicated roster entries.
- */
-export async function fetchSheetManualRoster(event, scoreboard) {
-  // Resolve the team mapping from the scoreboard (molten/frost -> team_a/team_b). Reuse a
-  // caller-provided scoreboard when available to avoid a redundant gviz fetch.
-  const score = scoreboard || (await fetchSheetScoreboard(event).catch(() => null));
-  const tabs = ['manual_roster', 'manual roster', 'roster'];
-  const merged = [];
-  const seen = new Set();
-  for (const tab of tabs) {
-    const raw = await fetchSheetTabObjects(event, tab).catch(() => []);
-    const parsed = parseManualRosterRows(raw, score);
-    for (const row of parsed) {
-      const key = `${normalizeRsnKey(row.rsn)}::${row.team_id}`;
-      if (!key || seen.has(key)) continue;
-      seen.add(key);
-      merged.push(row);
-    }
-  }
-  return merged;
-}
-
-/**
- * Returns rows from the first tab (in the given order) that yields any data — used where a tab may
- * appear under multiple names (e.g. '_resources' vs 'resources').
- *
- * @param {object} event Active seasonal event row (provides sheet_id).
- * @param {string[]} tabNames Candidate tab names, tried in order.
- * @returns {Promise<Array<Record<string, string>>>} Rows from the first non-empty tab, else [].
- */
-export async function fetchSheetTabWithFallback(event, tabNames) {
-  for (const tab of tabNames || []) {
-    const rows = await fetchSheetTabObjects(event, tab).catch(() => []);
-    if (Array.isArray(rows) && rows.length > 0) return rows;
-  }
-  return [];
-}
-
-/**
- * Builds icon lookup maps from the _resources tab so submissions/catalog rows can be enriched with
- * item images, indexing by both item id and normalized item name. Rows without an image are skipped.
- *
- * @param {Array<Record<string, any>>} rows Raw _resources rows.
- * @returns {{byItemId: Map<number, string>, byItemName: Map<string, string>}} Icon lookup maps.
- */
-export function buildResourceImageLookup(rows) {
-  const byItemId = new Map();
-  const byItemName = new Map();
-  for (const row of rows || []) {
-    const rawItemId = pickFirstNonEmpty(row, ['item_id', 'id', 'itemid']);
-    const rawItemName = pickFirstNonEmpty(row, ['item_name', 'name', 'item']);
-    const imageUrl = pickFirstNonEmpty(row, [
-      'image_url',
-      'item_image_url',
-      'icon_url',
-      'image',
-      'item_image',
-      'img',
-      'icon',
-      'url',
-    ]);
-    const image = String(imageUrl || '').trim();
-    if (!image) continue;
-    const itemId = Number(rawItemId);
-    if (Number.isFinite(itemId)) byItemId.set(itemId, image);
-    const itemNameKey = normalizeRsnKey(rawItemName);
-    if (itemNameKey) byItemName.set(itemNameKey, image);
-  }
-  return { byItemId, byItemName };
 }

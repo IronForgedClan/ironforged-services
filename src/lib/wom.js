@@ -1,9 +1,9 @@
 /**
  * The only way this Worker talks to Wise Old Man. Called by the XP race, Forge Heat, attendance
- * name sync, profiles, seasonal analytics and routes/osrs.js.
+ * name sync, profiles and routes/osrs.js.
  *
- * WOM admins have contacted the clan about our request volume, so every call goes
- * through here and gets the same protection:
+ * WOM watches request volume per key, so every call goes through here and gets the same
+ * protection:
  *   - responses are cached by path in the isolate and in D1 (`ttlMs`), so repeat
  *     reads across visitors, routes and cold starts never reach WOM;
  *   - identical requests already in flight share one fetch;

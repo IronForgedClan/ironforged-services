@@ -52,7 +52,7 @@ describe('roster event', () => {
   });
 
   it('picks a draft being set up over an event that already ended', async () => {
-    await addEvent('titans', 'ended', { updated: '2026-11-20 00:00:00' });
+    await addEvent('past_event', 'ended', { updated: '2026-11-20 00:00:00' });
     await addEvent('delve_s2', 'draft', { updated: '2026-11-01 00:00:00' });
     expect((await getActiveSeasonalEvent(db()))?.id).toBe('delve_s2');
   });

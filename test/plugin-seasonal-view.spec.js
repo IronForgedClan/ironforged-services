@@ -120,7 +120,7 @@ describe('GET /plugins/seasonal/view', () => {
   });
 
   it('non-delve event gives the card with no pieces', async () => {
-    await setEvent({ type: 'titan' });
+    await setEvent({ type: null });
     const body = await (await view('?rsn=Alpha')).json();
     expect(body.event).toMatchObject({ id: EV, status: 'live' });
     expect(body.team).toMatchObject({ slot: 1 });

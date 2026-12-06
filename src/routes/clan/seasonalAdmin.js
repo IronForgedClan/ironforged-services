@@ -19,7 +19,7 @@ import { seasonalVisibilityCacheKey, canManageSeasonalIntegration } from './shar
 import {
   getActiveSeasonalEvent,
   normalizeSeasonalVisibilityScope,
-  resolveSeasonalEventEndedByHp,
+  isSeasonalEventEnded,
 } from './seasonalEvent.js';
 import { mergeEventWithSheetRuntime, fetchSheetEventConfig } from './seasonalSheet.js';
 /**
@@ -91,7 +91,6 @@ export async function handleSeasonalAdminRoutes(request, env, url, ctx) {
             event_end_iso: sheetEventConfig.event_end_iso,
             status: sheetEventConfig.status,
             plugin_keyword: sheetEventConfig.plugin_keyword,
-            titan_max_hp: sheetEventConfig.titan_max_hp,
             captains_per_team: sheetEventConfig.captains_per_team,
             daily_damage_cap_per_player: sheetEventConfig.daily_damage_cap_per_player,
             greenlog_default_bonus_damage: sheetEventConfig.greenlog_default_bonus_damage,
@@ -164,9 +163,8 @@ export async function handleSeasonalAdminRoutes(request, env, url, ctx) {
     return json({ success: true, event_id: eventId, teams: result.teams });
   }
 
-  // GET /clan/seasonal-event/visibility - public visibility scope for seasonal page.
-  // Also exposes event_ended (HP hit 0) so the frontend can unlock the Results tab for clan
-  // members without needing admiral-gated /state first.
+  // GET /clan/seasonal-event/visibility - public visibility scope for seasonal page, plus whether
+  // the event has ended and its type.
   if (method === 'GET' && url.pathname === '/clan/seasonal-event/visibility') {
     // Every visitor gets this same answer and the app asks for it on first
     // paint, so it sat on the critical path at well over a second of D1 for
@@ -178,12 +176,12 @@ export async function handleSeasonalAdminRoutes(request, env, url, ctx) {
 
     const event = await getActiveSeasonalEvent(db);
     const normalizedScope = normalizeSeasonalVisibilityScope(event?.seasonal_visibility_scope);
-    const ended = await resolveSeasonalEventEndedByHp(event, db);
+    const ended = isSeasonalEventEnded(event);
     const response = json({
       visibility_scope: normalizedScope,
       event_ended: ended,
       ended,
-      event_type: event?.event_type || 'titan',
+      event_type: event?.event_type || null,
       // Whether the active event takes website sign-ups; the navbar only offers sign-ups when it does.
       signups: Boolean(event?.signups_open_at),
     });
@@ -343,7 +341,6 @@ export async function handleSeasonalAdminRoutes(request, env, url, ctx) {
       return error('event.id (or sheet_config.event_id) is required');
     }
 
-    const titanMaxHp = Number(event.titan_max_hp || 1000000);
     const repeatDiminishingJson = JSON.stringify(
       Array.isArray(antiAbuse.repeat_diminishing) ? antiAbuse.repeat_diminishing : [],
     );
@@ -371,9 +368,8 @@ export async function handleSeasonalAdminRoutes(request, env, url, ctx) {
       .trim()
       .toLowerCase();
     const seasonalVisibilityScope = visibilityScopeRaw === 'admiral' ? 'admiral' : 'member';
-    const eventType = ['titan', 'delve'].includes(event.event_type)
-      ? event.event_type
-      : existingEvent?.event_type || 'titan';
+    // Delve is the only event type; older rows without one are saved as Delve.
+    const eventType = 'delve';
 
     // Delve board size: validated up front so a bad value saves nothing. Changing it clears generated
     // boards (every row pool must then match the new column count) and is refused once the event starts.
@@ -458,15 +454,14 @@ export async function handleSeasonalAdminRoutes(request, env, url, ctx) {
       .prepare(
         `
       INSERT INTO seasonal_events (
-        id, name, starts_at, ends_at, titan_max_hp, team_a_hp, team_b_hp, team_a_damage, team_b_damage,
+        id, name, starts_at, ends_at,
         status, daily_damage_cap_per_player, repeat_diminishing_json, captains_per_team, enable_greenlog_bonus, greenlog_default_bonus_damage, plugin_keyword, seasonal_visibility_scope, sheet_id, sheet_tab_scoreboard, sheet_tab_plugin_submissions, sheet_tab_manual_submissions, sheet_tab_event_config, sheet_tab_drop_values, sheet_tab_greenlog_requirements, sheet_write_webhook, event_type, created_at, updated_at
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
       ON CONFLICT(id) DO UPDATE SET
         name = excluded.name,
         starts_at = excluded.starts_at,
         ends_at = excluded.ends_at,
-        titan_max_hp = excluded.titan_max_hp,
         status = excluded.status,
         daily_damage_cap_per_player = excluded.daily_damage_cap_per_player,
         repeat_diminishing_json = excluded.repeat_diminishing_json,
@@ -492,9 +487,6 @@ export async function handleSeasonalAdminRoutes(request, env, url, ctx) {
         resolvedEventName,
         resolvedEventStartsAt,
         resolvedEventEndsAt,
-        titanMaxHp,
-        titanMaxHp,
-        titanMaxHp,
         event.status || 'draft',
         dailyCap,
         repeatDiminishingJson,
@@ -546,8 +538,6 @@ export async function handleSeasonalAdminRoutes(request, env, url, ctx) {
     );
     return json({ success: true, event_id: resolvedEventId });
   }
-
-  // GET /clan/seasonal-event/state - public event scoreboard state
 
   return null;
 }

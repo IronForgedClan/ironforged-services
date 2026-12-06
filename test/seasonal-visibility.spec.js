@@ -8,6 +8,28 @@ import worker from '../src/index.js';
 import { createJWT } from '../src/utils/jwt.js';
 import { initAuthTables, initClanTables } from '../src/db/init.js';
 import { apiRequest, seedAuthUser } from './helpers.js';
+import {
+  getActiveSeasonalEvent,
+  requireSeasonalReadAccess,
+} from '../src/routes/clan/seasonalEvent.js';
+
+/**
+ * The status a seasonal read route answers with: 200 when requireSeasonalReadAccess allows the
+ * request, otherwise the status it returns.
+ *
+ * @param {object} testEnv
+ * @param {string} [token]
+ * @returns {Promise<number>}
+ */
+async function seasonalReadStatus(testEnv, token) {
+  const event = await getActiveSeasonalEvent(testEnv.EVENT_TRACK_DB);
+  const access = await requireSeasonalReadAccess(
+    apiRequest('/clan/seasonal-event/delve/board', { token }),
+    testEnv,
+    event,
+  );
+  return access.allowed ? 200 : access.status;
+}
 
 /**
  * Seeds tables needed for seasonal visibility tests.
@@ -185,10 +207,6 @@ describe('seasonal visibility access control', () => {
 /**
  * Seeds exactly one seasonal event with the given scope / ended state.
  *
- * Each case needs its own event id: `resolveSeasonalEventEndedByHp` keeps a module-level
- * positive-only cache keyed by event id, so reusing an id after an ended case would make a
- * later live-event case report ended.
- *
  * @param {object} testEnv
  * @param {{ id: string, visibilityScope: 'member'|'admiral', ended: boolean }} opts
  * @returns {Promise<void>}
@@ -229,7 +247,7 @@ describe('seasonal read access: visibility scope × event ended', () => {
   for (const row of READ_ACCESS_MATRIX) {
     for (const [viewer, expectedStatus] of Object.entries(row.expect)) {
       const label = `scope=${row.scope} ended=${row.ended} viewer=${viewer}`;
-      it(`GET /clan/seasonal-event/state → ${expectedStatus} (${label})`, async () => {
+      it(`seasonal read → ${expectedStatus} (${label})`, async () => {
         const baseEnv = { ...env, JWT_SECRET: env.JWT_SECRET || 'test-jwt-secret' };
         await initTestTables(baseEnv);
         const slug = `${row.scope}-${row.ended ? 'ended' : 'live'}-${viewer}`;
@@ -250,12 +268,7 @@ describe('seasonal read access: visibility scope × event ended', () => {
           testEnv = seeded.env;
         }
 
-        const res = await worker.fetch(
-          apiRequest('/clan/seasonal-event/state', { token }),
-          testEnv,
-          createExecutionContext(),
-        );
-        expect(res.status).toBe(expectedStatus);
+        expect(await seasonalReadStatus(testEnv, token)).toBe(expectedStatus);
       });
     }
   }
@@ -275,14 +288,8 @@ describe('delve events and seasonal team access', () => {
       permissions: ['is_seasonal_team_member'],
     });
     const plain = await seedAuthUser(baseEnv, { discordId: 'team-gate-2' });
-    const get = (s) =>
-      worker.fetch(
-        apiRequest('/clan/seasonal-event/state', { token: s.token }),
-        s.env,
-        createExecutionContext(),
-      );
-    expect((await get(team)).status).toBe(200);
-    expect((await get(plain)).status).toBe(403);
+    expect(await seasonalReadStatus(team.env, team.token)).toBe(200);
+    expect(await seasonalReadStatus(plain.env, plain.token)).toBe(403);
   });
 
   it('visibility reports event_type and ended for a delve event', async () => {

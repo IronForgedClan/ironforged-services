@@ -74,7 +74,7 @@ export function setSheetFetchContext(ctx, env) {
  * runs opportunistically while the isolate is warm.
  * @param {Promise<unknown>} promise Work to keep alive.
  */
-export function scheduleBackground(promise) {
+function scheduleBackground(promise) {
   const settled = Promise.resolve(promise).catch(() => {});
   try {
     currentExecutionCtx?.waitUntil?.(settled);
@@ -281,19 +281,6 @@ export function parseCsvRows(csvText) {
   row.push(field.trim());
   if (row.some((x) => String(x || '').trim() !== '')) rows.push(row);
   return rows;
-}
-
-/**
- * Coerces a loose truthy string ('1'/'true'/'yes'/'y') to a boolean.
- *
- * @param {unknown} v Raw value.
- * @returns {boolean} True when the value reads as affirmative.
- */
-export function normalizeBool(v) {
-  const s = String(v ?? '')
-    .trim()
-    .toLowerCase();
-  return s === '1' || s === 'true' || s === 'yes' || s === 'y';
 }
 
 /**

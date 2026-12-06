@@ -375,7 +375,9 @@ export async function initClanTables(db) {
   // --- Seasonal events ---
 
   // One row per seasonal event: dates, status, board size, sign-up window and the scoring and
-  // sheet settings. The seasonal routes and the plugin endpoints read the active one.
+  // sheet settings. The seasonal routes and the plugin endpoints read the active one. Nothing
+  // reads titan_max_hp or the team_a/b_hp and _damage columns; they stay so the import from the
+  // old databases can copy existing rows.
   await db
     .prepare(
       `CREATE TABLE IF NOT EXISTS seasonal_events (
