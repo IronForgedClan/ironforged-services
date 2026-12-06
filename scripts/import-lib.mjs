@@ -88,10 +88,11 @@ export function toUpsertSql(table, rows, pk, { omit = [], keepOnUpdate = [] } = 
 }
 
 export function parseArgs(argv) {
-	const out = { from: null, to: null, eventId: null, dryRun: false };
+	const out = { from: null, to: null, eventId: null, dryRun: false, skipR2: false };
 	for (let i = 0; i < argv.length; i++) {
 		const a = argv[i];
 		if (a === '--dry-run') out.dryRun = true;
+		else if (a === '--skip-r2') out.skipR2 = true;
 		else if (a === '--from') out.from = argv[++i];
 		else if (a === '--to') out.to = argv[++i];
 		else if (a === '--event') out.eventId = argv[++i];
@@ -120,8 +121,10 @@ export function resolveCreds(env, dryRun) {
 
 /** Prod's GET /clan/ranks/config body to clan_rank_config rows; icon_url becomes the rank-icons key in `icon`. */
 export function rankRowsFromApi(body) {
-	return (body?.ranks ?? []).map(({ id: _id, icon_url, ...row }) => {
-		const key = urlToKey(icon_url, null);
+	const COLS = ['rank_name', 'display_name', 'min_points', 'color', 'icon', 'sort_order', 'created_at', 'updated_at'];
+	return (body?.ranks ?? []).map((r) => {
+		const row = Object.fromEntries(COLS.filter((c) => c in r).map((c) => [c, r[c]]));
+		const key = urlToKey(r.icon_url, null);
 		return key ? { ...row, icon: key } : row;
 	});
 }
