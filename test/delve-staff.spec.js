@@ -216,7 +216,7 @@ describe('delve live', () => {
   });
 
   it('404 when the active event is not delve', async () => {
-    await setEvent({ type: 'titan' });
+    await setEvent({ type: null });
     expect((await req(`${BASE}/live`, staffToken)).status).toBe(404);
   });
 });
@@ -426,7 +426,7 @@ describe('inbox review guard and filter', () => {
 
 describe('seasonal config event_type', () => {
   it('round-trips delve and ignores junk', async () => {
-    await setEvent({ type: 'titan' });
+    await setEvent({ type: null });
     const put = await req('/clan/seasonal-event/config', staffToken, 'PUT', {
       event: {
         id: EV,

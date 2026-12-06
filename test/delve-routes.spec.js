@@ -92,7 +92,7 @@ beforeEach(async () => {
 describe('delve board', () => {
   it('401 when signed out, 404 when not a delve event', async () => {
     expect((await get('/clan/seasonal-event/delve/board')).status).toBe(401);
-    await setEvent({ type: 'titans' });
+    await setEvent({ type: null });
     const res = await get('/clan/seasonal-event/delve/board', tokenA);
     expect(res.status).toBe(404);
   });

@@ -140,7 +140,7 @@ export function enabledSubmitItems(rows) {
 }
 
 /**
- * Inserts the Titans snapshot if the managed catalog is still empty.
+ * Inserts the seed snapshot (data/dropCatalog.seed.json) if the managed catalog is still empty.
  *
  * @param {D1Database} db
  * @param {Array<object>} [seedRows]
@@ -299,7 +299,7 @@ export async function upsertDropCatalogItem(db, input) {
 }
 
 /**
- * Fills missing item_id values from the Titans seed map (existing D1 rows).
+ * Fills missing item_id values on existing rows from the seed snapshot.
  *
  * @param {D1Database} db
  * @returns {Promise<number>}
@@ -415,7 +415,7 @@ export async function deleteDropCatalogItem(db, id) {
 }
 
 /**
- * Live catalog for plugin/web submit. D1 only — seeds from the Titans snapshot
+ * Live catalog for plugin/web submit. D1 only — seeds from the snapshot
  * on first use, then staff toggles control what is accepted.
  *
  * @param {D1Database} db

@@ -82,7 +82,7 @@ describe('enabledSubmitItems', () => {
 });
 
 describe('dropCatalog.seed.json', () => {
-  it('has unique boss/item pairs from the Titans snapshot', () => {
+  it('has unique boss/item pairs in the seed snapshot', () => {
     const keys = catalogSeed.map((row) => catalogPairKey(row.boss, row.item));
     expect(keys.length).toBeGreaterThan(300);
     expect(new Set(keys).size).toBe(keys.length);
