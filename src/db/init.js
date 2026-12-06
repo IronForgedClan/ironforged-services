@@ -125,13 +125,6 @@ export async function initAuthTables(db) {
       `CREATE TABLE IF NOT EXISTS activity_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, discord_id TEXT, discord_username TEXT, action TEXT NOT NULL, details TEXT, ip_address TEXT, user_agent TEXT, timestamp TEXT DEFAULT CURRENT_TIMESTAMP)`,
     )
     .run();
-  // Older copies of this database named the column `created_at`.
-  try {
-    await db.prepare(`ALTER TABLE activity_logs RENAME COLUMN created_at TO timestamp`).run();
-  } catch {
-    // Already renamed, or never had created_at.
-  }
-  await addColumn(db, 'activity_logs', 'timestamp TEXT DEFAULT CURRENT_TIMESTAMP');
 
   // Request counters per key with an expiry, used by the rate limiter in utils/auth.js.
   await db
@@ -178,35 +171,6 @@ export async function seedIronforgedRbacDefaults(db) {
         ('super_admin', 'Super Admin', 'Full system access (app-managed; not IF-synced)', '#ef4444', 100, 0)`,
     )
     .run();
-
-  // Retire legacy role ids if they reappear: move their holders to the current role, then drop them.
-  await db
-    .prepare(
-      `INSERT OR IGNORE INTO rbac_user_roles (discord_id, role_id, granted_by, granted_at)
-       SELECT discord_id, 'events_team', COALESCE(granted_by, 'legacy-migrate'), COALESCE(granted_at, datetime('now'))
-       FROM rbac_user_roles WHERE role_id IN ('events-team-member', 'event_team_leadership')`,
-    )
-    .run();
-  await db
-    .prepare(
-      `INSERT OR IGNORE INTO rbac_user_roles (discord_id, role_id, granted_by, granted_at)
-       SELECT discord_id, 'member', COALESCE(granted_by, 'legacy-migrate'), COALESCE(granted_at, datetime('now'))
-       FROM rbac_user_roles WHERE role_id = 'ironforged_member'`,
-    )
-    .run();
-  for (const legacyRoleId of [
-    'events-team-member',
-    'ironforged_member',
-    'event_team_leadership',
-    'event_participant',
-  ]) {
-    await db.prepare('DELETE FROM rbac_user_roles WHERE role_id = ?').bind(legacyRoleId).run();
-    await db
-      .prepare('DELETE FROM rbac_role_permissions WHERE role_id = ?')
-      .bind(legacyRoleId)
-      .run();
-    await db.prepare('DELETE FROM rbac_roles WHERE id = ?').bind(legacyRoleId).run();
-  }
 
   // Clan ranks get the permission that opens /profile.
   const clanRoles = [
@@ -347,13 +311,6 @@ export async function initClanTables(db) {
     )
     .run();
   await addColumn(db, 'clan_members', 'is_active INTEGER DEFAULT 1');
-
-  // Clan points come from the Iron Forged API mirror, so the old local scorer table goes.
-  try {
-    await db.prepare(`DROP TABLE IF EXISTS clan_point_config`).run();
-  } catch {
-    // Nothing to drop.
-  }
 
   // Rank ladder (points and XP thresholds, colour, icon); GET /clan/ranks/config and profiles read it.
   await db
