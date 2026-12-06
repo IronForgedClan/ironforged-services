@@ -1,6 +1,6 @@
 {
   "name": "ironforged-services",
-  "version": "1.7.6",
+  "version": "1.8.0",
   "private": true,
   "scripts": {
     "deploy:staging": "wrangler deploy --env staging",
@@ -9,16 +9,13 @@
     "deploy:prod:doppler": "doppler run --project ironforged-ci --config prd -- npm run deploy:prod",
     "dev": "wrangler dev",
     "dev-login:doppler": "doppler run --project ironforged-services --config stg -- node --experimental-detect-module scripts/dev-login.mjs",
-    "start": "wrangler dev",
     "lint": "eslint \"src/lib/**/*.js\" \"test/**/*.js\" \"scripts/ci-summary.mjs\" \"scripts/coverage-summary.mjs\"",
     "check:wom": "node scripts/check-wom-calls.mjs",
     "lint:all": "eslint \"src/**/*.js\" \"test/**/*.js\" \"scripts/**/*.mjs\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "test:ci": "vitest run --reporter=default --reporter=verbose --reporter=json --outputFile.json=tmp/vitest-report.json",
     "test:coverage": "vitest run --config vitest.config.node.js --coverage --reporter=default --reporter=verbose --reporter=json --outputFile.json=tmp/vitest-report.json",
-    "ci:summary": "node scripts/ci-summary.mjs tmp/vitest-report.json",
     "secrets:staging:doppler": "doppler secrets download --no-file --format json --project ironforged-services --config stg | node scripts/doppler-to-worker.mjs | doppler run --project ironforged-ci --config prd -- wrangler secret bulk --env staging",
     "secrets:prod:doppler": "doppler secrets download --no-file --format json --project ironforged-services --config prd | node scripts/doppler-to-worker.mjs | doppler run --project ironforged-ci --config prd -- wrangler secret bulk"
   },

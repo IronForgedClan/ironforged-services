@@ -1,4 +1,4 @@
-﻿# Unit / worker tests. CI only. Deploys come from Cloudflare Workers Builds or the Doppler
+# Unit / worker tests. CI only. Deploys come from Cloudflare Workers Builds or the Doppler
 # scripts (README "Deploying"), so a green gate never blocks an emergency deploy.
 
 name: CI
