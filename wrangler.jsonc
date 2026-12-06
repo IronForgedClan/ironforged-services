@@ -46,8 +46,8 @@
     "ENVIRONMENT": "production",
     // Every hostname derives from this (src/lib/siteDomain.js). Task 11 finalises routes.
     "SITE_DOMAIN": "ironforged.dev",
-    // Set when sesh-calendar-worker moves to this account (plan Task 13).
-    "SESH_WORKER_URL": "",
+    // The clan sesh-calendar-worker; /plugins/events and the staff /sesh routes proxy to it.
+    "SESH_WORKER_URL": "https://sesh.ironforged.dev",
   },
 
   // =============================================================================
@@ -127,8 +127,8 @@
         // Staging D1 mirrors prod clan data — talk to runite with the prod key.
         "IRONFORGED_API_BASE": "https://runite.ironforged.cc",
         "SITE_DOMAIN": "ironforged.dev",
-        // Set when sesh-calendar-worker moves to this account (plan Task 13).
-        "SESH_WORKER_URL": "",
+        // The clan sesh-calendar-worker; /plugins/events and the staff /sesh routes proxy to it.
+        "SESH_WORKER_URL": "https://sesh.ironforged.dev",
       },
     },
   },
