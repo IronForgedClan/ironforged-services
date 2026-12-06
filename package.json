@@ -1,6 +1,6 @@
 {
   "name": "ironforged-services",
-  "version": "1.11.3",
+  "version": "1.11.4",
   "private": true,
   "scripts": {
     "deploy:staging": "wrangler deploy --env staging",
@@ -16,6 +16,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:coverage": "vitest run --config vitest.config.node.js --coverage --reporter=default --reporter=verbose --reporter=json --outputFile.json=tmp/vitest-report.json",
+    "db:schema:staging:doppler": "doppler run --project ironforged-ci --config prd -- node --no-warnings scripts/apply-schema.mjs --staging",
+    "db:schema:prod:doppler": "doppler run --project ironforged-ci --config prd -- node --no-warnings scripts/apply-schema.mjs",
     "secrets:staging:doppler": "doppler secrets download --no-file --format json --project ironforged-services --config stg | node scripts/doppler-to-worker.mjs | doppler run --project ironforged-ci --config prd -- wrangler secret bulk --env staging",
     "secrets:prod:doppler": "doppler secrets download --no-file --format json --project ironforged-services --config prd | node scripts/doppler-to-worker.mjs | doppler run --project ironforged-ci --config prd -- wrangler secret bulk"
   },

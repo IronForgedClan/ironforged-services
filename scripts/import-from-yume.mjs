@@ -38,6 +38,7 @@ import {
   parseJsonc,
   assertSourceReadOnly,
 } from './import-lib.mjs';
+import { missingTables } from './schema-lib.mjs';
 import { IF_MANAGED_ROLE_IDS, IF_PROTECTED_ROLE_IDS } from '../src/lib/ironforgedMembershipSync.js';
 
 const OLD_PROD_API = 'https://api.yumekui.sh';
@@ -300,10 +301,47 @@ function writeRows(db, table, pk, rows, creds, staging, opts = {}) {
   }
 }
 
+/** Stops before any source read when a target database has no tables yet (a fresh D1). */
+function assertTargetSchema(creds, staging) {
+  const required = {
+    ...Object.fromEntries(Object.entries(DBS).map(([db, t]) => [db, t.map((x) => x[0])])),
+  };
+  required.event_tracking.push('clan_rank_config');
+  for (const [db, tables] of Object.entries(required)) {
+    const name = NEW_DB[db] + (staging ? '-dev' : '');
+    let out;
+    try {
+      out = wrangler(
+        [
+          'd1',
+          'execute',
+          name,
+          '--remote',
+          '--json',
+          '--command',
+          "SELECT name FROM sqlite_master WHERE type = 'table'",
+        ],
+        creds,
+        TARGET_CONFIG,
+        staging,
+      );
+    } catch (e) {
+      throw fail(e, creds);
+    }
+    const have = JSON.parse(out)[0].results.map((r) => r.name);
+    const missing = missingTables(tables, have);
+    if (missing.length)
+      throw new Error(
+        `${name} is missing ${missing.join(', ')}: run npm run db:schema:${staging ? 'staging' : 'prod'}:doppler first.`,
+      );
+  }
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const creds = resolveCreds(process.env, args.dryRun);
   const staging = args.from === 'staging';
+  if (!args.dryRun) assertTargetSchema(creds.target, staging);
   console.log(
     `import ${args.from} -> ${args.to}, event ${args.eventId}${args.dryRun ? ' (dry run: nothing is written)' : ''}`,
   );

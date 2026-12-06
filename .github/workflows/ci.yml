@@ -39,7 +39,7 @@ jobs:
         run: npm run check:wom
 
       - name: Import script tests
-        run: node --test scripts/import-lib.test.mjs
+        run: node --test scripts/import-lib.test.mjs scripts/schema-lib.test.mjs
 
       # Bundles the Worker the way a deploy does, so a broken import (lazy ones included,
       # which no test reaches) fails here instead of at deploy. Needs no Cloudflare login.
