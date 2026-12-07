@@ -5,7 +5,10 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "ironforged-services",
-  "routes": [{ "pattern": "api.ironforged.dev", "custom_domain": true }],
+  "routes": [
+    { "pattern": "api.ironforged.gg", "custom_domain": true },
+    { "pattern": "api.ironforged.dev", "custom_domain": true },
+  ],
   "main": "src/index.js",
   "compatibility_date": "2025-05-21",
   "observability": {
@@ -44,8 +47,11 @@
   ],
   "vars": {
     "ENVIRONMENT": "production",
-    // Every hostname derives from this (src/lib/siteDomain.js). Task 11 finalises routes.
-    "SITE_DOMAIN": "ironforged.dev",
+    // Every hostname derives from this (src/lib/siteDomain.js); ironforged.dev stays valid as an extra.
+    "SITE_DOMAIN": "ironforged.gg",
+    "EXTRA_SITE_DOMAINS": "ironforged.dev",
+    // Writes return 503 while data moves from the old stack (2026-12-07); removed once checks pass.
+    "MAINTENANCE": "true",
     // The clan sesh-calendar-worker; /plugins/events and the staff /sesh routes proxy to it.
     "SESH_WORKER_URL": "https://sesh.ironforged.dev",
   },
@@ -91,7 +97,10 @@
   "env": {
     "staging": {
       "name": "ironforged-services-staging",
-      "routes": [{ "pattern": "dev-api.ironforged.dev", "custom_domain": true }],
+      "routes": [
+        { "pattern": "dev-api.ironforged.gg", "custom_domain": true },
+        { "pattern": "dev-api.ironforged.dev", "custom_domain": true },
+      ],
       // Explicit empty crons — do not inherit production minute cron (Sheets / IF load).
       "triggers": {
         "crons": [],
@@ -126,7 +135,8 @@
         "ENVIRONMENT": "staging",
         // Staging D1 mirrors prod clan data — talk to runite with the prod key.
         "IRONFORGED_API_BASE": "https://runite.ironforged.cc",
-        "SITE_DOMAIN": "ironforged.dev",
+        "SITE_DOMAIN": "ironforged.gg",
+        "EXTRA_SITE_DOMAINS": "ironforged.dev",
         // The clan sesh-calendar-worker; /plugins/events and the staff /sesh routes proxy to it.
         "SESH_WORKER_URL": "https://sesh.ironforged.dev",
       },
