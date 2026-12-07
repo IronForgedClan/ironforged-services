@@ -16,7 +16,7 @@ let testEnv;
 
 const iso = (offsetMs) => new Date(Date.now() + offsetMs).toISOString();
 const call = (req) => worker.fetch(req, testEnv, createExecutionContext());
-const view = (q, host = 'api.ironforged.dev') =>
+const view = (q, host = 'api.ironforged.gg') =>
   call(new Request(`https://${host}/plugins/seasonal/view${q}`));
 
 async function setEvent({ starts = -H, ends = H, type = 'delve' } = {}) {
@@ -68,7 +68,7 @@ describe('GET /plugins/seasonal/view', () => {
     expect(body.event).toMatchObject({ id: EV, status: 'live' });
     expect(body.team).toMatchObject({ slot: 1, name: 'Team A', color: '#ff0000' });
     expect(body.summary).toEqual([{ label: 'Tiles', value: '0 / 135' }]);
-    expect(body.web_url).toBe('https://ironforged.dev/seasonal-event');
+    expect(body.web_url).toBe('https://ironforged.gg/seasonal-event');
     expect(body.pieces.map((p) => p.type)).toEqual(['header', 'grid']);
     expect(body.pieces[0]).toMatchObject({
       swatch: '#ff0000',
@@ -180,7 +180,7 @@ describe('GET /plugins/seasonal/view', () => {
   });
 
   it('dev-api host links to the preview site', async () => {
-    const body = await (await view('?rsn=Alpha', 'dev-api.ironforged.dev')).json();
-    expect(body.web_url).toBe('https://dev.ironforged.dev/seasonal-event');
+    const body = await (await view('?rsn=Alpha', 'dev-api.ironforged.gg')).json();
+    expect(body.web_url).toBe('https://dev.ironforged.gg/seasonal-event');
   });
 });

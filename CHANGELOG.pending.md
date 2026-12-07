@@ -1,5 +1,6 @@
 ## Pending (unreleased)
 
+- Delve: item icons now show for untradeable items too (pets, Tokkul, uniques), found once on the OSRS Wiki and kept on our side
 - Profile activity marks the monthly XP as unknown when Wise Old Man doesn't answer, instead of reporting 0
 - Seasonal sign-ups: a leader who withdraws hands the group to the next member who accepted (it only disbands if nobody has)
 - Seasonal sign-ups: players who leave the clan, or are banned or blacklisted, are removed from sign-ups automatically while sign-ups are open
