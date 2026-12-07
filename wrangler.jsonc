@@ -50,6 +50,8 @@
     // Every hostname derives from this (src/lib/siteDomain.js); ironforged.dev stays valid as an extra.
     "SITE_DOMAIN": "ironforged.gg",
     "EXTRA_SITE_DOMAINS": "ironforged.dev",
+    // Scheduled jobs (sheet and IF mirrors, attendance name sync, Forge Heat); the old stack stopped its copies on 2026-12-07.
+    "CRONS_ENABLED": "true",
     // The clan sesh-calendar-worker; /plugins/events and the staff /sesh routes proxy to it.
     "SESH_WORKER_URL": "https://sesh.ironforged.dev",
   },
