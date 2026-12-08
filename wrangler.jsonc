@@ -94,9 +94,7 @@
     "staging": {
       "name": "ironforged-services-staging",
       // Staging mirrors production: ironforged.dev / api.ironforged.dev (behind Cloudflare Access).
-      "routes": [
-        { "pattern": "api.ironforged.dev", "custom_domain": true },
-      ],
+      "routes": [{ "pattern": "api.ironforged.dev", "custom_domain": true }],
       // Explicit empty crons — do not inherit production minute cron (Sheets / IF load).
       "triggers": {
         "crons": [],
