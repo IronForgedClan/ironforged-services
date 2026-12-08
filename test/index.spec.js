@@ -29,7 +29,7 @@ describe('API worker', () => {
 
 describe('Iron Forged public API host', () => {
   it('serves the public catalog without website routes', async () => {
-    const request = new Request('https://api.ironforged.dev/');
+    const request = new Request('https://api.ironforged.gg/');
     const ctx = createExecutionContext();
     const response = await worker.fetch(request, env, ctx);
     await waitOnExecutionContext(ctx);
@@ -46,14 +46,14 @@ describe('Iron Forged public API host', () => {
   });
 
   it('routes website paths through the gateway with credentialed site CORS', async () => {
-    const request = new Request('https://api.ironforged.dev/admin/users', {
-      headers: { Origin: 'https://ironforged.dev' },
+    const request = new Request('https://api.ironforged.gg/admin/users', {
+      headers: { Origin: 'https://ironforged.gg' },
     });
     const ctx = createExecutionContext();
     const response = await worker.fetch(request, env, ctx);
     await waitOnExecutionContext(ctx);
     expect(response.status).toBe(401);
-    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('https://ironforged.dev');
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('https://ironforged.gg');
     expect(response.headers.get('Access-Control-Allow-Credentials')).toBe('true');
   });
 
