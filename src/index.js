@@ -13,6 +13,7 @@ import { handlePublicApiRoutes } from './routes/publicApi.js';
 import { handleHealthRoutes } from './routes/health.js';
 import { handleMediaRoutes } from './routes/media.js';
 import { handleAuthRoutes } from './routes/auth/index.js';
+import { handlePreviewRoutes } from './routes/preview.js';
 import { handleAdminRoutes } from './routes/admin.js';
 import { handleClanRoutes } from './routes/clan/index.js';
 import { runSheetMirrorCron } from './routes/clan/sheets.js';
@@ -94,7 +95,9 @@ const worker = {
       } else if (url.pathname.startsWith('/media/')) {
         response = await handleMediaRoutes(request, env, url);
       } else if (url.pathname.startsWith('/auth/')) {
-        response = await handleAuthRoutes(request, env, url);
+        response =
+          (await handlePreviewRoutes(request, env, url)) ??
+          (await handleAuthRoutes(request, env, url));
       } else if (url.pathname.startsWith('/admin/')) {
         response = await handleAdminRoutes(request, env, url);
       } else if (url.pathname === '/plugins' || url.pathname.startsWith('/plugins/')) {
