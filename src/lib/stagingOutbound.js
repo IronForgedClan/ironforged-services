@@ -11,7 +11,9 @@ const WRITE_HOSTS = new Set([
   'script.googleusercontent.com',
 ]);
 const WEBHOOK_HOSTS = new Set(['discord.com', 'discordapp.com']);
-const INSTALLED = Symbol.for('stagingOutboundGuard');
+// Module-level, not marked on fetch: initMetrics re-wraps globalThis.fetch each request, which
+// would hide a mark. env is constant per isolate, so the first staging env is the one that counts.
+let installed = false;
 
 function seshHost(env) {
   try {
@@ -38,7 +40,7 @@ export function isBlockedStagingWrite(env, url, method) {
     return false;
   }
   if (WRITE_HOSTS.has(u.hostname)) return true;
-  if (WEBHOOK_HOSTS.has(u.hostname) && u.pathname.startsWith('/api/webhooks/')) return true;
+  if (WEBHOOK_HOSTS.has(u.hostname) && /^\/api\/(v\d+\/)?webhooks\//.test(u.pathname)) return true;
   return u.host === seshHost(env);
 }
 
@@ -49,7 +51,8 @@ export function isBlockedStagingWrite(env, url, method) {
  * @param {object} env
  */
 export function installStagingOutboundGuard(env) {
-  if (env?.ENVIRONMENT !== 'staging' || globalThis.fetch[INSTALLED]) return;
+  if (env?.ENVIRONMENT !== 'staging' || installed) return;
+  installed = true;
   const realFetch = globalThis.fetch;
   const guarded = (input, init) => {
     const isRequest = typeof input === 'object' && 'url' in input;
@@ -64,6 +67,5 @@ export function installStagingOutboundGuard(env) {
     }
     return realFetch(input, init);
   };
-  guarded[INSTALLED] = true;
   globalThis.fetch = guarded;
 }
