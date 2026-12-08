@@ -133,12 +133,25 @@ export async function canActOnUser(env, actorDiscordId, targetDiscordId, roleId 
 }
 
 /**
+ * The staging rank preview in force for this id: only the previewing admin's own lookups follow it.
+ * @returns {{roleIds:string[]}|null}
+ */
+function previewRank(discordId, env) {
+  const p = env.PREVIEW;
+  return p?.kind === 'rank' && p.realDiscordId === discordId ? p : null;
+}
+
+/** SQL `?,?,..` list for binding a role id array. */
+const marks = (ids) => ids.map(() => '?').join(',');
+
+/**
  * True for Discord ids listed in the SUPER_ADMIN_IDS secret.
  * @param {string} discordId
  * @param {object} env
  * @returns {boolean}
  */
 export function isSuperAdmin(discordId, env) {
+  if (previewRank(discordId, env)) return false;
   const adminIds = (env.SUPER_ADMIN_IDS || '').split(',').map((id) => id.trim());
   return adminIds.includes(discordId);
 }
@@ -149,6 +162,17 @@ export function isSuperAdmin(discordId, env) {
  * @returns {Promise<string[]>}
  */
 export async function getUserPermissions(discordId, env) {
+  const preview = previewRank(discordId, env);
+  if (preview) {
+    const built = await env.AUTH_DB.prepare(
+      `SELECT DISTINCT p.name FROM rbac_permissions p
+       JOIN rbac_role_permissions rp ON p.id = rp.permission_id
+       WHERE rp.role_id IN (${marks(preview.roleIds)})`,
+    )
+      .bind(...preview.roleIds)
+      .all();
+    return (built.results || []).map((r) => r.name);
+  }
   if (isSuperAdmin(discordId, env)) {
     const allPerms = await env.AUTH_DB.prepare('SELECT name FROM rbac_permissions').all();
     return (allPerms.results || []).map((p) => p.name);
@@ -176,6 +200,15 @@ export async function getUserPermissions(discordId, env) {
  * @returns {Promise<object[]>}
  */
 export async function getUserRoles(discordId, env) {
+  const preview = previewRank(discordId, env);
+  if (preview) {
+    const built = await env.AUTH_DB.prepare(
+      `SELECT * FROM rbac_roles WHERE id IN (${marks(preview.roleIds)}) ORDER BY priority DESC`,
+    )
+      .bind(...preview.roleIds)
+      .all();
+    return built.results || [];
+  }
   const result = await env.AUTH_DB.prepare(
     `
     SELECT r.* 
