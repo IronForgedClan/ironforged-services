@@ -12,10 +12,10 @@ into D1 and the site reads the mirror. Wise Old Man only adds XP and name-change
 
 Every hostname derives from the `SITE_DOMAIN` var in `wrangler.jsonc`.
 
-| Env        | URL                             | Notes                                                   |
-| ---------- | ------------------------------- | ------------------------------------------------------- |
-| Production | `https://api.<SITE_DOMAIN>`     | One every-minute cron; each job decides whether it runs |
-| Staging    | `https://dev-api.<SITE_DOMAIN>` | Isolated `*-dev` D1/R2, no crons                        |
+| Env        | URL                          | Notes                                                   |
+| ---------- | ---------------------------- | ------------------------------------------------------- |
+| Production | `https://api.<SITE_DOMAIN>`  | One every-minute cron; each job decides whether it runs |
+| Staging    | `https://api.ironforged.dev` | Isolated `*-dev` D1/R2, no crons                        |
 
 `GET /health` answers with the version and a D1 probe.
 
