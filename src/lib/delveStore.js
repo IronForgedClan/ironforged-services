@@ -344,14 +344,6 @@ export async function findTeamByRsn(env, rsn) {
 
 /** @returns {Promise<{slot:number,name:string|undefined,color:string|undefined,rsn:string}|null>} */
 export async function resolveViewerTeam(env, user) {
-  const preview = env.PREVIEW;
-  if (preview?.kind === 'rank' && preview.realDiscordId === String(user?.discord_id)) {
-    if (preview.teamSlot == null) return null;
-    const { eventId } = await resolveRosterEventId(env);
-    const { teams } = eventId ? await getSeasonalTeams(env.EVENT_TRACK_DB, eventId) : { teams: [] };
-    const t = teams.find((x) => x.slot === preview.teamSlot);
-    return t ? { slot: t.slot, name: t.name, color: t.color, rsn: t.members[0] ?? '' } : null;
-  }
   const db = env.EVENT_TRACK_DB;
   const member = user?.discord_id
     ? await db
@@ -360,6 +352,16 @@ export async function resolveViewerTeam(env, user) {
         .first()
     : null;
   const rsn = String(member?.rsn || user?.rsn || '').trim();
+
+  const preview = env.PREVIEW;
+  if (preview?.kind === 'rank' && preview.realDiscordId === String(user?.discord_id)) {
+    if (preview.teamSlot == null) return null;
+    const { eventId } = await resolveRosterEventId(env);
+    const { teams } = eventId ? await getSeasonalTeams(db, eventId) : { teams: [] };
+    const t = teams.find((x) => x.slot === preview.teamSlot);
+    // The rsn is written to drop_inbox on claims, so it is the admin's own (or 'preview'), never a roster member's.
+    return t ? { slot: t.slot, name: t.name, color: t.color, rsn: rsn || 'preview' } : null;
+  }
   return rsn ? findTeamByRsn(env, rsn) : null;
 }
 

@@ -6,6 +6,7 @@ import { createExecutionContext, env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import worker from '../src/index.js';
 import { parsePreviewHeader } from '../src/lib/preview.js';
+import { generateDelveBoards, getDelveBoard, saveDelveTask } from '../src/lib/delveStore.js';
 import { resolveRosterEventId, saveSeasonalTeams } from '../src/lib/seasonalTeams.js';
 import { apiRequest, initTestTables, seedAuthUser } from './helpers.js';
 
@@ -197,6 +198,63 @@ describe('rank preview', () => {
       await call(staging, board, { token: adminToken, preview: 'rank:member' })
     ).json();
     expect(noTeam.state).toBe('no_team');
+  });
+});
+
+describe('team preview claims', () => {
+  it('team preview claims are credited to the admin, not a team member', async () => {
+    const { staging, adminToken } = await setup();
+    const db = staging.EVENT_TRACK_DB;
+    await staging.AUTH_DB.prepare('UPDATE users SET rsn = ? WHERE discord_id = ?')
+      .bind('AdminRsn', ADMIN)
+      .run();
+    await db
+      .prepare(
+        `INSERT OR REPLACE INTO seasonal_events (id, name, starts_at, ends_at, status, event_type, seasonal_visibility_scope)
+         VALUES ('ev-claim', 'Delve', ?, ?, 'active', 'delve', 'member')`,
+      )
+      .bind(
+        new Date(Date.now() - 3600e3).toISOString(),
+        new Date(Date.now() + 3600e3).toISOString(),
+      )
+      .run();
+    const { eventId } = await resolveRosterEventId(staging);
+    await saveSeasonalTeams(db, eventId, [
+      { slot: 2, name: 'Team B', color: '#0000ff', members: ['Bravo'] },
+    ]);
+    for (let r = 1; r <= 9; r++)
+      for (let i = 0; i < 15; i++)
+        await saveDelveTask(db, eventId, {
+          id: `t-${r}-${i}`,
+          row_index: r,
+          title: `T${r}-${i}`,
+          description: 'd',
+          proof_hint: 'h',
+        });
+    await generateDelveBoards(db, eventId, [2]);
+    const open = (await getDelveBoard(db, eventId, 2)).find((x) => x.row_index === 1);
+
+    const fd = new FormData();
+    fd.set('task_id', open.task_id);
+    fd.set(
+      'screenshot',
+      new File([new Uint8Array([137, 80, 78, 71, 1, 2, 3])], 'a.png', { type: 'image/png' }),
+    );
+    const res = await worker.fetch(
+      new Request('https://api.example.com/clan/seasonal-event/delve/claims', {
+        method: 'POST',
+        headers: { Cookie: `auth_token=${adminToken}`, 'X-Preview-As': 'rank:member;team=2' },
+        body: fd,
+      }),
+      staging,
+      createExecutionContext(),
+    );
+    expect(res.status).toBe(201);
+    const row = await db
+      .prepare('SELECT rsn, team_slot FROM drop_inbox WHERE delve_task_id = ?')
+      .bind(open.task_id)
+      .first();
+    expect(row).toEqual({ rsn: 'AdminRsn', team_slot: 2 });
   });
 });
 
