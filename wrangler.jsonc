@@ -5,10 +5,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "ironforged-services",
-  "routes": [
-    { "pattern": "api.ironforged.gg", "custom_domain": true },
-    { "pattern": "api.ironforged.dev", "custom_domain": true },
-  ],
+  "routes": [{ "pattern": "api.ironforged.gg", "custom_domain": true }],
   "main": "src/index.js",
   "compatibility_date": "2025-05-21",
   "observability": {
@@ -47,13 +44,12 @@
   ],
   "vars": {
     "ENVIRONMENT": "production",
-    // Every hostname derives from this (src/lib/siteDomain.js); ironforged.dev stays valid as an extra.
+    // Every hostname derives from this (src/lib/siteDomain.js). ironforged.dev is staging's domain.
     "SITE_DOMAIN": "ironforged.gg",
-    "EXTRA_SITE_DOMAINS": "ironforged.dev",
     // Scheduled jobs (sheet and IF mirrors, attendance name sync, Forge Heat); the old stack stopped its copies on 2026-12-07.
     "CRONS_ENABLED": "true",
     // The clan sesh-calendar-worker; /plugins/events and the staff /sesh routes proxy to it.
-    "SESH_WORKER_URL": "https://sesh.ironforged.dev",
+    "SESH_WORKER_URL": "https://sesh.ironforged.gg",
   },
 
   // =============================================================================
@@ -97,10 +93,7 @@
   "env": {
     "staging": {
       "name": "ironforged-services-staging",
-      "routes": [
-        { "pattern": "dev-api.ironforged.gg", "custom_domain": true },
-        { "pattern": "dev-api.ironforged.dev", "custom_domain": true },
-      ],
+      "routes": [{ "pattern": "dev-api.ironforged.dev", "custom_domain": true }],
       // Explicit empty crons — do not inherit production minute cron (Sheets / IF load).
       "triggers": {
         "crons": [],
@@ -135,10 +128,10 @@
         "ENVIRONMENT": "staging",
         // Staging D1 mirrors prod clan data — talk to runite with the prod key.
         "IRONFORGED_API_BASE": "https://runite.ironforged.cc",
-        "SITE_DOMAIN": "ironforged.gg",
-        "EXTRA_SITE_DOMAINS": "ironforged.dev",
-        // The clan sesh-calendar-worker; /plugins/events and the staff /sesh routes proxy to it.
-        "SESH_WORKER_URL": "https://sesh.ironforged.dev",
+        // Staging lives on ironforged.dev (dev.ironforged.dev, dev-api.ironforged.dev); .gg is production only.
+        "SITE_DOMAIN": "ironforged.dev",
+        // The clan sesh-calendar-worker (production; staging only reads its events).
+        "SESH_WORKER_URL": "https://sesh.ironforged.gg",
       },
     },
   },
