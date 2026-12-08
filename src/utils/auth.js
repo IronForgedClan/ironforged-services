@@ -81,7 +81,19 @@ export async function getAuthUser(request, env) {
     .bind(payload.sub)
     .first();
   // A ban takes effect on live sessions too, not only at the next login.
-  return user && !user.is_banned ? user : null;
+  if (!user || user.is_banned) return null;
+
+  // Staging preview (lib/preview.js): act as the target. 'rank' keeps the real row; Task 3's
+  // role lookups apply the rank.
+  const preview = env.PREVIEW;
+  if (preview?.kind === 'logged-out') return null;
+  if (preview?.kind === 'member') {
+    const target = await env.AUTH_DB.prepare('SELECT * FROM users WHERE discord_id = ?')
+      .bind(preview.targetDiscordId)
+      .first();
+    return target && !target.is_banned ? target : null;
+  }
+  return user;
 }
 
 /**
@@ -201,7 +213,13 @@ export async function logActivity(discordId, username, action, details, request,
         discordId != null ? String(discordId) : 'system',
         username != null ? String(username) : 'system',
         String(action || 'unknown').slice(0, 120),
-        details ? JSON.stringify(details) : null,
+        // Previewing: the row is under the target's id, so record who really acted.
+        details || env.PREVIEW
+          ? JSON.stringify({
+              ...details,
+              ...(env.PREVIEW && { preview_by: env.PREVIEW.realDiscordId }),
+            })
+          : null,
         request?.headers?.get?.('CF-Connecting-IP') || null,
         request?.headers?.get?.('User-Agent')?.substring(0, 255) || null,
       )
