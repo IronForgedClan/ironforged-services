@@ -43,7 +43,7 @@ function getCorsHeaders(request, env) {
   return {
     ...(allowedOrigin ? { 'Access-Control-Allow-Origin': allowedOrigin } : {}),
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Service-Key',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Service-Key, X-Preview-As',
     'Access-Control-Allow-Credentials': 'true',
   };
 }
@@ -84,7 +84,7 @@ export function withCors(response, request, env) {
 const PUBLIC_CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Event-Passphrase',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Event-Passphrase, X-Preview-As',
 };
 
 /**

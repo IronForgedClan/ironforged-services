@@ -305,8 +305,11 @@ export async function handleSessionRoutes(request, env, url) {
   if (method === 'GET' && url.pathname === '/auth/me') {
     const user = await getAuthUser(request, env);
 
+    const preview = env.PREVIEW
+      ? { as: env.PREVIEW.as, real_discord_id: env.PREVIEW.realDiscordId }
+      : undefined;
     if (!user) {
-      return json({ authenticated: false });
+      return json({ authenticated: false, preview });
     }
 
     const permissions = await getUserPermissions(user.discord_id, env);
@@ -324,6 +327,7 @@ export async function handleSessionRoutes(request, env, url) {
       roles,
       permissions,
       is_super_admin: isSuperAdmin(user.discord_id, env),
+      preview,
     });
   }
 
