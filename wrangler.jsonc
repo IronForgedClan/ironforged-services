@@ -85,7 +85,7 @@
    * ========================================
    * DEVELOPMENT / STAGING ENVIRONMENT
    * Isolated D1 + R2 — safe to break without touching production.
-   * Staging API: dev-api.<SITE_DOMAIN>
+   * Staging API: api.<SITE_DOMAIN> (SITE_DOMAIN=ironforged.dev)
    * Deploy with: npx wrangler deploy --env staging
    * Secrets:     npx wrangler secret put <NAME> --env staging
    * ========================================
@@ -93,11 +93,9 @@
   "env": {
     "staging": {
       "name": "ironforged-services-staging",
-      // Staging mirrors production: ironforged.dev / api.ironforged.dev. dev-api stays until the
-      // owner confirms the new names, then it is retired.
+      // Staging mirrors production: ironforged.dev / api.ironforged.dev (behind Cloudflare Access).
       "routes": [
         { "pattern": "api.ironforged.dev", "custom_domain": true },
-        { "pattern": "dev-api.ironforged.dev", "custom_domain": true },
       ],
       // Explicit empty crons — do not inherit production minute cron (Sheets / IF load).
       "triggers": {
