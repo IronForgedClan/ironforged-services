@@ -11,5 +11,5 @@ Read `AGENT_CONTEXT.md` in this repo first if it exists (gitignored, local only)
 - RBAC lives in `auth-db`. Treat role/permission migrations carefully; confirm `*-dev` vs prod before any migration.
 - Staging login: set `DEV_LOGIN_RSN` and `DEV_LOGIN_PREVIEW_URI` (your local editor preview link prefix, ending `?url=`), then `npm run dev-login:doppler -- https://dev.ironforged.dev/staff` (12-hour session, staging only, never prints the token).
 - After `git push`, watch Actions (CI only; deploys come from Workers Builds or the Doppler scripts, see README "Deploying").
-- Staging "preview as": a super admin's site sends `X-Preview-As` (`member:<id>`, `logged-out`, `rank:<rank>[;team=<slot>][;events]`) and the API acts as that identity. Honoured on staging only, never for non super admins (`src/lib/preview.js`).
+- Staging "preview as": a super admin's site sends `X-Preview-As` (`member:<id>`, `logged-out`, `rank:<rank>[;team=<slot>][;<flag>]...  (events, pvm_mentor, seasonal, discord, recruitment, web_admin)`) and the API acts as that identity. Honoured on staging only, never for non super admins (`src/lib/preview.js`).
 - Staging outbound guard: on staging, non-GET Discord webhooks, Google Sheets/Apps Script and sesh worker calls are not sent (`src/lib/stagingOutbound.js`).

@@ -17,6 +17,16 @@ const RANK_ROLE = {
   owner: 'owners',
 };
 
+/** Header flag -> rbac_roles.id; `events` keeps its original spelling so stored previews still parse. */
+const FLAG_ROLE = {
+  events: 'events_team',
+  pvm_mentor: 'pvm_mentor_team',
+  seasonal: 'seasonal_team',
+  discord: 'discord_team',
+  recruitment: 'recruitment_team',
+  web_admin: 'developer',
+};
+
 /** Auth routes that must act on the real session, so logging out never revokes the target's. */
 const SKIP_PATHS = new Set(['/auth/login', '/auth/callback', '/auth/logout']);
 
@@ -37,9 +47,13 @@ export function parsePreviewHeader(value) {
     if (!Object.hasOwn(RANK_ROLE, rank)) return null;
     const roleIds = [RANK_ROLE[rank]];
     let teamSlot = null;
+    const seen = new Set();
     for (const flag of flags) {
-      if (flag === 'events') roleIds.push('events_team');
-      else if (/^team=\d+$/.test(flag)) teamSlot = Number(flag.slice('team='.length));
+      if (Object.hasOwn(FLAG_ROLE, flag)) {
+        if (seen.has(flag)) return null;
+        seen.add(flag);
+        roleIds.push(FLAG_ROLE[flag]);
+      } else if (/^team=\d+$/.test(flag)) teamSlot = Number(flag.slice('team='.length));
       else return null;
     }
     return { kind: 'rank', rank, roleIds, teamSlot };
