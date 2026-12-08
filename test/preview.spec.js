@@ -44,6 +44,45 @@ describe('parsePreviewHeader', () => {
       'rank:deputy_owner',
       { kind: 'rank', rank: 'deputy_owner', roleIds: ['owners'], teamSlot: null },
     ],
+    [
+      'rank:staff;pvm_mentor;seasonal;discord;recruitment;web_admin',
+      {
+        kind: 'rank',
+        rank: 'staff',
+        roleIds: [
+          'staff',
+          'pvm_mentor_team',
+          'seasonal_team',
+          'discord_team',
+          'recruitment_team',
+          'developer',
+        ],
+        teamSlot: null,
+      },
+    ],
+    [
+      'rank:member;pvm_mentor',
+      { kind: 'rank', rank: 'member', roleIds: ['member', 'pvm_mentor_team'], teamSlot: null },
+    ],
+    [
+      'rank:member;seasonal',
+      { kind: 'rank', rank: 'member', roleIds: ['member', 'seasonal_team'], teamSlot: null },
+    ],
+    [
+      'rank:member;discord',
+      { kind: 'rank', rank: 'member', roleIds: ['member', 'discord_team'], teamSlot: null },
+    ],
+    [
+      'rank:member;recruitment',
+      { kind: 'rank', rank: 'member', roleIds: ['member', 'recruitment_team'], teamSlot: null },
+    ],
+    [
+      'rank:member;web_admin',
+      { kind: 'rank', rank: 'member', roleIds: ['member', 'developer'], teamSlot: null },
+    ],
+    ['rank:member;events;events', null],
+    ['rank:member;discord;discord', null],
+    ['rank:member;leadership', null],
     ['rank:general', null],
     ['member:', null],
     ['', null],
@@ -169,6 +208,21 @@ describe('rank preview', () => {
     expect(body.roles.map((r) => r.id)).toEqual(['brigadier', 'events_team']);
     expect(body.is_super_admin).toBe(false);
     expect([...body.permissions].sort()).toEqual(['perm_a', 'perm_b']);
+  });
+
+  it('passes the Web Admin gate only with the web_admin flag', async () => {
+    const { staging, adminToken, base } = await setup();
+    await base.AUTH_DB.prepare(
+      "INSERT OR REPLACE INTO rbac_roles (id, name, description, priority) VALUES ('developer', 'Developer', 'x', 30), ('member', 'member', 'x', 1)",
+    ).run();
+    const gate = '/clan/app-config/suggestion-webhook';
+    const without = await call(staging, gate, { token: adminToken, preview: 'rank:member' });
+    expect(without.status).toBe(403);
+    const withFlag = await call(staging, gate, {
+      token: adminToken,
+      preview: 'rank:member;web_admin',
+    });
+    expect(withFlag.status).toBe(200);
   });
 
   it('drops super admin', async () => {
