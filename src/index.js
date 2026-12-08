@@ -25,6 +25,7 @@ import { handleAttendanceRoutes } from './routes/attendance.js';
 import { handleSeshRoutes } from './routes/sesh.js';
 import { handleInternalRoutes } from './routes/internal.js';
 import { cronsEnabled, maintenanceResponse } from './lib/flags.js';
+import { installStagingOutboundGuard } from './lib/stagingOutbound.js';
 import { initMetrics, recordRequest } from './lib/metrics.js';
 
 const worker = {
@@ -132,6 +133,7 @@ const worker = {
    * @returns {Promise<Response>}
    */
   async fetch(request, env, ctx) {
+    installStagingOutboundGuard(env);
     initMetrics(env);
     const started = Date.now();
     const response = await worker.route(request, env, ctx);
@@ -148,6 +150,7 @@ const worker = {
    * @param {ExecutionContext} ctx
    */
   async scheduled(_event, env, ctx) {
+    installStagingOutboundGuard(env);
     if (!cronsEnabled(env)) return;
     initMetrics(env);
     const { runAuditedCron } = await import('./lib/audit.js');
