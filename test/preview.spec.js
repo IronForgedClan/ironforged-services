@@ -6,6 +6,7 @@ import { createExecutionContext, env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import worker from '../src/index.js';
 import { parsePreviewHeader } from '../src/lib/preview.js';
+import { resolveRosterEventId, saveSeasonalTeams } from '../src/lib/seasonalTeams.js';
 import { apiRequest, initTestTables, seedAuthUser } from './helpers.js';
 
 const ADMIN = '200000000000000001';
@@ -122,5 +123,104 @@ describe('preview identity', () => {
     });
     const res = await worker.fetch(req, staging, createExecutionContext());
     expect(res.headers.get('Access-Control-Allow-Headers')).toContain('X-Preview-As');
+  });
+});
+
+describe('rank preview', () => {
+  const eventRow = (scope) =>
+    env.EVENT_TRACK_DB.prepare(
+      `INSERT OR REPLACE INTO seasonal_events (id, name, starts_at, ends_at, status, event_type, seasonal_visibility_scope)
+       VALUES ('ev-preview', 'Delve', ?, ?, 'active', 'delve', ?)`,
+    )
+      .bind(
+        new Date(Date.now() - 3600e3).toISOString(),
+        new Date(Date.now() + 3600e3).toISOString(),
+        scope,
+      )
+      .run();
+
+  async function roleFixtures(base) {
+    for (const [id, p] of [
+      ['brigadier', 5],
+      ['events_team', 4],
+      ['staff', 3],
+    ]) {
+      await base.AUTH_DB.prepare(
+        "INSERT OR REPLACE INTO rbac_roles (id, name, description, priority) VALUES (?, ?, 'x', ?)",
+      )
+        .bind(id, id, p)
+        .run();
+    }
+    await base.AUTH_DB.prepare(
+      "INSERT OR IGNORE INTO rbac_permissions (id, name, category) VALUES ('perm_a','perm_a','x'),('perm_b','perm_b','x')",
+    ).run();
+    await base.AUTH_DB.prepare(
+      "INSERT OR IGNORE INTO rbac_role_permissions (role_id, permission_id) VALUES ('brigadier','perm_a'),('events_team','perm_a'),('events_team','perm_b')",
+    ).run();
+  }
+
+  it('reports the built roles', async () => {
+    const { staging, adminToken, base } = await setup();
+    await roleFixtures(base);
+    const body = await (
+      await call(staging, '/auth/me', { token: adminToken, preview: 'rank:brigadier;events' })
+    ).json();
+    expect(body.roles.map((r) => r.id)).toEqual(['brigadier', 'events_team']);
+    expect(body.is_super_admin).toBe(false);
+    expect([...body.permissions].sort()).toEqual(['perm_a', 'perm_b']);
+  });
+
+  it('drops super admin', async () => {
+    const { staging, adminToken, base } = await setup();
+    await roleFixtures(base);
+    await eventRow('admiral');
+    const board = '/clan/seasonal-event/delve/board';
+    expect((await call(staging, board, { token: adminToken })).status).toBe(200);
+    expect((await call(staging, board, { token: adminToken, preview: 'rank:staff' })).status).toBe(
+      403,
+    );
+  });
+
+  it("sees the previewed team's board", async () => {
+    const { staging, adminToken } = await setup();
+    await eventRow('member');
+    const { eventId } = await resolveRosterEventId(staging);
+    await saveSeasonalTeams(staging.EVENT_TRACK_DB, eventId, [
+      { slot: 2, name: 'Team B', color: '#0000ff', members: ['Bravo'] },
+    ]);
+    const board = '/clan/seasonal-event/delve/board';
+    const withTeam = await (
+      await call(staging, board, { token: adminToken, preview: 'rank:member;team=2' })
+    ).json();
+    expect(withTeam.team.slot).toBe(2);
+    const noTeam = await (
+      await call(staging, board, { token: adminToken, preview: 'rank:member' })
+    ).json();
+    expect(noTeam.state).toBe('no_team');
+  });
+});
+
+describe('preview audit', () => {
+  it('records the real admin while previewing', async () => {
+    const { staging, adminToken } = await setup();
+    const res = await worker.fetch(
+      new Request('https://api.example.com/auth/audit', {
+        method: 'POST',
+        headers: {
+          Cookie: `auth_token=${adminToken}`,
+          'X-Preview-As': `member:${TARGET}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ action: 'mention_maker_open' }),
+      }),
+      staging,
+      createExecutionContext(),
+    );
+    expect(res.status).toBe(200);
+    const row = await staging.AUTH_DB.prepare(
+      "SELECT discord_id, details FROM activity_logs WHERE action = 'mention_maker_open' ORDER BY id DESC",
+    ).first();
+    expect(row.discord_id).toBe(TARGET);
+    expect(JSON.parse(row.details).preview_by).toBe(ADMIN);
   });
 });
