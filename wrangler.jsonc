@@ -93,7 +93,12 @@
   "env": {
     "staging": {
       "name": "ironforged-services-staging",
-      "routes": [{ "pattern": "dev-api.ironforged.dev", "custom_domain": true }],
+      // Staging mirrors production: ironforged.dev / api.ironforged.dev. dev-api stays until the
+      // owner confirms the new names, then it is retired.
+      "routes": [
+        { "pattern": "api.ironforged.dev", "custom_domain": true },
+        { "pattern": "dev-api.ironforged.dev", "custom_domain": true },
+      ],
       // Explicit empty crons — do not inherit production minute cron (Sheets / IF load).
       "triggers": {
         "crons": [],
@@ -128,7 +133,7 @@
         "ENVIRONMENT": "staging",
         // Staging D1 mirrors prod clan data — talk to runite with the prod key.
         "IRONFORGED_API_BASE": "https://runite.ironforged.cc",
-        // Staging lives on ironforged.dev (dev.ironforged.dev, dev-api.ironforged.dev); .gg is production only.
+        // Staging is ironforged.dev (site) and api.ironforged.dev; .gg is production only.
         "SITE_DOMAIN": "ironforged.dev",
         // The clan sesh-calendar-worker (production; staging only reads its events).
         "SESH_WORKER_URL": "https://sesh.ironforged.gg",
