@@ -282,3 +282,88 @@ describe('preview audit', () => {
     expect(JSON.parse(row.details).preview_by).toBe(ADMIN);
   });
 });
+
+describe('preview picker data', () => {
+  const RANKS = ['member', 'staff', 'brigadier', 'admiral', 'marshal', 'deputy_owner', 'owner'];
+
+  async function seedMembers(db) {
+    await db
+      .prepare(
+        `INSERT OR REPLACE INTO clan_members (discord_id, rsn, is_active) VALUES
+         ('301', 'Alpha Smith', 1), ('302', 'alphabet', 1), ('303', 'Alpha Gone', 0), (NULL, 'Alpha NoDiscord', 1)`,
+      )
+      .run();
+  }
+
+  it('returns ranks and the current roster teams to an admin', async () => {
+    const { staging, adminToken } = await setup();
+    await env.EVENT_TRACK_DB.prepare(
+      `INSERT OR REPLACE INTO seasonal_events (id, name, starts_at, ends_at, status, event_type, seasonal_visibility_scope)
+       VALUES ('ev-picker', 'Delve', ?, ?, 'active', 'delve', 'member')`,
+    )
+      .bind(
+        new Date(Date.now() - 3600e3).toISOString(),
+        new Date(Date.now() + 3600e3).toISOString(),
+      )
+      .run();
+    const { eventId } = await resolveRosterEventId(staging);
+    await saveSeasonalTeams(staging.EVENT_TRACK_DB, eventId, [
+      { slot: 2, name: 'Team B', color: '#0000ff', members: ['Bravo'] },
+    ]);
+    const res = await call(staging, '/auth/preview/options', { token: adminToken });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.ranks.map((r) => r.id)).toEqual(RANKS);
+    expect(body.ranks.map((r) => r.label)).toEqual([
+      'Member',
+      'Staff',
+      'Brigadier',
+      'Admiral',
+      'Marshal',
+      'Deputy Owner',
+      'Owner',
+    ]);
+    expect(body.teams).toEqual([{ slot: 2, name: 'Team B' }]);
+  });
+
+  it('searches active members with a discord id by rsn', async () => {
+    const { staging, adminToken } = await setup();
+    await seedMembers(staging.EVENT_TRACK_DB);
+    const res = await call(staging, '/auth/preview/members?q=ALPHA', { token: adminToken });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([
+      { discord_id: '301', rsn: 'Alpha Smith' },
+      { discord_id: '302', rsn: 'alphabet' },
+    ]);
+  });
+
+  it('returns nothing for a query under 2 characters', async () => {
+    const { staging, adminToken } = await setup();
+    await seedMembers(staging.EVENT_TRACK_DB);
+    const res = await call(staging, '/auth/preview/members?q=a', { token: adminToken });
+    expect(await res.json()).toEqual([]);
+  });
+
+  it('is 404 for a non super admin', async () => {
+    const { staging, targetToken } = await setup();
+    expect((await call(staging, '/auth/preview/options', { token: targetToken })).status).toBe(404);
+    expect((await call(staging, '/auth/preview/members?q=al', { token: targetToken })).status).toBe(
+      404,
+    );
+  });
+
+  it('is 404 on production', async () => {
+    const { staging, adminToken } = await setup();
+    const prod = { ...staging, ENVIRONMENT: 'production' };
+    expect((await call(prod, '/auth/preview/options', { token: adminToken })).status).toBe(404);
+  });
+
+  it('picker still works while previewing a member', async () => {
+    const { staging, adminToken } = await setup();
+    const res = await call(staging, '/auth/preview/options', {
+      token: adminToken,
+      preview: `member:${TARGET}`,
+    });
+    expect(res.status).toBe(200);
+  });
+});
