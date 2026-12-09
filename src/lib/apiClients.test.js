@@ -10,7 +10,9 @@ import {
   generateApiKey,
   hashApiKey,
   listApiClients,
+  renewApiClient,
   revokeApiClient,
+  updateApiClient,
 } from './apiClients.js';
 
 /** Minimal D1 shape (prepare/bind/run/first/all/batch) over an in-memory SQLite. */
@@ -127,5 +129,128 @@ describe('authenticateApiKey', () => {
     expect(await revokeApiClient(db, client.id)).toBe(true);
     expect(await authenticateApiKey(db, `Bearer ${key}`)).toEqual({ error: 'unauthorized' });
     expect(await revokeApiClient(db, client.id)).toBe(false);
+  });
+});
+
+const DAY_MS = 86_400_000;
+const scopesOf = ['events:read'];
+
+describe('expiry and holder', () => {
+  it('defaults a new key to 90 days', async () => {
+    const { client } = await createApiClient(db, { name: 'bot', scopes: scopesOf });
+    expect(Math.abs(Date.parse(client.expires_at) - (Date.now() + 90 * DAY_MS))).toBeLessThan(
+      60_000,
+    );
+  });
+
+  it('stores no expiry when validDays is null', async () => {
+    const { client } = await createApiClient(db, {
+      name: 'bot',
+      scopes: scopesOf,
+      validDays: null,
+    });
+    expect(client.expires_at).toBeNull();
+  });
+
+  it('rejects validDays 7 with status 400', async () => {
+    await expect(
+      createApiClient(db, { name: 'bot', scopes: scopesOf, validDays: 7 }),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('stores the holder', async () => {
+    await createApiClient(db, {
+      name: 'bot',
+      scopes: scopesOf,
+      issuedTo: { id: '42', name: 'Karl' },
+    });
+    expect(await listApiClients(db)).toMatchObject([{ issued_to: '42', issued_to_name: 'Karl' }]);
+  });
+
+  it('refuses a key one second past expires_at', async () => {
+    const { key } = await createApiClient(db, { name: 'bot', scopes: scopesOf });
+    await db
+      .prepare('UPDATE api_clients SET expires_at = ?')
+      .bind(new Date(Date.now() - 1000).toISOString())
+      .run();
+    expect(await authenticateApiKey(db, `Bearer ${key}`)).toEqual({ error: 'unauthorized' });
+  });
+
+  it('upgrades an old table', async () => {
+    await db
+      .prepare(
+        'CREATE TABLE api_clients (id TEXT PRIMARY KEY, name TEXT NOT NULL, key_hash TEXT NOT NULL UNIQUE, scopes TEXT NOT NULL, created_by TEXT, created_at TEXT NOT NULL, last_used_at TEXT, revoked_at TEXT)',
+      )
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO api_clients (id, name, key_hash, scopes, created_at) VALUES ('1', 'old', 'h', '[\"events:read\"]', '2026-01-01T00:00:00.000Z')",
+      )
+      .run();
+    expect(await listApiClients(db)).toMatchObject([
+      { name: 'old', expires_at: null, issued_to: null, issued_to_name: null },
+    ]);
+  });
+});
+
+describe('updateApiClient', () => {
+  it('changes scopes without changing the key', async () => {
+    const { client, key } = await createApiClient(db, { name: 'bot', scopes: scopesOf });
+    const updated = await updateApiClient(db, client.id, { scopes: ['metrics:read'] });
+    expect(updated.scopes).toEqual(['metrics:read']);
+    expect((await authenticateApiKey(db, `Bearer ${key}`)).client.scopes).toEqual(['metrics:read']);
+  });
+
+  it('keeps its own name but 409s on another live name', async () => {
+    const { client } = await createApiClient(db, { name: 'bot', scopes: scopesOf });
+    await createApiClient(db, { name: 'other', scopes: scopesOf });
+    expect((await updateApiClient(db, client.id, { name: 'bot' })).name).toBe('bot');
+    await expect(updateApiClient(db, client.id, { name: 'other' })).rejects.toMatchObject({
+      status: 409,
+    });
+  });
+
+  it('rejects empty and unknown scopes with 400', async () => {
+    const { client } = await createApiClient(db, { name: 'bot', scopes: scopesOf });
+    await expect(updateApiClient(db, client.id, { scopes: [] })).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(updateApiClient(db, client.id, { scopes: ['nope'] })).rejects.toMatchObject({
+      status: 400,
+    });
+  });
+
+  it('returns null for a revoked id', async () => {
+    const { client } = await createApiClient(db, { name: 'bot', scopes: scopesOf });
+    await revokeApiClient(db, client.id);
+    expect(await updateApiClient(db, client.id, { name: 'x' })).toBeNull();
+  });
+});
+
+describe('renewApiClient', () => {
+  it('copies name, scopes and holder, returns a new key and leaves the source live', async () => {
+    const issuedTo = { id: '42', name: 'Karl' };
+    const { client, key } = await createApiClient(db, { name: 'bot', scopes: scopesOf, issuedTo });
+    const renewed = await renewApiClient(db, client.id, { validDays: 30, createdBy: '7' });
+    expect(renewed.replaces).toBe(client.id);
+    expect(renewed.client).toMatchObject({
+      name: 'bot',
+      scopes: scopesOf,
+      issued_to: '42',
+      issued_to_name: 'Karl',
+      created_by: '7',
+    });
+    expect(renewed.client.id).not.toBe(client.id);
+    expect(renewed.key).not.toBe(key);
+    expect((await authenticateApiKey(db, `Bearer ${key}`)).client.id).toBe(client.id);
+    expect((await authenticateApiKey(db, `Bearer ${renewed.key}`)).client.id).toBe(
+      renewed.client.id,
+    );
+  });
+
+  it('returns null for a revoked source', async () => {
+    const { client } = await createApiClient(db, { name: 'bot', scopes: scopesOf });
+    await revokeApiClient(db, client.id);
+    expect(await renewApiClient(db, client.id, { validDays: 90 })).toBeNull();
   });
 });

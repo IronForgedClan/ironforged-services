@@ -37,6 +37,10 @@ export async function createApiClientsTable(db) {
       `CREATE TABLE IF NOT EXISTS api_clients (id TEXT PRIMARY KEY, name TEXT NOT NULL, key_hash TEXT NOT NULL UNIQUE, scopes TEXT NOT NULL, created_by TEXT, created_at TEXT NOT NULL, last_used_at TEXT, revoked_at TEXT)`,
     )
     .run();
+  // NULL expires_at = never expires; issued_to is the holder's Discord id.
+  await addColumn(db, 'api_clients', 'expires_at TEXT');
+  await addColumn(db, 'api_clients', 'issued_to TEXT');
+  await addColumn(db, 'api_clients', 'issued_to_name TEXT');
 }
 
 /**

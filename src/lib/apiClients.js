@@ -1,6 +1,6 @@
 /**
- * API clients for the read-only /v1 bot API: key generation, storage in AUTH_DB.api_clients and
- * Bearer-key authentication. Keys are shown once at creation; only their SHA-256 is stored.
+ * API clients for the read-only /v1 bot API: key generation, storage in AUTH_DB.api_clients (with
+ * expiry and holder; edit and renew) and Bearer-key authentication. Keys are shown once at creation; only their SHA-256 is stored.
  */
 
 import { createApiClientsTable } from '../db/init.js';
@@ -58,6 +58,13 @@ export async function hashApiKey(key) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+const COLUMNS =
+  'id, name, scopes, created_by, created_at, last_used_at, revoked_at, expires_at, issued_to, issued_to_name';
+
+/** Lifetimes a key can be issued for, in days; null means it never expires. */
+const VALID_DAYS = [30, 90, 365, null];
+const DEFAULT_VALID_DAYS = 90;
+
 /** Public shape of a row: never the hash. */
 function toClient(row) {
   return {
@@ -68,74 +75,170 @@ function toClient(row) {
     created_at: row.created_at,
     last_used_at: row.last_used_at ?? null,
     revoked_at: row.revoked_at ?? null,
+    expires_at: row.expires_at ?? null,
+    issued_to: row.issued_to ?? null,
+    issued_to_name: row.issued_to_name ?? null,
   };
 }
 
-/**
- * Creates a client and its key. Throws an Error (status 400) on a bad name or scope list, 409 on a duplicate live name.
- *
- * @param {D1Database} db - AUTH_DB
- * @param {{ name: string, scopes: string[], createdBy?: string }} input
- * @returns {Promise<{ client: object, key: string }>} `key` is returned only here.
- */
-export async function createApiClient(db, { name, scopes, createdBy }) {
-  const cleanName = typeof name === 'string' ? name.trim() : '';
-  if (!cleanName) throw Object.assign(new Error('name is required'), { status: 400 });
-  if (cleanName.length > 80) {
-    throw Object.assign(new Error('name must be at most 80 characters'), { status: 400 });
-  }
+/** @returns {Error} An Error carrying an HTTP status for the route layer. */
+function httpError(message, status) {
+  return Object.assign(new Error(message), { status });
+}
+
+/** @returns {string} The trimmed name; throws 400 when empty or over 80 characters. */
+function validName(name) {
+  const clean = typeof name === 'string' ? name.trim() : '';
+  if (!clean) throw httpError('name is required', 400);
+  if (clean.length > 80) throw httpError('name must be at most 80 characters', 400);
+  return clean;
+}
+
+/** @returns {string[]} The de-duplicated scopes; throws 400 when empty or unknown. */
+function validScopes(scopes) {
   if (!Array.isArray(scopes) || !scopes.length || scopes.some((s) => !API_SCOPES.includes(s))) {
-    throw Object.assign(
-      new Error(`scopes must be a non-empty subset of ${API_SCOPES.join(', ')}`),
-      {
-        status: 400,
-      },
-    );
+    throw httpError(`scopes must be a non-empty subset of ${API_SCOPES.join(', ')}`, 400);
   }
-  await ensureTable(db);
-  // The name is the metrics tag, so two live clients must not share it.
+  return [...new Set(scopes)];
+}
+
+/** @returns {string|null} ISO expiry for a lifetime in days; throws 400 for an unsupported one. */
+function expiryFor(validDays = DEFAULT_VALID_DAYS) {
+  if (!VALID_DAYS.includes(validDays))
+    throw httpError('validDays must be 30, 90, 365 or null', 400);
+  return validDays === null ? null : new Date(Date.now() + validDays * 86_400_000).toISOString();
+}
+
+/** The name is the metrics tag, so two live clients must not share it (`exceptId` is the row being edited or renewed). */
+async function assertNameFree(db, name, exceptId = null) {
   const taken = await db
-    .prepare('SELECT 1 AS n FROM api_clients WHERE name = ? AND revoked_at IS NULL')
-    .bind(cleanName)
+    .prepare('SELECT 1 AS n FROM api_clients WHERE name = ? AND revoked_at IS NULL AND id IS NOT ?')
+    .bind(name, exceptId)
     .first();
-  if (taken)
-    throw Object.assign(new Error('A client with that name already exists'), { status: 409 });
+  if (taken) throw httpError('A client with that name already exists', 409);
+}
+
+/** Inserts a validated client with a fresh key and returns the public shape plus the key. */
+async function insertClient(db, { name, scopes, createdBy, expiresAt, issuedTo }) {
   const key = generateApiKey();
-  const id = crypto.randomUUID();
-  const uniqueScopes = [...new Set(scopes)];
-  const createdAt = new Date().toISOString();
+  const row = {
+    id: crypto.randomUUID(),
+    name,
+    scopes: JSON.stringify(scopes),
+    created_by: createdBy ?? null,
+    created_at: new Date().toISOString(),
+    expires_at: expiresAt,
+    issued_to: issuedTo?.id ?? null,
+    issued_to_name: issuedTo?.name ?? null,
+  };
   await db
     .prepare(
-      'INSERT INTO api_clients (id, name, key_hash, scopes, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      'INSERT INTO api_clients (id, name, key_hash, scopes, created_by, created_at, expires_at, issued_to, issued_to_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
     .bind(
-      id,
-      cleanName,
+      row.id,
+      row.name,
       await hashApiKey(key),
-      JSON.stringify(uniqueScopes),
-      createdBy ?? null,
-      createdAt,
+      row.scopes,
+      row.created_by,
+      row.created_at,
+      row.expires_at,
+      row.issued_to,
+      row.issued_to_name,
     )
     .run();
-  return {
-    client: toClient({
-      id,
-      name: cleanName,
-      scopes: JSON.stringify(uniqueScopes),
-      created_by: createdBy,
-      created_at: createdAt,
-    }),
-    key,
+  return { client: toClient(row), key };
+}
+
+/**
+ * Creates a client and its key. Throws an Error (status 400) on a bad name, scope list or validDays, 409 on a duplicate live name.
+ *
+ * @param {D1Database} db - AUTH_DB
+ * @param {{ name: string, scopes: string[], createdBy?: string, validDays?: 30|90|365|null, issuedTo?: { id: string, name: string }|null }} input - `validDays` defaults to 90; null never expires.
+ * @returns {Promise<{ client: object, key: string }>} `key` is returned only here.
+ */
+export async function createApiClient(db, { name, scopes, createdBy, validDays, issuedTo }) {
+  const cleanName = validName(name);
+  const cleanScopes = validScopes(scopes);
+  const expiresAt = expiryFor(validDays);
+  await ensureTable(db);
+  await assertNameFree(db, cleanName);
+  return insertClient(db, {
+    name: cleanName,
+    scopes: cleanScopes,
+    createdBy,
+    expiresAt,
+    issuedTo,
+  });
+}
+
+/**
+ * Edits a live client in place; its key is unchanged. Only fields present in `input` change
+ * (`issuedTo: null` clears the holder). Same errors as createApiClient.
+ *
+ * @param {D1Database} db
+ * @param {string} id
+ * @param {{ name?: string, scopes?: string[], issuedTo?: { id: string, name: string }|null }} input
+ * @returns {Promise<object|null>} The updated client, or null when the id is unknown or revoked.
+ */
+export async function updateApiClient(db, id, input) {
+  const name = 'name' in input ? validName(input.name) : undefined;
+  const scopes = 'scopes' in input ? validScopes(input.scopes) : undefined;
+  await ensureTable(db);
+  const current = await db
+    .prepare(`SELECT ${COLUMNS} FROM api_clients WHERE id = ? AND revoked_at IS NULL`)
+    .bind(id)
+    .first();
+  if (!current) return null;
+  if (name !== undefined) await assertNameFree(db, name, id);
+  const next = {
+    name: name ?? current.name,
+    scopes: scopes ? JSON.stringify(scopes) : current.scopes,
+    issued_to: 'issuedTo' in input ? (input.issuedTo?.id ?? null) : current.issued_to,
+    issued_to_name: 'issuedTo' in input ? (input.issuedTo?.name ?? null) : current.issued_to_name,
   };
+  await db
+    .prepare(
+      'UPDATE api_clients SET name = ?, scopes = ?, issued_to = ?, issued_to_name = ? WHERE id = ?',
+    )
+    .bind(next.name, next.scopes, next.issued_to, next.issued_to_name, id)
+    .run();
+  return toClient({ ...current, ...next });
+}
+
+/**
+ * Issues a new key with the same name, scopes and holder as a live client. The source stays
+ * live; the caller revokes it once the owner has the new key.
+ *
+ * @param {D1Database} db
+ * @param {string} id - The client being renewed.
+ * @param {{ validDays?: 30|90|365|null, createdBy?: string }} input
+ * @returns {Promise<{ client: object, key: string, replaces: string }|null>} Null when the source is unknown or revoked.
+ */
+export async function renewApiClient(db, id, { validDays, createdBy }) {
+  const expiresAt = expiryFor(validDays);
+  await ensureTable(db);
+  const source = await db
+    .prepare(`SELECT ${COLUMNS} FROM api_clients WHERE id = ? AND revoked_at IS NULL`)
+    .bind(id)
+    .first();
+  if (!source) return null;
+  await assertNameFree(db, source.name, id);
+  const created = await insertClient(db, {
+    name: source.name,
+    scopes: JSON.parse(source.scopes),
+    createdBy,
+    expiresAt,
+    issuedTo: source.issued_to ? { id: source.issued_to, name: source.issued_to_name } : null,
+  });
+  return { ...created, replaces: id };
 }
 
 /** @param {D1Database} db @returns {Promise<object[]>} newest first, without key hashes. */
 export async function listApiClients(db) {
   await ensureTable(db);
   const { results } = await db
-    .prepare(
-      'SELECT id, name, scopes, created_by, created_at, last_used_at, revoked_at FROM api_clients ORDER BY created_at DESC',
-    )
+    .prepare(`SELECT ${COLUMNS} FROM api_clients ORDER BY created_at DESC`)
     .all();
   return results.map(toClient);
 }
@@ -163,9 +266,9 @@ export async function authenticateApiKey(db, authorizationHeader) {
   await ensureTable(db);
   const row = await db
     .prepare(
-      'SELECT id, name, scopes, last_used_at FROM api_clients WHERE key_hash = ? AND revoked_at IS NULL',
+      'SELECT id, name, scopes, last_used_at FROM api_clients WHERE key_hash = ? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?)',
     )
-    .bind(await hashApiKey(match[1]))
+    .bind(await hashApiKey(match[1]), new Date().toISOString())
     .first();
   if (!row) return { error: 'unauthorized' };
   const last = row.last_used_at ? Date.parse(row.last_used_at) : 0;
