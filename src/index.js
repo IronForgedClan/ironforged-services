@@ -31,6 +31,7 @@ import { installStagingOutboundGuard } from './lib/stagingOutbound.js';
 import { applyPreview } from './lib/preview.js';
 import { initMetrics, recordRequest } from './lib/metrics.js';
 import { getRequestClient } from './lib/v1.js';
+import { handleDocsRoutes } from './routes/docs.js';
 import { handleV1Routes } from './routes/v1/index.js';
 import './routes/v1/applicants.js';
 import './routes/v1/events.js';
@@ -126,6 +127,8 @@ const worker = {
         response = await handleSeshRoutes(request, env, url);
       } else if (url.pathname.startsWith('/internal/')) {
         response = await handleInternalRoutes(request, env, url);
+      } else if (url.pathname === '/docs') {
+        response = handleDocsRoutes(request, url);
       } else if (url.pathname === '/v1' || url.pathname.startsWith('/v1/')) {
         response = await handleV1Routes(request, env, url, ctx);
       }

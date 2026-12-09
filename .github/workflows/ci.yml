@@ -38,6 +38,11 @@ jobs:
       - name: WOM calls only through src/lib/wom.js
         run: npm run check:wom
 
+      - name: OpenAPI document is current and valid
+        run: |
+          npm run openapi:check
+          npx redocly lint openapi/v1.yaml
+
       - name: Import script tests
         run: node --test scripts/import-lib.test.mjs scripts/schema-lib.test.mjs
 

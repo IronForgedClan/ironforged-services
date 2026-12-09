@@ -1,12 +1,15 @@
 /**
  * Gate and router for the read-only /v1 bot API. Order: method, public openapi.json, API key,
  * per-key rate limit, route lookup, scope. Area modules (events, attendance, ...) call
- * registerV1Route at import time; /v1/openapi.json is generated from V1_ROUTES.
+ * registerV1Route at import time; /v1/openapi.json is served from src/generated/openapi.json (contract.test.js keeps it in step with V1_ROUTES).
  */
 
 import { authenticateApiKey } from '../../lib/apiClients.js';
 import { V1Error, setRequestClient, v1Error } from '../../lib/v1.js';
 import { checkRateLimit } from '../../utils/auth.js';
+import spec from '../../generated/openapi.json';
+
+const OPENAPI_BODY = JSON.stringify(spec);
 
 /** @type {{ path: RegExp, scope: string, handler: (c: object) => Promise<Response> }[]} */
 export const V1_ROUTES = [];
@@ -40,9 +43,11 @@ export async function handleV1Routes(request, env, url, ctx) {
     return v1Error('method_not_allowed', 'The API is read-only: use GET', 405, { Allow: 'GET' });
   }
 
-  // Public, no key. Task 7 serves the generated document here.
+  // Public, no key, unthrottled: static, so a CDN or browser can cache it.
   if (url.pathname === '/v1/openapi.json') {
-    return v1Error('not_found', 'Not found', 404);
+    return new Response(OPENAPI_BODY, {
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' },
+    });
   }
 
   try {

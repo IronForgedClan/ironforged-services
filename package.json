@@ -1,6 +1,6 @@
 {
   "name": "ironforged-services",
-  "version": "1.18.1",
+  "version": "1.19.0",
   "private": true,
   "scripts": {
     "deploy:staging": "wrangler deploy --env staging",
@@ -10,6 +10,8 @@
     "dev": "wrangler dev",
     "dev-login:doppler": "doppler run --project ironforged-services --config stg -- node --experimental-detect-module scripts/dev-login.mjs",
     "lint": "eslint \"src/lib/**/*.js\" \"test/**/*.js\" \"scripts/ci-summary.mjs\" \"scripts/coverage-summary.mjs\"",
+    "openapi:build": "node scripts/build-openapi.mjs",
+    "openapi:check": "node scripts/build-openapi.mjs --check",
     "check:wom": "node scripts/check-wom-calls.mjs",
     "lint:all": "eslint \"src/**/*.js\" \"test/**/*.js\" \"scripts/**/*.mjs\"",
     "format": "prettier --write .",
@@ -23,12 +25,16 @@
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "~0.8.71",
+    "@redocly/cli": "^2.88.0",
     "@vitest/coverage-v8": "~3.2.7",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "eslint": "^8.57.1",
     "eslint-config-prettier": "^9.1.2",
     "prettier": "^3.10.2",
     "vitest": "~3.2.7",
-    "wrangler": "^4.16.0"
+    "wrangler": "^4.16.0",
+    "yaml": "^2.9.1"
   },
   "prettier": {
     "printWidth": 100,
