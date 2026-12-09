@@ -15,3 +15,4 @@
 - Staging import script can take a separate read-only R2 token for the old buckets (`SOURCE_R2_CLOUDFLARE_API_TOKEN`)
 - Clan feed: item icons load from the clan's own API
 - Plugin events panel and staff events calendar load again (the API now points at the clan's sesh calendar worker)
+- Staff: new read-only recruitment applicants list from the applicants Google Sheet (`GET /admin/recruitment/applicants`)

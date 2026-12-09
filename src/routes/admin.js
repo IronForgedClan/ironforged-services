@@ -2,6 +2,7 @@
  * Staff health board and usage metrics for the site's staff Health and Metrics pages.
  * - GET /admin/devops/health: signed in + view_devops (or super admin)
  * - GET /admin/devops/metrics: signed in + view_devops (or super admin)
+ * - GET /admin/recruitment/applicants: super admin, view_admin, or the Recruitment Team role
  */
 
 import { json, error } from '../utils/response.js';
@@ -10,7 +11,8 @@ import { METRIC_RANGES, loadSiteMetrics, activityLast24h } from '../lib/siteMetr
 import { buildHealthBoard } from '../lib/healthBoard.js';
 import { metricsConfigError } from '../lib/adminOps.js';
 import { handleHealthRoutes } from './health.js';
-import { requireAuth, requireAdmin } from '../utils/auth.js';
+import { requireAuth, requireAdmin, getUserRoles } from '../utils/auth.js';
+import { loadApplicants } from '../lib/applicantsSheet.js';
 
 /** Staff metrics dashboard cache (see GET /admin/devops/metrics). */
 const SITE_METRICS_TTL_MS = 10 * 60 * 1000;
@@ -51,6 +53,19 @@ export async function handleAdminRoutes(request, env, url) {
   }
 
   const { user, permissions } = auth;
+
+  // GET /admin/recruitment/applicants - read-only applicants from the Google Sheet (APPLICANTS_SHEET_ID).
+  if (method === 'GET' && url.pathname === '/admin/recruitment/applicants') {
+    const allowed =
+      requireAdmin(user, permissions, env).allowed ||
+      (await getUserRoles(user.discord_id, env)).some((r) => r?.id === 'recruitment_team');
+    if (!allowed) return error('Forbidden', 403);
+    try {
+      return json(await loadApplicants(env));
+    } catch (err) {
+      return error(err.message, err.status || 502);
+    }
+  }
 
   // ========================================================================
   // DEVOPS: the staff Health and Metrics pages
