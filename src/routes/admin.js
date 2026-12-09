@@ -35,6 +35,20 @@ function hasDevOpsAccess(user, permissions, env) {
   return requireAdmin(user, permissions, env, ['view_devops']).allowed;
 }
 
+/** The key stores this Worker can manage: its own, plus staging when prod has STAGING_AUTH_DB. */
+export function apiClientTargets(env) {
+  const own = env.ENVIRONMENT === 'production' ? 'prod' : 'staging';
+  return env.ENVIRONMENT === 'production' && env.STAGING_AUTH_DB ? ['prod', 'staging'] : [own];
+}
+
+/** @returns {D1Database|null} the AUTH_DB holding `target`'s keys, or null when not manageable here */
+export function keysDb(env, target) {
+  if (!apiClientTargets(env).includes(target)) return null;
+  return target === 'staging' && env.ENVIRONMENT === 'production'
+    ? env.STAGING_AUTH_DB
+    : env.AUTH_DB;
+}
+
 /**
  * Admin routes. Returns null when no route here matches.
  * @param {Request} request
@@ -42,20 +56,6 @@ function hasDevOpsAccess(user, permissions, env) {
  * @param {URL} url
  * @returns {Promise<Response|null>}
  */
-/** The key stores this Worker can manage: its own, plus staging when prod has STAGING_AUTH_DB. */
-function apiClientTargets(env) {
-  const own = env.ENVIRONMENT === 'production' ? 'prod' : 'staging';
-  return env.ENVIRONMENT === 'production' && env.STAGING_AUTH_DB ? ['prod', 'staging'] : [own];
-}
-
-/** @returns {D1Database|null} the AUTH_DB holding `target`'s keys, or null when not manageable here */
-function keysDb(env, target) {
-  if (!apiClientTargets(env).includes(target)) return null;
-  return target === 'staging' && env.ENVIRONMENT === 'production'
-    ? env.STAGING_AUTH_DB
-    : env.AUTH_DB;
-}
-
 export async function handleAdminRoutes(request, env, url) {
   const { method } = request;
 
