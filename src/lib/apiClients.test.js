@@ -220,6 +220,14 @@ describe('updateApiClient', () => {
     });
   });
 
+  it('changes only the holder when only issuedTo is given, and null clears it', async () => {
+    const { client } = await createApiClient(db, { name: 'bot', scopes: scopesOf });
+    const held = await updateApiClient(db, client.id, { issuedTo: { id: '42', name: 'Karl' } });
+    expect(held).toMatchObject({ name: 'bot', scopes: scopesOf, issued_to: '42' });
+    const cleared = await updateApiClient(db, client.id, { issuedTo: null });
+    expect(cleared).toMatchObject({ issued_to: null, issued_to_name: null });
+  });
+
   it('returns null for a revoked id', async () => {
     const { client } = await createApiClient(db, { name: 'bot', scopes: scopesOf });
     await revokeApiClient(db, client.id);
@@ -246,6 +254,21 @@ describe('renewApiClient', () => {
     expect((await authenticateApiKey(db, `Bearer ${renewed.key}`)).client.id).toBe(
       renewed.client.id,
     );
+  });
+
+  it('rejects validDays 7 with 400', async () => {
+    const { client } = await createApiClient(db, { name: 'bot', scopes: scopesOf });
+    await expect(renewApiClient(db, client.id, { validDays: 7 })).rejects.toMatchObject({
+      status: 400,
+    });
+  });
+
+  it('defaults to 90 days', async () => {
+    const { client } = await createApiClient(db, { name: 'bot', scopes: scopesOf });
+    const { client: renewed } = await renewApiClient(db, client.id, {});
+    const days = (Date.parse(renewed.expires_at) - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(89.9);
+    expect(days).toBeLessThanOrEqual(90);
   });
 
   it('returns null for a revoked source', async () => {

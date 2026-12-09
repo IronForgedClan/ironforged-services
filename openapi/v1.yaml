@@ -14,7 +14,7 @@ info:
 
     Send `Authorization: Bearer ifk_...`. Keys are issued by staff and are shown once. Each key
     carries scopes; a route needs its scope or the request fails with 403 `forbidden_scope`.
-    A missing, unknown or revoked key is 401 `unauthorized`. Only `/v1/openapi.json` and `/docs`
+    A missing, unknown, revoked or expired key is 401 `unauthorized`. Only `/v1/openapi.json` and `/docs`
     need no key.
 
     ## Rate limit
@@ -416,7 +416,7 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
     Unauthorized:
-      description: Missing, unknown or revoked key (`unauthorized`).
+      description: Missing, unknown, revoked or expired key (`unauthorized`).
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }

@@ -35,6 +35,12 @@
       "database_name": "ironforged-attendance",
       "database_id": "2e3ccf9a-8802-4cc7-b615-c68c432f96d0",
     },
+    // Prod manages staging's bot API keys through this binding (admin routes, ?target=staging).
+    {
+      "binding": "STAGING_AUTH_DB",
+      "database_name": "ironforged-auth-dev",
+      "database_id": "ba18f5e4-4b11-4ce8-bcd9-5736ee77a2c6",
+    },
   ],
   "r2_buckets": [
     {

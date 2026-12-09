@@ -1,6 +1,7 @@
 /**
  * API clients for the read-only /v1 bot API: key generation, storage in AUTH_DB.api_clients (with
- * expiry and holder; edit and renew) and Bearer-key authentication. Keys are shown once at creation; only their SHA-256 is stored.
+ * expiry and holder; edit and renew) and Bearer-key authentication. Keys are shown once, at
+ * creation or renewal; only their SHA-256 is stored.
  */
 
 import { createApiClientsTable } from '../db/init.js';
