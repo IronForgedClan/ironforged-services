@@ -1,5 +1,5 @@
 /**
- * Worker tests for GET /admin/recruitment/applicants: access by role and the read-only sheet fetch.
+ * Worker tests for GET /admin/recruitment/applicants: access by role and the public CSV export fetch.
  */
 import { createExecutionContext, env } from 'cloudflare:test';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -40,49 +40,47 @@ describe('GET /admin/recruitment/applicants', () => {
     expect(await res.json()).toEqual({ error: 'applicants sheet not configured' });
   });
 
-  it('200 with parsed rows for the recruitment role, read-only with a stubbed Google', async () => {
-    const { token } = await seedAuthUser(testEnv, {
-      discordId: 'applicants-recruiter',
-      roleNames: ['recruitment_team'],
-    });
-    const { privateKey } = await crypto.subtle.generateKey(
-      {
-        name: 'RSASSA-PKCS1-v1_5',
-        modulusLength: 2048,
-        publicExponent: new Uint8Array([1, 0, 1]),
-        hash: 'SHA-256',
-      },
-      true,
-      ['sign', 'verify'],
-    );
-    const der = new Uint8Array(await crypto.subtle.exportKey('pkcs8', privateKey));
-    const pem = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...der))}\n-----END PRIVATE KEY-----`;
+  const recruiter = (id) =>
+    seedAuthUser(testEnv, { discordId: id, roleNames: ['recruitment_team'] });
+  const e = () => ({ ...testEnv, APPLICANTS_SHEET_ID: 'sheet123' });
+  const EXPORT_URL = 'https://docs.google.com/spreadsheets/d/sheet123/export?format=csv';
+
+  it('200 with parsed rows from the public CSV export, no credentials sent', async () => {
+    const { token } = await recruiter('applicants-recruiter');
     const calls = [];
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
-      const url = String(input?.url ?? input);
-      calls.push([url, init?.method || 'GET']);
-      if (url.includes('oauth2.googleapis.com')) return Response.json({ access_token: 'tok' });
-      return Response.json({
-        values: [
-          ['Applicant', 'Notes'],
-          ['', 'filler'],
-          ['Bob', 'hi'],
-        ],
+      calls.push({
+        url: String(input?.url ?? input),
+        method: init?.method,
+        headers: init?.headers,
+      });
+      return new Response('Applicant,Notes\n,filler\nBob,"hi, there"\n', {
+        headers: { 'content-type': 'text/csv; charset=utf-8' },
       });
     });
-    const e = {
-      ...testEnv,
-      APPLICANTS_SHEET_ID: 'sheet123',
-      GOOGLE_SERVICE_ACCOUNT_EMAIL: 'sa@example.iam.gserviceaccount.com',
-      GOOGLE_PRIVATE_KEY: pem,
-    };
-    const body = await (await call(token, e)).json();
+    const body = await (await call(token, e())).json();
     expect(body).toMatchObject({ count: 1, cached: false });
-    expect(body.applicants[0]).toMatchObject({ row: 3, applicant: 'Bob', notes: 'hi' });
-    expect(calls.at(-1)).toEqual([
-      'https://sheets.googleapis.com/v4/spreadsheets/sheet123/values/A:Z',
-      'GET',
-    ]);
-    expect((await (await call(token, e)).json()).cached).toBe(true);
+    expect(body.applicants[0]).toMatchObject({ row: 3, applicant: 'Bob', notes: 'hi, there' });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe(EXPORT_URL);
+    expect(calls[0].method).toBe('GET');
+    expect(new Headers(calls[0].headers).has('authorization')).toBe(false);
+    expect((await (await call(token, e())).json()).cached).toBe(true);
+  });
+
+  it('502 when Google answers with the HTML sign-in page (sheet not public)', async () => {
+    const { token } = await recruiter('applicants-recruiter-html');
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response('<html>Sign in</html>', { headers: { 'content-type': 'text/html' } }),
+    );
+    const res = await call(token, e());
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: 'applicants sheet unavailable' });
+  });
+
+  it('502 on a non-2xx response', async () => {
+    const { token } = await recruiter('applicants-recruiter-404');
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('nope', { status: 404 }));
+    expect((await call(token, e())).status).toBe(502);
   });
 });

@@ -98,4 +98,4 @@ A fresh database has no tables (the Worker creates them lazily per route), so th
 
 MIT
 
-`APPLICANTS_SHEET_ID` (the recruitment applicants Google Sheet, shared read-only with the service account) backs `GET /admin/recruitment/applicants`: super admins, `view_admin` holders and the Recruitment Team role; 503 until the secret is set.
+`APPLICANTS_SHEET_ID` (the recruitment applicants Google Sheet, which stays public "anyone with the link can view"; the route reads its public CSV export, so no Google credentials are involved) backs `GET /admin/recruitment/applicants`: super admins, `view_admin` holders and the Recruitment Team role; 503 until the secret is set.

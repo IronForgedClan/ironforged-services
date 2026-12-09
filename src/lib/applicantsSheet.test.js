@@ -1,6 +1,6 @@
 /** Unit tests for lib/applicantsSheet.js parseApplicants. */
 import { describe, expect, it } from 'vitest';
-import { parseApplicants } from './applicantsSheet.js';
+import { parseApplicants, parseCsv } from './applicantsSheet.js';
 
 describe('parseApplicants', () => {
   it('maps columns by header name in any order and numbers rows from 1', () => {
@@ -48,5 +48,27 @@ describe('parseApplicants', () => {
   it('returns no applicants for an empty sheet', () => {
     expect(parseApplicants([])).toEqual({ applicants: [] });
     expect(parseApplicants(undefined)).toEqual({ applicants: [] });
+  });
+});
+
+describe('parseCsv', () => {
+  it('splits plain rows on LF and CRLF, with or without a trailing newline', () => {
+    expect(parseCsv('a,b\nc,d\n')).toEqual([
+      ['a', 'b'],
+      ['c', 'd'],
+    ]);
+    expect(parseCsv('a,b\r\nc,d')).toEqual([
+      ['a', 'b'],
+      ['c', 'd'],
+    ]);
+  });
+  it('handles quoted commas, escaped quotes and newlines inside quotes', () => {
+    expect(parseCsv('"a,1","say ""hi""","x\r\ny"\n')).toEqual([['a,1', 'say "hi"', 'x\r\ny']]);
+  });
+  it('keeps empty fields, including a trailing one', () => {
+    expect(parseCsv('a,,\n,b,')).toEqual([
+      ['a', '', ''],
+      ['', 'b', ''],
+    ]);
   });
 });

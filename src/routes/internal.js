@@ -30,7 +30,7 @@ function verifyServiceKey(request, env) {
  * @param {object} env - Worker environment.
  * @returns {string[]} Names of the required secrets that are not set (empty when all present).
  */
-export function getMissingGoogleServiceAccountSecrets(env) {
+function getMissingGoogleServiceAccountSecrets(env) {
   const missingSecrets = [];
   if (!env.GOOGLE_SERVICE_ACCOUNT_EMAIL) {
     missingSecrets.push('GOOGLE_SERVICE_ACCOUNT_EMAIL');
@@ -76,7 +76,7 @@ async function importGooglePrivateKey(pem) {
  * @param {string} scope - Space-separated Google API scope(s) to request.
  * @returns {Promise<string>} A signed RS256 JWT valid for one hour.
  */
-export async function createGoogleJWT(serviceAccountEmail, privateKeyPem, scope) {
+async function createGoogleJWT(serviceAccountEmail, privateKeyPem, scope) {
   const header = { alg: 'RS256', typ: 'JWT' };
   const now = Math.floor(Date.now() / 1000);
 
@@ -109,7 +109,7 @@ export async function createGoogleJWT(serviceAccountEmail, privateKeyPem, scope)
  * @returns {Promise<string>} The bearer access token.
  * @throws {Error} If the token endpoint returns a non-OK response.
  */
-export async function getGoogleAccessToken(jwt) {
+async function getGoogleAccessToken(jwt) {
   const response = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
