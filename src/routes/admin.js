@@ -108,7 +108,7 @@ export async function handleAdminRoutes(request, env, url) {
     }
 
     // GET /admin/devops/metrics?range=24h|7d|30d&target=prod|staging - staff metrics dashboard.
-    // Cached 10 min per range/target: one uncached load is 7 calls to Cloudflare's API.
+    // Cached 10 min per range/target: one uncached load is 11 calls to Cloudflare's API.
     if (method === 'GET' && url.pathname === '/admin/devops/metrics') {
       const range = url.searchParams.get('range') || '7d';
       const target = url.searchParams.get('target') || 'prod';
