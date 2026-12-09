@@ -49,6 +49,22 @@ describe('keys', () => {
 });
 
 describe('createApiClient', () => {
+  it('rejects names over 80 characters with status 400', async () => {
+    await expect(
+      createApiClient(db, { name: 'x'.repeat(81), scopes: ['events:read'] }),
+    ).rejects.toMatchObject({ status: 400 });
+    await createApiClient(db, { name: 'x'.repeat(80), scopes: ['events:read'] });
+  });
+
+  it('rejects a duplicate name among live clients with 409, but not after revoking', async () => {
+    const { client } = await createApiClient(db, { name: 'bot', scopes: ['events:read'] });
+    await expect(
+      createApiClient(db, { name: ' bot ', scopes: ['events:read'] }),
+    ).rejects.toMatchObject({ status: 409 });
+    await revokeApiClient(db, client.id);
+    await createApiClient(db, { name: 'bot', scopes: ['events:read'] });
+  });
+
   it('returns the key once and stores only its hash', async () => {
     const { client, key } = await createApiClient(db, {
       name: 'bot',

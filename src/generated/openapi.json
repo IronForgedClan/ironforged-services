@@ -115,7 +115,7 @@
           "Events"
         ],
         "summary": "Clan events",
-        "description": "Events from the sesh calendar, filtered on `startAt`. A bare date in `to` (`2026-12-08`)\nis inclusive: it includes that whole day.\n",
+        "description": "Events from the sesh calendar, filtered on `startAt`. A bare date in `to` (`2026-12-08`)\nis inclusive: it includes that whole day. `from` after `to` is a 400.\n",
         "security": [
           {
             "bearerAuth": [

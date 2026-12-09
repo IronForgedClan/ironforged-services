@@ -92,7 +92,7 @@ paths:
       summary: Clan events
       description: |
         Events from the sesh calendar, filtered on `startAt`. A bare date in `to` (`2026-12-08`)
-        is inclusive: it includes that whole day.
+        is inclusive: it includes that whole day. `from` after `to` is a 400.
       security:
         - bearerAuth: [events:read]
       parameters:

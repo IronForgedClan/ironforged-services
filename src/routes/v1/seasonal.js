@@ -20,7 +20,7 @@ import { getActiveSeasonalEvent } from '../clan/seasonalEvent.js';
 import { registerV1Route } from './index.js';
 
 /** The event the site shows; admiral-only events are staff-private, so the bot sees none. */
-async function visibleEvent(db) {
+export async function visibleEvent(db) {
   const event = await getActiveSeasonalEvent(db);
   const scope = String(event?.seasonal_visibility_scope || '')
     .trim()

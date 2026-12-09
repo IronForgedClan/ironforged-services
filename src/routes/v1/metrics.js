@@ -12,6 +12,7 @@ import { V1Error } from '../../lib/v1.js';
 import { shapeStatus, shapeSummary } from '../../lib/v1Metrics.js';
 import { json } from '../../utils/response.js';
 import { registerV1Route } from './index.js';
+import { visibleEvent } from './seasonal.js';
 
 registerV1Route({
   path: /^\/v1\/metrics\/summary$/,
@@ -36,12 +37,16 @@ registerV1Route({
       getSiteMetrics(env, { range, target }),
       optional(
         'drops',
-        env.EVENT_TRACK_DB.prepare(
-          `SELECT COUNT(*) AS n FROM drop_inbox WHERE reviewed_status = 'approved' AND created_at >= ?`,
-        )
-          .bind(since)
-          .first()
-          .then((r) => Number(r?.n) || 0),
+        // Same visibility rule as /v1/seasonal/drops: a hidden event's drops are not counted.
+        visibleEvent(env.EVENT_TRACK_DB).then(async (event) => {
+          if (!event) return 0;
+          const r = await env.EVENT_TRACK_DB.prepare(
+            `SELECT COUNT(*) AS n FROM drop_inbox WHERE reviewed_status = 'approved' AND event_id = ? AND created_at >= ?`,
+          )
+            .bind(event.id, since)
+            .first();
+          return Number(r?.n) || 0;
+        }),
       ),
       optional(
         'events',
