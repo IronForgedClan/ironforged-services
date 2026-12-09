@@ -10,7 +10,8 @@
  *
  * Layout (keep in sync with the SQL in siteMetrics.js):
  *   blob1 kind · blob2 service | route | job · blob3 feature | method | outcome
- *   blob4 status bucket · blob5 host · double1 duration ms · double2 http status
+ *   blob4 status bucket · blob5 host · blob6 /v1 API client name (request points only)
+ *   double1 duration ms · double2 http status
  *
  * Writing never throws and never blocks: no binding (tests, local) means no-op.
  */
@@ -150,12 +151,20 @@ function recordExternal(target, headers, status, ms) {
  * @param {string} method
  * @param {number} status
  * @param {number} ms
+ * @param {string} [client] - /v1 API client name, '' otherwise.
  */
-export function recordRequest(url, method, status, ms) {
+export function recordRequest(url, method, status, ms, client = '') {
   if (method === 'OPTIONS') return;
   write({
     indexes: ['request'],
-    blobs: ['request', routeGroup(url.pathname), method, statusBucket(status), url.hostname],
+    blobs: [
+      'request',
+      routeGroup(url.pathname),
+      method,
+      statusBucket(status),
+      url.hostname,
+      client,
+    ],
     doubles: [ms, status],
   });
 }
