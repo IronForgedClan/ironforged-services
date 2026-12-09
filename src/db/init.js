@@ -118,6 +118,13 @@ export async function initAuthTables(db) {
     )
     .run();
 
+  // Keys for the read-only /v1 bot API (lib/apiClients.js). Only the SHA-256 of a key is stored.
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS api_clients (id TEXT PRIMARY KEY, name TEXT NOT NULL, key_hash TEXT NOT NULL UNIQUE, scopes TEXT NOT NULL, created_by TEXT, created_at TEXT NOT NULL, last_used_at TEXT, revoked_at TEXT)`,
+    )
+    .run();
+
   // --- Audit and rate limiting ---
 
   // Audit trail written by logActivity / lib/audit.js (staff actions, crons, client beacons).
