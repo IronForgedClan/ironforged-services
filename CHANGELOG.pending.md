@@ -1,6 +1,6 @@
 ## Pending (unreleased)
 
-- Bot API: a read-only /v1 API for Discord bots (events, attendance, applicants, competitions, Forge Heat, seasonal event, activity feed, metrics and status) with scoped keys and docs at api.ironforged.gg/docs
+- Read-only bot API for the clan bot (events, attendance, competitions, seasonal event, activity, status) with scoped keys; docs at api.ironforged.gg/docs
 - ironforged.dev is now staging (site ironforged.dev, API api.ironforged.dev); the live site and API are ironforged.gg only
 - Delve: item icons now show for untradeable items too (pets, Tokkul, uniques), found once on the OSRS Wiki and kept on our side
 - Profile activity marks the monthly XP as unknown when Wise Old Man doesn't answer, instead of reporting 0

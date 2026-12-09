@@ -10,6 +10,7 @@ import addFormats from 'ajv-formats';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { initClanTables } from '../../db/init.js';
 import { createApiClient } from '../../lib/apiClients.js';
+import { handleDocsRoutes } from '../docs.js';
 import { buildSpec } from '../../../scripts/build-openapi.mjs';
 
 vi.mock('../../lib/applicantsSheet.js', () => ({
@@ -301,5 +302,32 @@ describe('/v1/openapi.json', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('Cache-Control')).toBe('public, max-age=300');
     expect(body).toEqual(spec);
+  });
+});
+
+describe('/docs', () => {
+  const docs = async (method = 'GET') =>
+    handleDocsRoutes(
+      new Request('https://api.example.com/docs', { method }),
+      new URL('https://api.example.com/docs'),
+    );
+
+  it('loads only the pinned Scalar script, with no default fonts, under a CSP', async () => {
+    const res = await docs();
+    const html = await res.text();
+    expect(html).toContain(`data-configuration='{"withDefaultFonts":false}'`);
+    expect(html).toMatch(/@scalar\/api-reference@\d+\.\d+\.\d+\/.* integrity="sha384-/);
+    const csp = res.headers.get('Content-Security-Policy');
+    expect(csp).toContain("default-src 'none'");
+    expect(csp).toContain('script-src https://cdn.jsdelivr.net');
+    expect(csp).toContain("connect-src 'self'");
+    expect(res.headers.get('Cache-Control')).toBe('public, max-age=300');
+  });
+
+  it('answers HEAD like GET without a body, and ignores other methods', async () => {
+    const head = await docs('HEAD');
+    expect(head.headers.get('Content-Security-Policy')).toBeTruthy();
+    expect(await head.text()).toBe('');
+    expect(await docs('POST')).toBeNull();
   });
 });
