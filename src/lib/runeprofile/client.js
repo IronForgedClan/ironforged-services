@@ -116,13 +116,15 @@ function createRuneProfileClient({
  * Build a client from the Worker env (optional RUNEPROFILE_API_KEY).
  *
  * @param {Record<string, any>} env
+ * @param {{ maxRetries?: number }} [opts] - `maxRetries: 0` for crons, which must never retry a 429.
  */
-export function runeProfileFromEnv(env) {
+export function runeProfileFromEnv(env, { maxRetries } = {}) {
   const apiKey = env?.RUNEPROFILE_API_KEY ? String(env.RUNEPROFILE_API_KEY) : undefined;
   // Without an API key, RuneProfile is ~30 req/min — keep isolate hits longer.
   return createRuneProfileClient({
     apiKey,
     userAgent: 'ironforged-services (@ironforged)',
     cacheTtlMs: apiKey ? 60_000 : 5 * 60_000,
+    ...(maxRetries === undefined ? {} : { maxRetries }),
   });
 }

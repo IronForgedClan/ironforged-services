@@ -1,7 +1,7 @@
 /**
  * Worker entry. fetch: public plugin hosts first, then CORS preflight, maintenance pause, per-IP
  * rate limit and dispatch by path prefix to src/routes/*. scheduled: the every-minute cron runs
- * sheet_mirror, ironforged_mirror, attendance_name_sync, forge_heat and the rate-limit sweep.
+ * sheet_mirror, ironforged_mirror, attendance_name_sync, forge_heat, activity_snapshot and the rate-limit sweep.
  */
 
 import { handlePreflight, handlePublicPreflight, withCors, withPublicCors } from './utils/cors.js';
@@ -17,6 +17,7 @@ import { handlePreviewRoutes } from './routes/preview.js';
 import { handleAdminRoutes } from './routes/admin.js';
 import { handleClanRoutes } from './routes/clan/index.js';
 import { runSheetMirrorCron } from './routes/clan/sheets.js';
+import { runActivitySnapshotCron } from './lib/activitySnapshot.js';
 import { runIronforgedMirrorCron } from './lib/ironforgedMirror.js';
 import { runAttendanceNameSyncCron } from './lib/attendanceNameSync.js';
 import { handleOsrsRoutes } from './routes/osrs.js';
@@ -36,6 +37,7 @@ import './routes/v1/events.js';
 import './routes/v1/attendance.js';
 import './routes/v1/competitions.js';
 import './routes/v1/seasonal.js';
+import './routes/v1/activity.js';
 
 const worker = {
   /**
@@ -187,6 +189,8 @@ const worker = {
     );
     // Recomputes at most every six hours (REFRESH_INTERVAL_MS); other ticks return at once.
     ctx.waitUntil(runAuditedCron(env, 'forge_heat', () => runForgeHeatCron(env)));
+    // One RuneProfile clan-feed request per 15 minutes (INTERVAL_MS); other ticks return at once.
+    ctx.waitUntil(runAuditedCron(env, 'activity_snapshot', () => runActivitySnapshotCron(env)));
 
     // Sweeping expired rate-limit rows here keeps that D1 write off the request path.
     ctx.waitUntil(sweepRateLimits(env));

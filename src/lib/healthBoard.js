@@ -23,6 +23,7 @@ const CRON_JOBS = [
   ['ironforged_mirror', 'Iron Forged mirror cron'],
   ['attendance_name_sync', 'Attendance name sync cron'],
   ['forge_heat', 'Forge Heat cron'],
+  ['activity_snapshot', 'Activity snapshot cron'],
 ];
 
 const HOUR_MS = 3600e3;
@@ -42,6 +43,8 @@ export const CRON_CADENCE_MS = {
   attendance_name_sync: 24 * HOUR_MS,
   // forgeHeatSync.js:33 REFRESH_INTERVAL_MS (6 h), checked at :253 and :260.
   forge_heat: 6 * HOUR_MS,
+  // activitySnapshot.js INTERVAL_MS.
+  activity_snapshot: 15 * 60e3,
 };
 
 /** Outside services the clan features use, in display order (metrics name → label). */
