@@ -3,6 +3,7 @@
  * - GET /admin/devops/health: signed in + view_devops (or super admin)
  * - GET /admin/devops/metrics: signed in + view_devops (or super admin)
  * - GET /admin/recruitment/applicants: super admin, view_admin, or the Recruitment Team role
+ * - POST/GET /admin/api-clients, DELETE /admin/api-clients/:id: super admin; keys for the /v1 bot API
  */
 
 import { json, error } from '../utils/response.js';
@@ -11,7 +12,8 @@ import { METRIC_RANGES, loadSiteMetrics, activityLast24h } from '../lib/siteMetr
 import { buildHealthBoard } from '../lib/healthBoard.js';
 import { metricsConfigError } from '../lib/adminOps.js';
 import { handleHealthRoutes } from './health.js';
-import { requireAuth, requireAdmin, getUserRoles } from '../utils/auth.js';
+import { requireAuth, requireAdmin, getUserRoles, isSuperAdmin } from '../utils/auth.js';
+import { createApiClient, listApiClients, revokeApiClient } from '../lib/apiClients.js';
 import { loadApplicants } from '../lib/applicantsSheet.js';
 
 /** Staff metrics dashboard cache (see GET /admin/devops/metrics). */
@@ -64,6 +66,34 @@ export async function handleAdminRoutes(request, env, url) {
       return json(await loadApplicants(env));
     } catch (err) {
       return error(err.message, err.status || 502);
+    }
+  }
+
+  // /admin/api-clients: keys for the /v1 bot API. The key is returned only by POST.
+  if (url.pathname.startsWith('/admin/api-clients')) {
+    if (!isSuperAdmin(user.discord_id, env)) return error('Forbidden', 403);
+    const db = env.AUTH_DB;
+    if (url.pathname === '/admin/api-clients') {
+      if (method === 'GET') return json({ clients: await listApiClients(db) });
+      if (method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        try {
+          return json(
+            await createApiClient(db, {
+              name: body.name,
+              scopes: body.scopes,
+              createdBy: user.discord_id,
+            }),
+          );
+        } catch (err) {
+          if (err.status === 400) return error(err.message, 400);
+          throw err;
+        }
+      }
+    }
+    const id = /^\/admin\/api-clients\/([^/]+)$/.exec(url.pathname)?.[1];
+    if (method === 'DELETE' && id) {
+      return (await revokeApiClient(db, id)) ? json({ ok: true }) : error('Not found', 404);
     }
   }
 
