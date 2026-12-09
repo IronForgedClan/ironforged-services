@@ -128,6 +128,20 @@ describe('gate hardening', () => {
     expect(JSON.stringify(e)).not.toContain('secret');
   });
 
+  it('maps a D1 failure during auth to the 502 envelope', async () => {
+    env.AUTH_DB = {
+      prepare: () => {
+        throw new Error('D1 down: secret detail');
+      },
+    };
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const res = await call('/v1/ping', { key: 'ifk_anything' });
+    expect(res.status).toBe(502);
+    const body = JSON.stringify(await res.json());
+    expect(body).toContain('upstream_unavailable');
+    expect(body).not.toContain('secret');
+  });
+
   it('throttles repeated failed auth per IP with the envelope, not valid keys', async () => {
     const { key } = await createApiClient(env.AUTH_DB, { name: 'bot', scopes: ['events:read'] });
     for (let i = 0; i < 120; i++)

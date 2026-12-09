@@ -45,35 +45,36 @@ export async function handleV1Routes(request, env, url, ctx) {
     return v1Error('not_found', 'Not found', 404);
   }
 
-  const auth = await authenticateApiKey(env.AUTH_DB, request.headers.get('Authorization'));
-  if (auth.error) {
-    // index.js skips its per-IP limiter for /v1, so failed auth is throttled here instead.
-    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-    if (!(await checkRateLimit(`v1-ip:${ip}`, 120, env, ctx))) {
-      return rateLimited('Too many failed authentication attempts');
+  try {
+    const auth = await authenticateApiKey(env.AUTH_DB, request.headers.get('Authorization'));
+    if (auth.error) {
+      // index.js skips its per-IP limiter for /v1, so failed auth is throttled here instead.
+      const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+      if (!(await checkRateLimit(`v1-ip:${ip}`, 120, env, ctx))) {
+        return rateLimited('Too many failed authentication attempts');
+      }
+      return v1Error('unauthorized', 'Missing, invalid or revoked API key', 401);
     }
-    return v1Error('unauthorized', 'Missing, invalid or revoked API key', 401);
-  }
-  const { client } = auth;
-  setRequestClient(request, client.name);
+    const { client } = auth;
+    setRequestClient(request, client.name);
 
-  if (!(await checkRateLimit(`v1:${client.id}`, 120, env, ctx))) {
-    return rateLimited('Rate limit of 120 requests per minute exceeded');
-  }
-
-  for (const route of V1_ROUTES) {
-    const match = route.path.exec(url.pathname);
-    if (!match) continue;
-    if (!client.scopes.includes(route.scope)) {
-      return v1Error('forbidden_scope', `This key lacks the ${route.scope} scope`, 403);
+    if (!(await checkRateLimit(`v1:${client.id}`, 120, env, ctx))) {
+      return rateLimited('Rate limit of 120 requests per minute exceeded');
     }
-    try {
+
+    for (const route of V1_ROUTES) {
+      const match = route.path.exec(url.pathname);
+      if (!match) continue;
+      if (!client.scopes.includes(route.scope)) {
+        return v1Error('forbidden_scope', `This key lacks the ${route.scope} scope`, 403);
+      }
       return await route.handler({ request, env, url, client, match, ctx });
-    } catch (err) {
-      if (err instanceof V1Error) return v1Error(err.code, err.message, err.status);
-      console.error('v1 handler error:', err);
-      return v1Error('upstream_unavailable', 'The request could not be completed', 502);
     }
+    return v1Error('not_found', 'Not found', 404);
+  } catch (err) {
+    // Auth, rate-limit and handler failures all stay inside the envelope; no error text leaks.
+    if (err instanceof V1Error) return v1Error(err.code, err.message, err.status);
+    console.error('v1 error:', err);
+    return v1Error('upstream_unavailable', 'The request could not be completed', 502);
   }
-  return v1Error('not_found', 'Not found', 404);
 }
