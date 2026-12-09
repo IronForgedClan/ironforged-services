@@ -35,6 +35,7 @@ import './routes/v1/applicants.js';
 import './routes/v1/events.js';
 import './routes/v1/attendance.js';
 import './routes/v1/competitions.js';
+import './routes/v1/seasonal.js';
 
 const worker = {
   /**
