@@ -130,6 +130,10 @@ describe('/admin/api-clients', () => {
       })
     ).json();
     expect(renewed.replaces).toBe(client.id);
+    const audit = await env.AUTH_DB.prepare(
+      "SELECT details FROM activity_logs WHERE action = 'api_client_renew'",
+    ).first();
+    expect(JSON.parse(audit.details)).toMatchObject({ id: renewed.client.id, replaces: client.id });
     expect(renewed.key).toMatch(/^ifk_/);
     expect(renewed.key).not.toBe(key);
     const ids = (await (await call(admin, '/admin/api-clients')).json()).clients.map((c) => c.id);

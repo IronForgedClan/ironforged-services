@@ -110,13 +110,26 @@ function expiryFor(validDays = DEFAULT_VALID_DAYS) {
   return validDays === null ? null : new Date(Date.now() + validDays * 86_400_000).toISOString();
 }
 
-/** The name is the metrics tag, so two live clients must not share it (`exceptId` is the row being edited or renewed). */
-async function assertNameFree(db, name, exceptId = null) {
+/**
+ * The name is the metrics tag, so two live clients must not share it (`exceptId` is the row being
+ * edited or renewed). `renewing` words the clash as a leftover renewal rather than a duplicate name.
+ */
+async function assertNameFree(db, name, exceptId = null, renewing = false) {
   const taken = await db
-    .prepare('SELECT 1 AS n FROM api_clients WHERE name = ? AND revoked_at IS NULL AND id IS NOT ?')
+    .prepare(
+      'SELECT expires_at FROM api_clients WHERE name = ? AND revoked_at IS NULL AND id IS NOT ?',
+    )
     .bind(name, exceptId)
     .first();
-  if (taken) throw httpError('A client with that name already exists', 409);
+  if (!taken) return;
+  if (renewing)
+    throw httpError('An earlier renewal of this key is still live. Revoke one of them first.', 409);
+  if (taken.expires_at && taken.expires_at <= new Date().toISOString())
+    throw httpError(
+      'A key with that name has expired but is not revoked. Renew or revoke it first.',
+      409,
+    );
+  throw httpError('A client with that name already exists', 409);
 }
 
 /** Inserts a validated client with a fresh key and returns the public shape plus the key. */
@@ -224,7 +237,7 @@ export async function renewApiClient(db, id, { validDays, createdBy }) {
     .bind(id)
     .first();
   if (!source) return null;
-  await assertNameFree(db, source.name, id);
+  await assertNameFree(db, source.name, id, true);
   const created = await insertClient(db, {
     name: source.name,
     scopes: JSON.parse(source.scopes),

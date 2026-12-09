@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Iron Forged bot API
-  version: 1.19.0
+  version: 1.20.0
   license:
     name: MIT
     identifier: MIT
@@ -38,6 +38,8 @@ info:
 
     ## Changes
 
+    - 1.20.0: keys now expire (90 days by default, set when the key is issued or renewed); an
+      expired key gets 401 `unauthorized`.
     - 1.19.0: first release of the bot API (applicants, events, attendance, competitions, Forge
       Heat, seasonal event, activity feed, metrics summary and status).
 servers:

@@ -99,14 +99,21 @@ export async function handleAdminRoutes(request, env, url) {
     if (!db) return error(`target must be one of ${targets.join(', ')}`, 400);
 
     /** Writes an audit row (never a key or hash) to the managing Worker's own AUTH_DB. */
-    const audit = (action, client) =>
-      auditUser(env, user, `api_client_${action}`, {
-        target,
-        id: client.id,
-        name: client.name,
-        scopes: client.scopes,
-        expires_at: client.expires_at,
-      });
+    const audit = (action, client, extra = {}) =>
+      auditUser(
+        env,
+        user,
+        `api_client_${action}`,
+        {
+          target,
+          id: client.id,
+          name: client.name,
+          scopes: client.scopes,
+          expires_at: client.expires_at,
+          ...extra,
+        },
+        request,
+      );
     /** Runs a lib call, turning its 400/409 errors into responses. */
     const guarded = async (fn) => {
       try {
@@ -178,7 +185,7 @@ export async function handleAdminRoutes(request, env, url) {
           createdBy: user.discord_id,
         });
         if (!renewed) return error('Not found', 404);
-        await audit('renew', renewed.client);
+        await audit('renew', renewed.client, { replaces: renewed.replaces });
         return json(renewed);
       });
     }

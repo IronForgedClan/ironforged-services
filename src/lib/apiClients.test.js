@@ -67,6 +67,18 @@ describe('createApiClient', () => {
     await createApiClient(db, { name: 'bot', scopes: ['events:read'] });
   });
 
+  it('says so when the clashing name belongs to an expired, unrevoked key', async () => {
+    await createApiClient(db, { name: 'bot', scopes: scopesOf });
+    await db
+      .prepare('UPDATE api_clients SET expires_at = ?')
+      .bind('2000-01-01T00:00:00.000Z')
+      .run();
+    await expect(createApiClient(db, { name: 'bot', scopes: scopesOf })).rejects.toMatchObject({
+      status: 409,
+      message: 'A key with that name has expired but is not revoked. Renew or revoke it first.',
+    });
+  });
+
   it('returns the key once and stores only its hash', async () => {
     const { client, key } = await createApiClient(db, {
       name: 'bot',
@@ -269,6 +281,15 @@ describe('renewApiClient', () => {
     const days = (Date.parse(renewed.expires_at) - Date.now()) / 86_400_000;
     expect(days).toBeGreaterThan(89.9);
     expect(days).toBeLessThanOrEqual(90);
+  });
+
+  it('409s with a renewal-specific message when an earlier renewal is still live', async () => {
+    const { client } = await createApiClient(db, { name: 'bot', scopes: scopesOf });
+    const { client: copy } = await renewApiClient(db, client.id, {});
+    const message = 'An earlier renewal of this key is still live. Revoke one of them first.';
+    for (const id of [client.id, copy.id]) {
+      await expect(renewApiClient(db, id, {})).rejects.toMatchObject({ status: 409, message });
+    }
   });
 
   it('returns null for a revoked source', async () => {
