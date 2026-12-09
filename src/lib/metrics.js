@@ -2,10 +2,11 @@
  * Usage metrics written to Workers Analytics Engine (binding `METRICS`): index.js counts requests,
  * lib/audit.js counts cron ticks, and a wrapped global fetch counts outbound calls.
  *
- * Three kinds of data point, read back by lib/siteMetrics.js for the staff dashboard:
+ * Four kinds of data point, read back by lib/siteMetrics.js for the staff dashboard:
  *   external  one per outbound fetch, by service (WOM, Iron Forged, Google, ...)
  *   request   one per API request, by route group
  *   cron      one per cron job tick
+ *   sheet_write  one per calendar sheet write (blob2 tab name, blob3 ok|error, double1 ms, double2 rows)
  *
  * Layout (keep in sync with the SQL in siteMetrics.js):
  *   blob1 kind · blob2 service | route | job · blob3 feature | method | outcome
@@ -168,6 +169,20 @@ export function recordCron(job, result, ms) {
   const r = /** @type {Record<string, any>} */ (result && typeof result === 'object' ? result : {});
   const outcome = r.error ? 'error' : r.skipped ? 'skipped' : 'ran';
   write({ indexes: ['cron'], blobs: ['cron', job, outcome, '', ''], doubles: [ms, 0] });
+}
+
+/**
+ * @param {string} sheetName
+ * @param {number} rows
+ * @param {boolean} ok
+ * @param {number} ms
+ */
+export function recordSheetWrite(sheetName, rows, ok, ms) {
+  write({
+    indexes: ['sheet_write'],
+    blobs: ['sheet_write', sheetName, ok ? 'ok' : 'error', '', ''],
+    doubles: [ms, rows],
+  });
 }
 
 /** Test hook. */

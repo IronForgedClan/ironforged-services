@@ -305,22 +305,63 @@ export async function loadSiteMetrics(env, opts) {
   return out;
 }
 
+/** AE timestamps come back as `YYYY-MM-DD HH:MM:SS` UTC. */
+const isoUtc = (value) => `${String(value).replace(' ', 'T').replace(/Z$/, '').slice(0, 19)}Z`;
+
 /**
- * Last 24 hours of outbound calls, cron ticks and `/plugins/*` requests, for the health board.
- * One Analytics Engine SQL call to Cloudflare's API.
+ * Last 24 hours of outbound calls, cron ticks and `/plugins/*` requests, for the health board, plus
+ * hourly history, each job's last `ran` tick (7 days) and recent calendar sheet writes. One Analytics
+ * Engine SQL call each to Cloudflare's API; the added fields are null when their own call fails.
  *
  * @param {Record<string, any>} env
  * @param {keyof typeof TARGETS} target
- * @returns {Promise<{ outbound: Array<{ service: string, bucket: string, n: number }>,
- *   crons: Array<{ job: string, outcome: string, n: number }>, plugins: Array<{ bucket: string, n: number }> }>}
  */
 export async function activityLast24h(env, target) {
   const ds = TARGETS[target].dataset;
-  const rows = await aeSql(
-    env,
-    `SELECT blob1 AS kind, blob2 AS name, blob3 AS outcome, blob4 AS bucket, SUM(_sample_interval) AS n FROM ${ds} WHERE (blob1 IN ('external', 'cron') OR (blob1 = 'request' AND blob2 LIKE '/plugins%')) AND timestamp >= NOW() - INTERVAL '1' DAY GROUP BY kind, name, outcome, bucket`,
-  );
+  const day = "timestamp >= NOW() - INTERVAL '1' DAY";
+  const t = "toStartOfInterval(timestamp, INTERVAL '1' HOUR) AS t";
+  const hour = (r) => bucketKey(r.t, true);
+  const optional = (sql, map) =>
+    aeSql(env, sql)
+      .then((rows) => rows.map(map))
+      .catch(() => null);
   const n = (r) => Number(r.n) || 0;
+
+  const [rows, outbound, requests, crons, latency, lastRan, sheetWrites] = await Promise.all([
+    aeSql(
+      env,
+      `SELECT blob1 AS kind, blob2 AS name, blob3 AS outcome, blob4 AS bucket, SUM(_sample_interval) AS n FROM ${ds} WHERE (blob1 IN ('external', 'cron') OR (blob1 = 'request' AND blob2 LIKE '/plugins%')) AND ${day} GROUP BY kind, name, outcome, bucket`,
+    ),
+    optional(
+      `SELECT ${t}, blob2 AS service, blob4 AS bucket, SUM(_sample_interval) AS n FROM ${ds} WHERE blob1 = 'external' AND ${day} GROUP BY t, service, bucket ORDER BY t`,
+      (r) => ({ t: hour(r), service: String(r.service), bucket: String(r.bucket), n: n(r) }),
+    ),
+    optional(
+      `SELECT ${t}, blob4 AS bucket, SUM(_sample_interval) AS n FROM ${ds} WHERE blob1 = 'request' AND ${day} GROUP BY t, bucket ORDER BY t`,
+      (r) => ({ t: hour(r), bucket: String(r.bucket), n: n(r) }),
+    ),
+    optional(
+      `SELECT ${t}, blob2 AS job, blob3 AS outcome, SUM(_sample_interval) AS n FROM ${ds} WHERE blob1 = 'cron' AND ${day} GROUP BY t, job, outcome ORDER BY t`,
+      (r) => ({ t: hour(r), job: String(r.job), outcome: String(r.outcome), n: n(r) }),
+    ),
+    optional(
+      `SELECT ${t}, quantileExactWeighted(0.5)(double1, _sample_interval) AS p50 FROM ${ds} WHERE blob1 = 'request' AND ${day} GROUP BY t ORDER BY t`,
+      (r) => ({ t: hour(r), p50: Math.round(Number(r.p50)) }),
+    ),
+    optional(
+      `SELECT blob2 AS job, MAX(timestamp) AS at FROM ${ds} WHERE blob1 = 'cron' AND blob3 = 'ran' AND timestamp >= NOW() - INTERVAL '7' DAY GROUP BY job`,
+      (r) => ({ job: String(r.job), at: isoUtc(r.at) }),
+    ),
+    optional(
+      `SELECT blob2 AS sheet, blob3 AS outcome, double2 AS rows, timestamp AS at FROM ${ds} WHERE blob1 = 'sheet_write' AND ${day} ORDER BY timestamp DESC LIMIT 20`,
+      (r) => ({
+        sheet: String(r.sheet),
+        ok: r.outcome === 'ok',
+        rows: Number(r.rows) || 0,
+        at: isoUtc(r.at),
+      }),
+    ),
+  ]);
   return {
     outbound: rows
       .filter((r) => r.kind === 'external')
@@ -331,5 +372,8 @@ export async function activityLast24h(env, target) {
     plugins: rows
       .filter((r) => r.kind === 'request')
       .map((r) => ({ bucket: String(r.bucket), n: n(r) })),
+    hourly: { outbound, requests, crons, latency },
+    lastRan,
+    sheetWrites,
   };
 }
