@@ -59,7 +59,7 @@ and the permission each needs.
 | `deploy:staging:doppler`, `deploy:prod:doppler`       | Deploy with the token from the `ironforged-ci` Doppler project        |
 | `secrets:staging:doppler`, `secrets:prod:doppler`     | Push the `ironforged-services` Doppler config to the Worker's secrets |
 | `db:schema:staging:doppler`, `db:schema:prod:doppler` | Create the tables on the clan D1s (no-op when they exist)             |
-| `dev-login:doppler`                                   | Mint a 12-hour staging session (see `CLAUDE.md`)                      |
+| `dev-login:doppler`                                   | Mint a 12-hour staging session (staging only)                            |
 
 `deploy:staging` / `deploy:prod` are the bare `wrangler deploy` calls the Doppler scripts wrap.
 
@@ -99,3 +99,5 @@ A fresh database has no tables (the Worker creates them lazily per route), so th
 MIT
 
 `APPLICANTS_SHEET_ID` (the recruitment applicants Google Sheet, which stays public "anyone with the link can view"; the route reads its public CSV export, so no Google credentials are involved) backs `GET /admin/recruitment/applicants`: super admins, `view_admin` holders and the Recruitment Team role; 503 until the secret is set.
+
+Built with AI assistance (Claude Code).
