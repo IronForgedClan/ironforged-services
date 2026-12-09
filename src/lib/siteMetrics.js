@@ -315,6 +315,17 @@ const isoUtc = (value) => `${String(value).replace(' ', 'T').replace(/Z$/, '').s
  *
  * @param {Record<string, any>} env
  * @param {keyof typeof TARGETS} target
+ * @returns {Promise<{
+ *   outbound: Array<{ service: string, bucket: string, n: number }>,
+ *   crons: Array<{ job: string, outcome: string, n: number }>,
+ *   plugins: Array<{ bucket: string, n: number }>,
+ *   hourly: {
+ *     outbound: Array<{ t: string, service: string, bucket: string, n: number }> | null,
+ *     requests: Array<{ t: string, bucket: string, n: number }> | null,
+ *     crons: Array<{ t: string, job: string, outcome: string, n: number }> | null,
+ *     latency: Array<{ t: string, p50: number }> | null },
+ *   lastRan: Array<{ job: string, at: string }> | null,
+ *   sheetWrites: Array<{ sheet: string, ok: boolean, rows: number, at: string }> | null }>}
  */
 export async function activityLast24h(env, target) {
   const ds = TARGETS[target].dataset;
@@ -346,7 +357,7 @@ export async function activityLast24h(env, target) {
     ),
     optional(
       `SELECT ${t}, quantileExactWeighted(0.5)(double1, _sample_interval) AS p50 FROM ${ds} WHERE blob1 = 'request' AND ${day} GROUP BY t ORDER BY t`,
-      (r) => ({ t: hour(r), p50: Math.round(Number(r.p50)) }),
+      (r) => ({ t: hour(r), p50: Math.round(Number(r.p50)) || 0 }),
     ),
     optional(
       `SELECT blob2 AS job, MAX(timestamp) AS at FROM ${ds} WHERE blob1 = 'cron' AND blob3 = 'ran' AND timestamp >= NOW() - INTERVAL '7' DAY GROUP BY job`,
