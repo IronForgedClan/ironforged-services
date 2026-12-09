@@ -5,7 +5,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApiClient } from '../../lib/apiClients.js';
-import { createDropInboxTable, createSeasonalTeamsTable } from '../../db/init.js';
+import { initClanTables } from '../../db/init.js';
 import { handleV1Routes } from './index.js';
 
 await import('./seasonal.js');
@@ -62,15 +62,8 @@ beforeEach(async () => {
   clock += 60_000;
   vi.spyOn(Date, 'now').mockReturnValue(clock);
   events = new DatabaseSync(':memory:');
-  events.exec(`
-    CREATE TABLE seasonal_events (id TEXT PRIMARY KEY, name TEXT NOT NULL, starts_at TEXT NOT NULL, ends_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft', event_type TEXT, seasonal_visibility_scope TEXT NOT NULL DEFAULT 'member', signups_open_at TEXT, signups_close_at TEXT, entry_cost_ingots INTEGER, sheet_write_webhook TEXT, drop_discord_webhook_url TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
-    CREATE TABLE seasonal_signups (event_id TEXT, discord_id TEXT, rsn TEXT NOT NULL, rsn_key TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (event_id, discord_id));
-    CREATE TABLE seasonal_signup_groups (id TEXT PRIMARY KEY, event_id TEXT NOT NULL, leader_discord_id TEXT NOT NULL, created_at TEXT NOT NULL);
-    CREATE TABLE seasonal_signup_members (group_id TEXT NOT NULL, event_id TEXT NOT NULL, rsn_key TEXT NOT NULL, rsn TEXT NOT NULL, state TEXT NOT NULL, invited_at TEXT NOT NULL, answered_at TEXT, PRIMARY KEY (group_id, rsn_key));
-  `);
   const db = fakeD1(events);
-  await createDropInboxTable(db);
-  await createSeasonalTeamsTable(db);
+  await initClanTables(db);
   env = {
     AUTH_DB: fakeD1(),
     EVENT_TRACK_DB: db,
@@ -139,10 +132,11 @@ describe('signups', () => {
 });
 
 describe('drops', () => {
+  beforeEach(() => seedEvent());
   const ins = (id, status, at, extra = {}) =>
     events
       .prepare(
-        `INSERT INTO drop_inbox (id, rsn, boss, item, reviewed_status, screenshot_url, submitted_by_discord_id, team_slot, created_at) VALUES (?, 'Alice', 'Zulrah', 'Tanzanite fang', ?, ?, '111', ?, ?)`,
+        `INSERT INTO drop_inbox (id, rsn, boss, item, reviewed_status, screenshot_url, submitted_by_discord_id, team_slot, created_at, event_id) VALUES (?, 'Alice', 'Zulrah', 'Tanzanite fang', ?, ?, '111', ?, ?, 'ev1')`,
       )
       .run(id, status, extra.shot ?? null, extra.slot ?? null, at);
 
@@ -177,6 +171,16 @@ describe('drops', () => {
     ]);
   });
 
+  it('hides drops of other events and of an admiral-only event', async () => {
+    ins('a', 'approved', '2026-12-05T10:00:00.000Z');
+    events.exec(`UPDATE drop_inbox SET event_id = 'ev1' WHERE id = 'a'`);
+    ins('o', 'approved', '2026-12-06T10:00:00.000Z');
+    events.exec(`UPDATE drop_inbox SET event_id = 'old' WHERE id = 'o'`);
+    expect((await get('/v1/seasonal/drops')).body.data.map((d) => d.id)).toEqual(['a']);
+    events.exec(`UPDATE seasonal_events SET seasonal_visibility_scope = 'admiral'`);
+    expect((await get('/v1/seasonal/drops')).body.data).toEqual([]);
+  });
+
   it('filters by since, pages, and rejects bad dates', async () => {
     ins('a', 'approved', '2026-12-05T10:00:00.000Z');
     ins('d', 'approved', '2026-12-07T10:00:00.000Z');
@@ -194,20 +198,82 @@ describe('drops', () => {
 });
 
 describe('standings', () => {
-  it('counts approved team drops per team', async () => {
+  const task = (id, row, required = 1) =>
+    events
+      .prepare(
+        `INSERT INTO delve_tasks (id, event_id, row_index, title, required_count) VALUES (?, 'ev1', ?, ?, ?)`,
+      )
+      .run(id, row, `Secret ${id}`, required);
+  const tile = (slot, row, col, taskId) =>
+    events
+      .prepare(`INSERT INTO delve_boards VALUES ('ev1', ?, ?, ?, ?)`)
+      .run(slot, row, col, taskId);
+  const claim = (id, slot, taskId, status, pet = 0) =>
+    events
+      .prepare(
+        `INSERT INTO drop_inbox (id, rsn, boss, item, reviewed_status, event_id, team_slot, delve_task_id, delve_pet, created_at) VALUES (?, 'A', 'b', 'i', ?, 'ev1', ?, ?, ?, '2026-12-03T00:00:00Z')`,
+      )
+      .run(id, status, slot, taskId, pet);
+
+  it('reports completed tiles, deepest row and approved drops per team', async () => {
     seedEvent();
+    events.exec(`UPDATE seasonal_events SET board_rows = 2, board_cols = 2`);
     events.exec(`
       INSERT INTO seasonal_teams (event_id, slot, name, color, members_json) VALUES ('ev1', 1, 'Alpha', '#ff0000', '[]'), ('ev1', 2, 'Beta', '#00ff00', '[]');
-      INSERT INTO drop_inbox (id, rsn, boss, item, reviewed_status, event_id, team_slot, created_at) VALUES
-        ('1', 'A', 'b', 'i', 'approved', 'ev1', 2, '2026-12-02T00:00:00Z'),
-        ('2', 'A', 'b', 'i', 'approved', 'ev1', 2, '2026-12-03T00:00:00Z'),
-        ('3', 'A', 'b', 'i', 'pending', 'ev1', 1, '2026-12-03T00:00:00Z'),
-        ('4', 'A', 'b', 'i', 'approved', 'ev1', 1, '2026-12-03T00:00:00Z');
+    `);
+    [task('t1', 1, 3), task('t2', 1), task('t3', 2), task('t4', 2)];
+    for (const slot of [1, 2]) {
+      tile(slot, 1, 0, 't1');
+      tile(slot, 1, 1, 't2');
+      tile(slot, 2, 0, 't3');
+      tile(slot, 2, 1, 't4');
+    }
+    // Team 1: t1 needs 3 approvals (done), t3 done by an approved pet, t2 only pending.
+    for (const n of [1, 2, 3]) claim(`c${n}`, 1, 't1', 'approved');
+    claim('p1', 1, 't3', 'approved', 1);
+    claim('c4', 1, 't2', 'pending');
+    // Team 2: one of three approvals, so nothing completes.
+    claim('c5', 2, 't1', 'approved');
+    const { body } = await get('/v1/seasonal/standings');
+    expect(body.data).toEqual([
+      {
+        slot: 1,
+        name: 'Alpha',
+        color: '#ff0000',
+        completedTiles: 2,
+        deepestRow: 2,
+        totalTiles: 4,
+        approvedDrops: 4,
+      },
+      {
+        slot: 2,
+        name: 'Beta',
+        color: '#00ff00',
+        completedTiles: 0,
+        deepestRow: 0,
+        totalTiles: 4,
+        approvedDrops: 1,
+      },
+    ]);
+  });
+
+  it('keeps approved drops but zero board progress for a non-Delve event', async () => {
+    seedEvent();
+    events.exec(`
+      INSERT INTO seasonal_teams (event_id, slot, name, color, members_json) VALUES ('ev1', 1, 'Alpha', '#ff0000', '[]');
+      INSERT INTO drop_inbox (id, rsn, boss, item, reviewed_status, event_id, team_slot, created_at) VALUES ('1', 'A', 'b', 'i', 'approved', 'ev1', 1, '2026-12-03T00:00:00Z');
     `);
     const { body } = await get('/v1/seasonal/standings');
     expect(body.data).toEqual([
-      { slot: 2, name: 'Beta', color: '#00ff00', approvedDrops: 2 },
-      { slot: 1, name: 'Alpha', color: '#ff0000', approvedDrops: 1 },
+      {
+        slot: 1,
+        name: 'Alpha',
+        color: '#ff0000',
+        completedTiles: 0,
+        deepestRow: 0,
+        totalTiles: 0,
+        approvedDrops: 1,
+      },
     ]);
   });
 });
