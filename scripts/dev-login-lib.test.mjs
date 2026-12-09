@@ -12,7 +12,7 @@ import {
   runDevLogin,
 } from './dev-login-lib.mjs';
 
-const TARGET = 'https://dev.ironforged.dev/staff';
+const TARGET = 'https://ironforged.dev/staff';
 const SECRET = 'test-secret-value';
 const NOW = Date.UTC(2026, 10, 1, 12, 0, 0);
 const TWELVE_HOURS = 12 * 60 * 60 * 1000;
@@ -30,6 +30,7 @@ function harness({
   const stdout = [];
   const opened = [];
   const bearers = [];
+  const headers = [];
   const opts = {
     args,
     env: {
@@ -37,6 +38,8 @@ function harness({
       JWT_SECRET: SECRET,
       DEV_LOGIN_RSN: 'Some Name-1',
       DEV_LOGIN_PREVIEW_URI: 'vscode://example.preview/preview?url=',
+      CF_ACCESS_CLIENT_ID: 'access-id',
+      CF_ACCESS_CLIENT_SECRET: 'access-secret',
       ...env,
     },
     now: () => NOW,
@@ -49,6 +52,7 @@ function harness({
     fetch: async (url, init) => {
       calls.push('fetch');
       bearers.push(init.headers.Authorization.slice('Bearer '.length));
+      headers.push(init.headers);
       return me
         ? me(url)
         : new Response(JSON.stringify({ authenticated: true, user: { id: '123' } }));
@@ -59,7 +63,7 @@ function harness({
       if (openError) throw new Error(`Command failed: code --open-url ${uri}`);
     },
   };
-  return { opts, calls, sql, stdout, opened, bearers };
+  return { opts, calls, sql, stdout, opened, bearers, headers };
 }
 
 const fails = async (opts) => {
@@ -72,26 +76,23 @@ const fails = async (opts) => {
 };
 
 describe('isAllowedTarget', () => {
-  it.each([TARGET, 'https://dev.ironforged.dev/', 'http://localhost:5173/'])(
-    'accepts %s',
-    (url) => {
-      expect(isAllowedTarget(url)).toBe(true);
-    },
-  );
+  it.each([TARGET, 'https://ironforged.dev/', 'http://localhost:5173/'])('accepts %s', (url) => {
+    expect(isAllowedTarget(url)).toBe(true);
+  });
 
   it.each([
     'https://ironforged.gg/',
     'https://other.example/',
     'https://evil.pages.dev/',
-    'http://dev.ironforged.dev/',
+    'http://ironforged.dev/',
     'http://localhost.evil.com/',
-    'https://dev.ironforged.dev.evil.com/',
-    'https://dev.ironforged.dev:8443/',
+    'https://ironforged.dev.evil.com/',
+    'https://ironforged.dev:8443/',
     'http://user@localhost:5173/',
     'http://localhost:5173@evil.com/',
-    'https://evil.com\\@dev.ironforged.dev/',
-    'https://ironforged.dev/',
-    'https://dev-api.ironforged.dev/',
+    'https://evil.com\\@ironforged.dev/',
+    'https://dev.ironforged.dev/',
+    'https://api.ironforged.dev/',
     'file:///etc/passwd',
     'not a url',
     '',
@@ -125,14 +126,14 @@ describe('buildPreviewUri', () => {
   const PREFIX = 'vscode://example.preview/preview?url=';
 
   it('refuses without a configured prefix', () => {
-    expect(() => buildPreviewUri('https://dev.ironforged.dev/staff', 'tok', '')).toThrow(
+    expect(() => buildPreviewUri('https://ironforged.dev/staff', 'tok', '')).toThrow(
       /DEV_LOGIN_PREVIEW_URI/,
     );
   });
 
   it('encodes the target with auth_token inside the url parameter', () => {
-    const uri = buildPreviewUri('https://dev.ironforged.dev/staff?a=1&b=2#top', 'tok.en-1', PREFIX);
-    expect(uri.startsWith(PREFIX + 'https%3A%2F%2Fdev.')).toBe(true);
+    const uri = buildPreviewUri('https://ironforged.dev/staff?a=1&b=2#top', 'tok.en-1', PREFIX);
+    expect(uri.startsWith(PREFIX + 'https%3A%2F%2Fironforged.dev')).toBe(true);
     const query = uri.slice(uri.indexOf('?') + 1);
     // One parameter only: the target's own & and the token are all encoded inside it.
     expect(query).not.toContain('&');
@@ -275,8 +276,24 @@ describe('runDevLogin success', () => {
       },
     });
     await runDevLogin(h.opts);
-    expect(asked).toBe('https://dev-api.ironforged.dev/auth/me');
+    expect(asked).toBe('https://api.ironforged.dev/auth/me');
   });
+
+  it('passes the Cloudflare Access service token to the staging API', async () => {
+    const h = harness();
+    await runDevLogin(h.opts);
+    expect(h.headers[0]['CF-Access-Client-Id']).toBe('access-id');
+    expect(h.headers[0]['CF-Access-Client-Secret']).toBe('access-secret');
+  });
+
+  it.each(['CF_ACCESS_CLIENT_ID', 'CF_ACCESS_CLIENT_SECRET'])(
+    'refuses before touching D1 when %s is missing',
+    async (name) => {
+      const h = harness({ env: { [name]: undefined } });
+      expect(await fails(h.opts)).toMatch(/CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET/);
+      expect(h.calls).toEqual([]);
+    },
+  );
 
   it('prints only the url, the RSN and the expiry', async () => {
     const h = harness();
@@ -366,7 +383,7 @@ describe('runDevLogin failed checks remove the session and never open', () => {
   it('says the session went, once, on every other failure', async () => {
     const bad = harness({ me: json({}, 500) });
     expect(await fails(bad.opts)).toBe(
-      'Unexpected reply from https://dev-api.ironforged.dev/auth/me (status 500). Session removed.',
+      'Unexpected reply from https://api.ironforged.dev/auth/me (status 500). Session removed.',
     );
     const net = harness({
       me: () => {
@@ -374,7 +391,7 @@ describe('runDevLogin failed checks remove the session and never open', () => {
       },
     });
     expect(await fails(net.opts)).toBe(
-      'Could not read https://dev-api.ironforged.dev/auth/me (status none). Session removed.',
+      'Could not read https://api.ironforged.dev/auth/me (status none). Session removed.',
     );
     const open = harness({ openError: true });
     expect(await fails(open.opts)).toBe(

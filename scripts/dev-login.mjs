@@ -1,6 +1,6 @@
 /**
  * Mints a 12-hour staging session for DEV_LOGIN_RSN and opens the URL in Agent Cockpit's Preview.
- * Usage: npm run dev-login:doppler -- https://dev.ironforged.dev/staff
+ * Usage: npm run dev-login:doppler -- https://ironforged.dev/staff
  * Staging only, and it never prints the token. See dev-login-lib.mjs.
  */
 import { spawnSync } from 'node:child_process';

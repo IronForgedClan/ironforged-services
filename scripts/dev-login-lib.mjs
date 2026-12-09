@@ -8,7 +8,7 @@ import { createJWT, generateUUID, hashString } from '../src/utils/jwt.js';
 export const STAGING_CONFIG = 'stg';
 
 const D1_COMMAND = 'npx wrangler d1 execute auth-db-dev --env staging --remote --json';
-const AUTH_ME_URL = 'https://dev-api.ironforged.dev/auth/me';
+const AUTH_ME_URL = 'https://api.ironforged.dev/auth/me';
 const SESSION_MS = 12 * 60 * 60 * 1000;
 const USER_AGENT = 'dev-login';
 const USAGE = 'Usage: npm run dev-login:doppler -- <url>';
@@ -23,7 +23,7 @@ export function isAllowedTarget(raw) {
     return false;
   }
   if (url.username || url.password) return false;
-  if (url.protocol === 'https:') return url.hostname === 'dev.ironforged.dev' && url.port === '';
+  if (url.protocol === 'https:') return url.hostname === 'ironforged.dev' && url.port === '';
   return url.protocol === 'http:' && url.hostname === 'localhost';
 }
 
@@ -71,7 +71,7 @@ export async function runDevLogin({ args, env, d1, fetch, openUrl, log, now = Da
   if (args.length !== 1) throw new Error(USAGE);
   const [target] = args;
   if (!isAllowedTarget(target)) {
-    throw new Error(`Refused: only https://dev.ironforged.dev and http://localhost. ${USAGE}`);
+    throw new Error(`Refused: only https://ironforged.dev and http://localhost. ${USAGE}`);
   }
   if (env.ENVIRONMENT && env.ENVIRONMENT !== 'staging') {
     throw new Error(`Refused: ENVIRONMENT is ${env.ENVIRONMENT}, not staging.`);
@@ -81,6 +81,11 @@ export async function runDevLogin({ args, env, d1, fetch, openUrl, log, now = Da
   }
   if (!env.JWT_SECRET)
     throw new Error(`JWT_SECRET is not in the Doppler ${STAGING_CONFIG} config.`);
+  // Staging sits behind Cloudflare Access; the service token lets this script through.
+  if (!env.CF_ACCESS_CLIENT_ID || !env.CF_ACCESS_CLIENT_SECRET)
+    throw new Error(
+      `CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET are not in the Doppler ${STAGING_CONFIG} config.`,
+    );
   if (!env.DEV_LOGIN_PREVIEW_URI)
     throw new Error('Set DEV_LOGIN_PREVIEW_URI to the preview link prefix (ends with ?url=).');
   const rsn = env.DEV_LOGIN_RSN;
@@ -128,7 +133,13 @@ export async function runDevLogin({ args, env, d1, fetch, openUrl, log, now = Da
   let status;
   try {
     token = await createJWT({ sub: discordId, sid: sessionId, exp }, env.JWT_SECRET);
-    const res = await fetch(AUTH_ME_URL, { headers: { Authorization: `Bearer ${token}` } });
+    const res = await fetch(AUTH_ME_URL, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'CF-Access-Client-Id': env.CF_ACCESS_CLIENT_ID,
+        'CF-Access-Client-Secret': env.CF_ACCESS_CLIENT_SECRET,
+      },
+    });
     status = res.status;
     me = status === 401 ? null : await res.json();
   } catch {
