@@ -99,6 +99,9 @@ export async function handleAdminRoutes(request, env, url) {
         outbound: activity?.outbound ?? null,
         crons: activity?.crons ?? null,
         plugins: activity?.plugins ?? null,
+        hourly: activity?.hourly ?? null,
+        lastRan: activity?.lastRan ?? null,
+        sheetWrites: activity?.sheetWrites ?? null,
       });
       healthBoardCache = { at: now, value: board };
       return json({ ...board, cached: false });

@@ -10,7 +10,8 @@ import { siteHosts } from './siteDomain.js';
 /**
  * @typedef {{ id: string, group: 'api' | 'site' | 'service' | 'outside', label: string,
  *   env?: 'prod' | 'staging', status: HealthStatus, version?: string | null, detail?: string,
- *   latencyMs?: number }} HealthRow
+ *   latencyMs?: number, history?: Array<{ t: string, status: HealthStatus }>, spark?: number[],
+ *   lastRunAt?: string, nextDueAt?: string }} HealthRow
  */
 
 const PROBE_TIMEOUT_MS = 6000;
@@ -22,6 +23,25 @@ const CRON_JOBS = [
   ['attendance_name_sync', 'Attendance name sync cron'],
   ['forge_heat', 'Forge Heat cron'],
 ];
+
+const HOUR_MS = 3600e3;
+/** A cron may run this long past its cadence before the board calls it late. */
+const CRON_GRACE_MS = 10 * 60e3;
+
+/**
+ * How often each cron records a `ran` tick. The Worker fires every minute (index.js `scheduled`);
+ * what matters is how often the job itself does work.
+ */
+export const CRON_CADENCE_MS = {
+  // index.js:164 runs it on every tick and runSheetMirrorCron (routes/clan/sheets.js:207) never skips.
+  sheet_mirror: 60e3,
+  // index.js:167 runs it on every tick; only an overlap/no-key skip is recorded as `skipped`.
+  ironforged_mirror: 60e3,
+  // attendanceNameSync.js:24 CRON_INTERVAL_MS (24 h), checked at :368.
+  attendance_name_sync: 24 * HOUR_MS,
+  // forgeHeatSync.js:33 REFRESH_INTERVAL_MS (6 h), checked at :253 and :260.
+  forge_heat: 6 * HOUR_MS,
+};
 
 /** Outside services the clan features use, in display order (metrics name → label). */
 const OUTSIDE = [
@@ -94,6 +114,49 @@ async function probe(fetchImpl, url) {
   }
 }
 
+/**
+ * 24 hourly cells, oldest to newest, keyed `YYYY-MM-DDTHH` (UTC) like the activity queries.
+ * Hours with no entries are `idle`.
+ *
+ * @param {Array<{ t: string }>} entries
+ * @param {number} now
+ * @param {(hourEntries: any[]) => HealthStatus} rate
+ * @returns {Array<{ t: string, status: HealthStatus }>}
+ */
+function strip(entries, now, rate) {
+  const top = Math.floor(now / HOUR_MS) * HOUR_MS;
+  return Array.from({ length: 24 }, (_, i) => {
+    const t = new Date(top - (23 - i) * HOUR_MS).toISOString().slice(0, 13);
+    const mine = entries.filter((e) => e.t === t);
+    return { t, status: mine.length ? rate(mine) : 'idle' };
+  });
+}
+
+/** 24 hourly p50 values, oldest to newest; missing hours are 0. */
+const sparkOf = (latency, now) =>
+  strip(latency, now, () => 'ok').map(({ t }) => latency.find((l) => l.t === t)?.p50 || 0);
+
+/** @param {any[]} mine @param {(e: any) => boolean} pred */
+const countOf = (mine, pred) => mine.filter(pred).reduce((sum, e) => sum + Number(e.n || 0), 0);
+
+/** One hour of outbound calls: any 429 degrades, all failures is down. */
+function rateCalls(mine) {
+  const calls = countOf(mine, () => true);
+  if (calls === 0) return 'idle';
+  if (countOf(mine, (e) => e.bucket === '5xx' || e.bucket === 'error') === calls) return 'down';
+  return countOf(mine, (e) => e.bucket === '429') > 0 ? 'degraded' : 'ok';
+}
+
+/** One hour of cron ticks: all errors is down, some is degraded. */
+function rateTicks(mine) {
+  const total = countOf(mine, () => true);
+  const failed = countOf(mine, (e) => e.outcome === 'error');
+  if (total === 0) return 'idle';
+  return failed === total ? 'down' : failed > 0 ? 'degraded' : 'ok';
+}
+
+const SEVERITY = { idle: 0, ok: 1, degraded: 2, down: 3 };
+
 /** @param {Awaited<ReturnType<typeof probe>>} p */
 const failText = (p) => p.error || `http ${p.httpStatus}`;
 
@@ -105,9 +168,11 @@ const NOT_CONFIGURED = { ok: false, httpStatus: null, body: null, error: 'not co
  * One row per outside service from 24h outbound buckets (`2xx`, `4xx`, `429`, `5xx`, `error`).
  *
  * @param {Array<{ service: string, bucket: string, n: number }>} buckets
+ * @param {Array<{ t: string, service: string, bucket: string, n: number }> | null} [hourly]
+ * @param {number} [now]
  * @returns {HealthRow[]}
  */
-export function outboundRows(buckets) {
+export function outboundRows(buckets, hourly = null, now = Date.now()) {
   return OUTSIDE.map(([service, label]) => {
     const mine = buckets.filter((b) => b.service === service);
     const count = (pred) => mine.filter(pred).reduce((sum, b) => sum + Number(b.n || 0), 0);
@@ -122,18 +187,37 @@ export function outboundRows(buckets) {
     const parts = calls === 0 ? ['no calls in 24h'] : [`${calls} calls`];
     if (limited) parts.push(`${limited} rate-limited`);
     if (failed) parts.push(`${failed} failed`);
-    return { id: `outside-${service}`, group: 'outside', label, status, detail: parts.join(' · ') };
+    /** @type {HealthRow} */
+    const row = {
+      id: `outside-${service}`,
+      group: 'outside',
+      label,
+      status,
+      detail: parts.join(' · '),
+    };
+    if (hourly) {
+      row.history = strip(
+        hourly.filter((h) => h.service === service),
+        now,
+        rateCalls,
+      );
+    }
+    return row;
   });
 }
 
 /**
  * One row per registered cron from 24h tick counts (`ran`, `skipped`, `error`).
- * No ticks is idle: staging runs no crons, and `CRONS_ENABLED` can switch them off.
+ * No ticks is idle: staging runs no crons, and `CRONS_ENABLED` can switch them off. A job's last
+ * `ran` tick, when known, also rates it against its cadence: late is degraded, twice late is down.
  *
  * @param {Array<{ job: string, outcome: string, n: number }>} ticks
+ * @param {{ lastRan?: Array<{ job: string, at: string }> | null,
+ *   hourly?: Array<{ t: string, job: string, outcome: string, n: number }> | null,
+ *   now?: number }} [extra]
  * @returns {HealthRow[]}
  */
-export function cronRows(ticks) {
+export function cronRows(ticks, { lastRan = null, hourly = null, now = Date.now() } = {}) {
   return CRON_JOBS.map(([job, label]) => {
     const mine = ticks.filter((t) => t.job === job);
     const total = mine.reduce((sum, t) => sum + Number(t.n || 0), 0);
@@ -145,7 +229,26 @@ export function cronRows(ticks) {
       total === 0 ? 'idle' : failed === total ? 'down' : failed > 0 ? 'degraded' : 'ok';
     const detail =
       total === 0 ? 'no ticks in 24h' : `${total} ticks${failed ? ` · ${failed} failed` : ''}`;
-    return { id: `cron-${job}`, group: 'service', label, status, detail };
+    /** @type {HealthRow} */
+    const row = { id: `cron-${job}`, group: 'service', label, status, detail };
+    const at = lastRan?.find((r) => r.job === job)?.at;
+    if (at) {
+      const ranAt = Date.parse(at);
+      const late = CRON_CADENCE_MS[job] + CRON_GRACE_MS;
+      const age = now - ranAt;
+      const overdue = age <= late ? 'ok' : age <= 2 * late ? 'degraded' : 'down';
+      if (SEVERITY[overdue] > SEVERITY[row.status]) row.status = overdue;
+      row.lastRunAt = new Date(ranAt).toISOString();
+      row.nextDueAt = new Date(ranAt + CRON_CADENCE_MS[job]).toISOString();
+    }
+    if (hourly) {
+      row.history = strip(
+        hourly.filter((h) => h.job === job),
+        now,
+        rateTicks,
+      );
+    }
+    return row;
   });
 }
 
@@ -167,18 +270,76 @@ function pluginRow(buckets) {
   return { id: 'plugins', group: 'service', label: 'Plugin endpoints', status, detail };
 }
 
+/** Numeric dotted-version compare: positive when a is newer than b. */
+const compareVersions = (a, b) => {
+  const [x, y] = [a, b].map((v) => String(v).split('.').map(Number));
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] || 0) - (y[i] || 0);
+    if (d) return d;
+  }
+  return 0;
+};
+
+/**
+ * Calendar sheet write health from the newest `Active` sheet write (its first row is the header,
+ * not an event).
+ *
+ * @param {Array<{ sheet: string, ok: boolean, rows: number, at: string }>} writes
+ * @param {'prod' | 'staging'} self
+ * @param {number} now
+ * @returns {HealthRow}
+ */
+function calendarSheetRow(writes, self, now) {
+  const newest = writes
+    .filter((w) => w.sheet === 'Active')
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
+  /** @type {HealthRow} */
+  const row = { id: 'calendar-sheet', group: 'service', label: 'Calendar sheet', status: 'idle' };
+  if (!newest) {
+    return { ...row, status: self === 'staging' ? 'idle' : 'down', detail: 'no writes in 24h' };
+  }
+  const age = now - Date.parse(newest.at);
+  /** @type {HealthStatus} */
+  let status = 'down';
+  if (age < 3 * HOUR_MS) status = newest.ok ? 'ok' : 'degraded';
+  else if (age <= 6 * HOUR_MS) status = 'degraded';
+  const what = newest.ok ? `wrote ${Math.max(0, newest.rows - 1)} events` : 'last write failed';
+  return {
+    ...row,
+    status: self === 'staging' ? 'idle' : status,
+    detail: `${what} · ${ago(age)} ago`,
+  };
+}
+
 /**
  * @param {Record<string, any>} env
  * @param {{ selfHealth: any, fetchImpl?: typeof fetch,
  *   outbound: Array<{ service: string, bucket: string, n: number }> | null,
  *   crons?: Array<{ job: string, outcome: string, n: number }> | null,
- *   plugins?: Array<{ bucket: string, n: number }> | null }} opts
- *   A null (or missing) count list means it couldn't be read; those rows are then left out.
- * @returns {Promise<{ checkedAt: string, environment: 'prod' | 'staging', rows: HealthRow[] }>}
+ *   plugins?: Array<{ bucket: string, n: number }> | null,
+ *   hourly?: { outbound?: any[] | null, crons?: any[] | null,
+ *     latency?: Array<{ t: string, p50: number }> | null } | null,
+ *   lastRan?: Array<{ job: string, at: string }> | null,
+ *   sheetWrites?: Array<{ sheet: string, ok: boolean, rows: number, at: string }> | null,
+ *   now?: number }} opts
+ *   A null (or missing) count list means it couldn't be read; those rows are then left out. A
+ *   null hourly list leaves that row's history or spark off.
+ * @returns {Promise<{ checkedAt: string, environment: 'prod' | 'staging', rows: HealthRow[],
+ *   drift: { prod: string | null, staging: string | null, stagingAhead: boolean } }>}
  */
 export async function buildHealthBoard(
   env,
-  { selfHealth, fetchImpl = fetch, outbound, crons = null, plugins = null },
+  {
+    selfHealth,
+    fetchImpl = fetch,
+    outbound,
+    crons = null,
+    plugins = null,
+    hourly = null,
+    lastRan = null,
+    sheetWrites = null,
+    now = Date.now(),
+  },
 ) {
   const self = env.ENVIRONMENT === 'production' ? 'prod' : 'staging';
   const other = self === 'prod' ? 'staging' : 'prod';
@@ -209,6 +370,7 @@ export async function buildHealthBoard(
       status: statusOf(selfHealth?.status),
       version: selfHealth?.version ?? null,
       detail: apiDetail(selfHealth),
+      ...(hourly?.latency && { spark: sparkOf(hourly.latency, now) }),
     },
     [other]: {
       id: `api-${other}`,
@@ -276,9 +438,18 @@ export async function buildHealthBoard(
       detail: self === 'staging' ? `no sync on staging · ${summary}` : summary,
     });
   }
-  if (crons) rows.push(...cronRows(crons));
+  if (crons) rows.push(...cronRows(crons, { lastRan, hourly: hourly?.crons, now }));
+  if (sheetWrites) rows.push(calendarSheetRow(sheetWrites, self, now));
   if (plugins) rows.push(pluginRow(plugins));
-  if (outbound) rows.push(...outboundRows(outbound));
+  if (outbound) rows.push(...outboundRows(outbound, hourly?.outbound, now));
 
-  return { checkedAt: new Date().toISOString(), environment: self, rows };
+  const prodV = siteProd.body?.version ?? null;
+  const stagingV = siteStaging.body?.version ?? null;
+  const drift = {
+    prod: prodV,
+    staging: stagingV,
+    stagingAhead: Boolean(prodV && stagingV && compareVersions(stagingV, prodV) > 0),
+  };
+
+  return { checkedAt: new Date(now).toISOString(), environment: self, rows, drift };
 }
