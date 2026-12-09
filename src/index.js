@@ -76,8 +76,9 @@ const worker = {
     const paused = maintenanceResponse(request, env);
     if (paused) return withCors(paused, request, env);
 
-    // Rate limiting (skip for health checks): 120 requests per IP per minute.
-    if (!url.pathname.startsWith('/health')) {
+    // Rate limiting (skip for health checks): 120 requests per IP per minute. /v1 is limited per
+    // key inside its gate, so a bot behind one IP gets the v1 envelope rather than this plain 429.
+    if (!url.pathname.startsWith('/health') && !url.pathname.startsWith('/v1/')) {
       const clientIP = request.headers.get('CF-Connecting-IP') || 'unknown';
       const allowed = await checkRateLimit(clientIP, 120, env, ctx);
       if (!allowed) {

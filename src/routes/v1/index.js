@@ -12,10 +12,18 @@ import { checkRateLimit } from '../../utils/auth.js';
 export const V1_ROUTES = [];
 
 /**
+ * Patterns must be disjoint: the first match decides the required scope.
+ *
  * @param {{ path: RegExp, scope: string, handler: (c: { request: Request, env: object, url: URL, client: object, match: RegExpExecArray, ctx: ExecutionContext }) => Promise<Response> }} route
  */
 export function registerV1Route(route) {
   V1_ROUTES.push(route);
+}
+
+/** @param {string} message @returns {Response} 429 envelope with seconds until the next minute. */
+function rateLimited(message) {
+  const retryAfter = 60 - (Math.floor(Date.now() / 1000) % 60);
+  return v1Error('rate_limited', message, 429, { 'Retry-After': String(retryAfter) });
 }
 
 /**
@@ -38,15 +46,19 @@ export async function handleV1Routes(request, env, url, ctx) {
   }
 
   const auth = await authenticateApiKey(env.AUTH_DB, request.headers.get('Authorization'));
-  if (auth.error) return v1Error('unauthorized', 'Missing, invalid or revoked API key', 401);
+  if (auth.error) {
+    // index.js skips its per-IP limiter for /v1, so failed auth is throttled here instead.
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    if (!(await checkRateLimit(`v1-ip:${ip}`, 120, env, ctx))) {
+      return rateLimited('Too many failed authentication attempts');
+    }
+    return v1Error('unauthorized', 'Missing, invalid or revoked API key', 401);
+  }
   const { client } = auth;
   setRequestClient(request, client.name);
 
   if (!(await checkRateLimit(`v1:${client.id}`, 120, env, ctx))) {
-    const retryAfter = String(60 - new Date().getUTCSeconds());
-    return v1Error('rate_limited', 'Rate limit of 120 requests per minute exceeded', 429, {
-      'Retry-After': retryAfter,
-    });
+    return rateLimited('Rate limit of 120 requests per minute exceeded');
   }
 
   for (const route of V1_ROUTES) {
@@ -59,7 +71,8 @@ export async function handleV1Routes(request, env, url, ctx) {
       return await route.handler({ request, env, url, client, match, ctx });
     } catch (err) {
       if (err instanceof V1Error) return v1Error(err.code, err.message, err.status);
-      throw err;
+      console.error('v1 handler error:', err);
+      return v1Error('upstream_unavailable', 'The request could not be completed', 502);
     }
   }
   return v1Error('not_found', 'Not found', 404);
