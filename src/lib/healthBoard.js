@@ -5,6 +5,7 @@
  */
 
 import { siteHosts } from './siteDomain.js';
+import { cronsEnabled } from './flags.js';
 
 /** @typedef {'ok' | 'degraded' | 'down' | 'idle'} HealthStatus */
 /**
@@ -210,17 +211,19 @@ export function outboundRows(buckets, hourly = null, now = Date.now()) {
  * One row per registered cron from 24h tick counts (`ran`, `skipped`, `error`).
  * No ticks is idle: staging runs no crons, and `CRONS_ENABLED` can switch them off. A job's last
  * `ran` tick, when known, also rates it against its cadence: late is degraded, twice late is down.
- * On prod, a job missing from a known `lastRan` (no run in 7 days) is down.
+ * On prod, a job missing from a known `lastRan` (no run in 7 days) is down. None of that applies
+ * while `CRONS_ENABLED` is off (`enabled` false): no ticks are recorded then, so a quiet job is
+ * switched off on purpose, not dead.
  *
  * @param {Array<{ job: string, outcome: string, n: number }>} ticks
  * @param {{ lastRan?: Array<{ job: string, at: string }> | null,
  *   hourly?: Array<{ t: string, job: string, outcome: string, n: number }> | null,
- *   now?: number, self?: 'prod' | 'staging' }} [extra]
+ *   now?: number, self?: 'prod' | 'staging', enabled?: boolean }} [extra]
  * @returns {HealthRow[]}
  */
 export function cronRows(
   ticks,
-  { lastRan = null, hourly = null, now = Date.now(), self = 'staging' } = {},
+  { lastRan = null, hourly = null, now = Date.now(), self = 'staging', enabled = true } = {},
 ) {
   return CRON_JOBS.map(([job, label]) => {
     const mine = ticks.filter((t) => t.job === job);
@@ -236,7 +239,9 @@ export function cronRows(
     /** @type {HealthRow} */
     const row = { id: `cron-${job}`, group: 'service', label, status, detail };
     const at = lastRan?.find((r) => r.job === job)?.at;
-    if (at) {
+    if (!enabled) {
+      if (total === 0) row.detail = 'crons switched off';
+    } else if (at) {
       const ranAt = Date.parse(at);
       const late = CRON_CADENCE_MS[job] + CRON_GRACE_MS;
       const age = now - ranAt;
@@ -444,7 +449,7 @@ export async function buildHealthBoard(
       detail: self === 'staging' ? `no sync on staging · ${summary}` : summary,
     });
   }
-  if (crons) rows.push(...cronRows(crons, { lastRan, hourly: hourly?.crons, now, self }));
+  if (crons) rows.push(...cronRows(crons, { lastRan, hourly: hourly?.crons, now, self, enabled: cronsEnabled(env) }));
   if (sheetWrites) rows.push(calendarSheetRow(sheetWrites, self, now));
   if (plugins) rows.push(pluginRow(plugins));
   if (outbound) rows.push(...outboundRows(outbound, hourly?.outbound, now));

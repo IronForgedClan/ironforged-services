@@ -227,7 +227,7 @@ describe('history strips, overdue crons, calendar sheet, drift', () => {
   const board = (opts, e = env) =>
     buildHealthBoard(e, { selfHealth, fetchImpl: stubFetch({}), outbound: [], now, ...opts });
   const byId = (b) => Object.fromEntries(b.rows.map((r) => [r.id, r]));
-  const prod = { ...env, ENVIRONMENT: 'production' };
+  const prod = { ...env, ENVIRONMENT: 'production', CRONS_ENABLED: 'true' };
 
   it('gives outside rows 24 hourly cells with gaps kept in place', async () => {
     const b = await board({
@@ -299,6 +299,14 @@ describe('history strips, overdue crons, calendar sheet, drift', () => {
     expect(byId(dead)['cron-forge_heat'].status).toBe('down');
     const unknown = await board({ crons: [], lastRan: null }, prod);
     expect(byId(unknown)['cron-forge_heat'].status).toBe('idle');
+  });
+
+  it('leaves prod crons idle when they are switched off on purpose', async () => {
+    const off = await board({ crons: [], lastRan: [] }, { ...prod, CRONS_ENABLED: 'false' });
+    expect(byId(off)['cron-forge_heat']).toMatchObject({
+      status: 'idle',
+      detail: 'crons switched off',
+    });
   });
 
   it('builds cron history from hourly ticks', async () => {

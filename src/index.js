@@ -169,7 +169,7 @@ const worker = {
     ctx.waitUntil(
       runAuditedCron(env, 'attendance_name_sync', () => runAttendanceNameSyncCron(env)),
     );
-    // Returns at once unless today's Forge Heat row is still missing.
+    // Recomputes at most every six hours (REFRESH_INTERVAL_MS); other ticks return at once.
     ctx.waitUntil(runAuditedCron(env, 'forge_heat', () => runForgeHeatCron(env)));
 
     // Sweeping expired rate-limit rows here keeps that D1 write off the request path.
