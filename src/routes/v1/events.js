@@ -9,7 +9,12 @@ registerV1Route({
   scope: 'events:read',
   handler: async ({ env, url }) => {
     const from = parseIsoDate(url.searchParams.get('from'), 'from');
-    const to = parseIsoDate(url.searchParams.get('to'), 'to');
+    const rawTo = url.searchParams.get('to');
+    // A bare date includes that whole day.
+    const to = parseIsoDate(
+      /^\d{4}-\d{2}-\d{2}$/.test(rawTo ?? '') ? `${rawTo}T23:59:59.999Z` : rawTo,
+      'to',
+    );
     const { data } = await getPluginEventsFeed(env);
     // startAt is ISO UTC, so string comparison orders correctly; events without one never match a bound.
     const events = data.events.filter(

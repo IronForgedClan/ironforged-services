@@ -41,8 +41,9 @@ registerV1Route({
   handler: async ({ env }) => {
     const heat = await readLatestForgeHeat(env.EVENT_TRACK_DB);
     if (!heat) throw new V1Error('not_found', 'No Forge Heat reading yet', 404);
-    // sparks name members' activities; that feed is /v1/activity's job.
-    const { sparks: _sparks, ...rest } = heat;
-    return json(rest);
+    // Allow-list: sparks name members' activities (that feed is /v1/activity's job), and a new
+    // member-bearing field must not leak by default.
+    const { heat: value, stage, updatedAt, stale, components, inputs, history } = heat;
+    return json({ heat: value, stage, updatedAt, stale, components, inputs, history });
   },
 });
