@@ -1,7 +1,8 @@
 /**
  * Gate and router for the read-only /v1 bot API. Order: method, public openapi.json, API key,
  * per-key rate limit, route lookup, scope. Area modules (events, attendance, ...) call
- * registerV1Route at import time; /v1/openapi.json is served from src/generated/openapi.json (contract.test.js keeps it in step with V1_ROUTES).
+ * registerV1Route at import time; /v1/openapi.json is served from src/generated/openapi.json,
+ * which contract.test.js keeps in step with V1_ROUTES.
  */
 
 import { authenticateApiKey } from '../../lib/apiClients.js';
