@@ -82,4 +82,9 @@ AGENT_CONTEXT.md
 # Local-only folders
 .planning/
 local-archive/
-.claude/worktrees/
+# AI tool files (agent context lives in the private workspace repo)
+CLAUDE.md
+AGENTS.md
+.claude/
+.cursor/
+.github/copilot-instructions.md
