@@ -63,12 +63,30 @@ and the permission each needs.
 
 `deploy:staging` / `deploy:prod` are the bare `wrangler deploy` calls the Doppler scripts wrap.
 
+## Bot API
+
+A read-only `/v1` API for Discord bots, documented at `/docs` on the API host (for example
+`https://api.ironforged.gg/docs`). The contract is `openapi/v1.yaml`; `npm run openapi:build`
+regenerates `src/generated/openapi.json`, which the Worker serves unauthenticated at
+`/v1/openapi.json` (cached 5 minutes). CI fails on a stale copy, on `redocly lint`, and when a
+registered route and the spec disagree (`src/routes/v1/contract.test.js`).
+
+- Keys are `ifk_...` bearer tokens, issued by staff via `POST /admin/api-clients` and shown once.
+  `DELETE /admin/api-clients/:id` revokes one and answers 404 for an unknown or already revoked id
+  (admin route, not part of the bot spec).
+- Limit: about 120 requests per minute per key, counted per isolate, so approximate.
+- Errors use `{ "error": { "code", "message" } }`; 429 carries `Retry-After`, 502 is
+  `upstream_unavailable`.
+- `GET /v1/attendance/members/{rsn}` returns a bare object; `/v1/metrics/summary` reports
+  `seasonalDrops` and `eventsThisRange` as null when their source failed.
+- `/docs` loads Scalar from jsDelivr, pinned to one version with an SRI hash (`src/routes/docs.js`).
+
 ## CI
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on every push and PR to `dev` and `main`. It
 holds no secrets and deploys nothing.
 
-- **Static analysis:** Prettier check, ESLint, `check:wom`, the import script tests, and a dry-run
+- **Static analysis:** Prettier check, ESLint, `check:wom`, `openapi:check` and `redocly lint`, the import script tests, and a dry-run
   build of the Worker for staging and prod (catches broken lazy imports no test reaches).
 - **Library unit tests:** `src/lib/**` with coverage.
 - **Route integration tests:** `test/` against workerd with local D1/R2.

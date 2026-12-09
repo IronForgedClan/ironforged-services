@@ -1,0 +1,779 @@
+openapi: 3.1.0
+info:
+  title: Iron Forged bot API
+  version: 1.19.0
+  license:
+    name: MIT
+    identifier: MIT
+  summary: Read-only clan data for Discord bots and other tools.
+  description: |
+    A read-only JSON API over Iron Forged clan data. It answers `GET` (and `OPTIONS`) only; any
+    other method returns 405.
+
+    ## Authentication
+
+    Send `Authorization: Bearer ifk_...`. Keys are issued by staff and are shown once. Each key
+    carries scopes; a route needs its scope or the request fails with 403 `forbidden_scope`.
+    A missing, unknown or revoked key is 401 `unauthorized`. Only `/v1/openapi.json` and `/docs`
+    need no key.
+
+    ## Rate limit
+
+    About 120 requests per minute per key. The count is kept per Worker isolate, so treat the
+    limit as approximate rather than exact. Over the limit you get 429 `rate_limited` with a
+    `Retry-After` header (seconds).
+
+    ## Errors
+
+    Every failure is `{ "error": { "code": "...", "message": "..." } }`. `upstream_unavailable`
+    (502) means a source behind the route (applicants sheet, sesh feed, Wise Old Man, Cloudflare
+    analytics) did not answer; retry later.
+
+    ## Lists
+
+    List routes return `{ "data": [...], "next_cursor": "..." | null }`. Pass `limit` (default 50,
+    max 200) and send `next_cursor` back as `cursor` for the next page. Cursors are opaque and
+    only valid on the route that issued them. Times are ISO 8601 UTC. Attendance dates are
+    `YYYY-MM-DD`.
+
+    ## Changes
+
+    - 1.19.0: first release of the bot API (applicants, events, attendance, competitions, Forge
+      Heat, seasonal event, activity feed, metrics summary and status).
+servers:
+  - url: https://api.ironforged.gg
+    description: Production
+  - url: https://api.ironforged.dev
+    description: Staging (behind Cloudflare Access)
+tags:
+  - name: Applicants
+    description: Recruitment applicants.
+  - name: Events
+    description: Clan calendar events.
+  - name: Attendance
+    description: Event attendance.
+  - name: Competitions
+    description: BOTW, SOTW and Forge Heat.
+  - name: Seasonal
+    description: The seasonal event.
+  - name: Activity
+    description: RuneProfile clan feed.
+  - name: Metrics
+    description: Usage totals and service status.
+security:
+  - bearerAuth: []
+paths:
+  /v1/applicants:
+    get:
+      operationId: listApplicants
+      tags: [Applicants]
+      summary: Recruitment applicants
+      description: Rows of the recruitment applicants sheet, cached about a minute.
+      security:
+        - bearerAuth: [applicants:read]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of applicants.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicantList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /v1/events:
+    get:
+      operationId: listEvents
+      tags: [Events]
+      summary: Clan events
+      description: |
+        Events from the sesh calendar, filtered on `startAt`. A bare date in `to` (`2026-12-08`)
+        is inclusive: it includes that whole day.
+      security:
+        - bearerAuth: [events:read]
+      parameters:
+        - name: from
+          in: query
+          description: Earliest start, ISO 8601 date or date-time.
+          schema: { type: string }
+        - name: to
+          in: query
+          description: Latest start, ISO 8601 date or date-time. A bare date includes the whole day.
+          schema: { type: string }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of events.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EventList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /v1/attendance/events:
+    get:
+      operationId: listAttendanceEvents
+      tags: [Attendance]
+      summary: Attendance grouped by event
+      description: One entry per (date, event, host) with the attendee names.
+      security:
+        - bearerAuth: [attendance:read]
+      parameters:
+        - name: since
+          in: query
+          description: Earliest event date. Defaults to 90 days ago.
+          schema: { type: string }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of attendance events.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AttendanceEventList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /v1/attendance/members/{rsn}:
+    get:
+      operationId: getAttendanceMember
+      tags: [Attendance]
+      summary: Attendance count for one member
+      description: Matches the RSN case-insensitively. The body is the object itself, not wrapped in `data`.
+      security:
+        - bearerAuth: [attendance:read]
+      parameters:
+        - name: rsn
+          in: path
+          required: true
+          description: URL-encoded RSN.
+          schema: { type: string }
+      responses:
+        '200':
+          description: The member's attendance.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AttendanceMember' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /v1/competitions/current:
+    get:
+      operationId: getCurrentCompetitions
+      tags: [Competitions]
+      summary: Current BOTW and SOTW
+      description: Active Wise Old Man competitions with the top 10 by gain. Cached on our side.
+      security:
+        - bearerAuth: [competitions:read]
+      responses:
+        '200':
+          description: The current competitions.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Competitions' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /v1/forge-heat:
+    get:
+      operationId: getForgeHeat
+      tags: [Competitions]
+      summary: Latest Forge Heat reading
+      security:
+        - bearerAuth: [competitions:read]
+      responses:
+        '200':
+          description: The latest reading and its recent history.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ForgeHeat' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /v1/seasonal/current:
+    get:
+      operationId: getSeasonalEvent
+      tags: [Seasonal]
+      summary: The active seasonal event
+      description: '`data` is null while no event is visible.'
+      security:
+        - bearerAuth: [seasonal:read]
+      responses:
+        '200':
+          description: The event, or null.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeasonalCurrent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /v1/seasonal/teams:
+    get:
+      operationId: listSeasonalTeams
+      tags: [Seasonal]
+      summary: Published seasonal teams
+      description: Empty while no event is visible.
+      security:
+        - bearerAuth: [seasonal:read]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of teams.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeasonalTeamList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /v1/seasonal/signups:
+    get:
+      operationId: listSeasonalSignups
+      tags: [Seasonal]
+      summary: Seasonal sign-ups
+      description: Empty while no event is visible.
+      security:
+        - bearerAuth: [seasonal:read]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of sign-ups.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeasonalSignupList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /v1/seasonal/standings:
+    get:
+      operationId: listSeasonalStandings
+      tags: [Seasonal]
+      summary: Team standings
+      description: |
+        Teams ordered by completed tiles, then deepest row. Events without a Delve board report
+        0 tiles and only `approvedDrops` carries signal. Empty while no event is visible.
+      security:
+        - bearerAuth: [seasonal:read]
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of standings.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeasonalStandingList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /v1/seasonal/drops:
+    get:
+      operationId: listSeasonalDrops
+      tags: [Seasonal]
+      summary: Approved seasonal drops
+      description: Newest first. Empty while no event is visible.
+      security:
+        - bearerAuth: [seasonal:read]
+      parameters:
+        - name: since
+          in: query
+          description: Earliest drop time. Defaults to 90 days ago.
+          schema: { type: string }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of drops.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeasonalDropList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /v1/activity:
+    get:
+      operationId: listActivity
+      tags: [Activity]
+      summary: Clan activity feed
+      description: The RuneProfile clan feed as last snapshotted (about every 15 minutes), newest first.
+      security:
+        - bearerAuth: [activity:read]
+      parameters:
+        - name: since
+          in: query
+          description: Earliest occurrence, ISO 8601 date or date-time.
+          schema: { type: string }
+        - name: types
+          in: query
+          description: Comma-separated activity types.
+          schema: { type: string }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of activity.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActivityList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /v1/metrics/summary:
+    get:
+      operationId: getMetricsSummary
+      tags: [Metrics]
+      summary: Site and API usage totals
+      description: |
+        `seasonalDrops` and `eventsThisRange` are null when their source failed (null is not
+        zero). `pluginRequests` is computed from a capped sample, so long ranges can undercount.
+      security:
+        - bearerAuth: [metrics:read]
+      parameters:
+        - name: range
+          in: query
+          schema:
+            type: string
+            enum: [24h, 7d, 30d]
+            default: 7d
+      responses:
+        '200':
+          description: The totals for the range.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MetricsSummary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /v1/status:
+    get:
+      operationId: getStatus
+      tags: [Metrics]
+      summary: Service status board
+      security:
+        - bearerAuth: [metrics:read]
+      responses:
+        '200':
+          description: One row per service.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Status' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/UpstreamUnavailable' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: An `ifk_...` key. Each operation lists the scope it needs.
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      description: Page size, 1 to 200.
+      schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+    Cursor:
+      name: cursor
+      in: query
+      description: The `next_cursor` of the previous page of the same route.
+      schema: { type: string }
+  responses:
+    BadRequest:
+      description: A parameter is invalid (`bad_request`).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: Missing, unknown or revoked key (`unauthorized`).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: The key lacks the scope (`forbidden_scope`).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Nothing to return (`not_found`).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    RateLimited:
+      description: Over the per-key limit (`rate_limited`).
+      headers:
+        Retry-After:
+          description: Seconds until the next minute window.
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    UpstreamUnavailable:
+      description: A source behind the route did not answer (`upstream_unavailable`).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - unauthorized
+                - forbidden_scope
+                - rate_limited
+                - not_found
+                - upstream_unavailable
+                - bad_request
+                - method_not_allowed
+            message: { type: string }
+    Applicant:
+      type: object
+      additionalProperties: false
+      required: [row, applicant, referral, ironmanType, reachedOut, reachedOutBy, time, notes]
+      properties:
+        row: { type: integer, description: Sheet row number. }
+        applicant: { type: string }
+        referral: { type: string }
+        ironmanType: { type: string }
+        reachedOut: { type: string }
+        reachedOutBy: { type: string }
+        time: { type: string }
+        notes: { type: string }
+    ApplicantList:
+      type: object
+      additionalProperties: false
+      required: [data, next_cursor]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Applicant' }
+        next_cursor: { type: [string, 'null'] }
+    Event:
+      type: object
+      additionalProperties: false
+      required: [name, description, startAt, endAt, host, location, url]
+      properties:
+        name: { type: string }
+        description: { type: string }
+        startAt: { type: string, description: 'ISO 8601 UTC, or empty when unknown.' }
+        endAt: { type: string, description: 'ISO 8601 UTC, or empty when unknown.' }
+        host: { type: string }
+        location: { type: string }
+        url: { type: string }
+    EventList:
+      type: object
+      additionalProperties: false
+      required: [data, next_cursor]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Event' }
+        next_cursor: { type: [string, 'null'] }
+    AttendanceEvent:
+      type: object
+      additionalProperties: false
+      required: [name, date, host, attendees]
+      properties:
+        name: { type: [string, 'null'] }
+        date: { type: string, format: date }
+        host: { type: [string, 'null'] }
+        attendees:
+          type: array
+          items: { type: string }
+    AttendanceEventList:
+      type: object
+      additionalProperties: false
+      required: [data, next_cursor]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/AttendanceEvent' }
+        next_cursor: { type: [string, 'null'] }
+    AttendanceMember:
+      type: object
+      additionalProperties: false
+      required: [rsn, count, lastAttended]
+      properties:
+        rsn: { type: string }
+        count: { type: integer }
+        lastAttended: { type: string, format: date }
+    Competition:
+      type: object
+      additionalProperties: false
+      required: [id, title, metric, type, startsAt, endsAt, participantCount, top]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        metric: { type: string }
+        type: { type: string }
+        startsAt: { type: string }
+        endsAt: { type: string }
+        participantCount: { type: integer }
+        top:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [rsn, gained]
+            properties:
+              rsn: { type: [string, 'null'] }
+              gained: { type: number }
+    Competitions:
+      type: object
+      additionalProperties: false
+      required: [botw, sotw]
+      properties:
+        botw:
+          type: array
+          items: { $ref: '#/components/schemas/Competition' }
+        sotw:
+          type: array
+          items: { $ref: '#/components/schemas/Competition' }
+    ForgeHeat:
+      type: object
+      additionalProperties: false
+      required: [heat, stage, updatedAt, stale, components, inputs, history]
+      properties:
+        heat: { type: number }
+        stage: { type: string }
+        updatedAt: { type: string }
+        stale: { type: boolean }
+        components:
+          type: object
+          additionalProperties: false
+          required: [participation, effort, achievements]
+          properties:
+            participation: { type: number }
+            effort: { type: number }
+            achievements: { type: number }
+        inputs:
+          type: object
+          additionalProperties: false
+          required: [activeMembers, runeProfileMembers, participants, cappedHours, cappedPoints]
+          properties:
+            activeMembers: { type: number }
+            runeProfileMembers: { type: number }
+            participants: { type: number }
+            cappedHours: { type: number }
+            cappedPoints: { type: number }
+        history:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [date, heat]
+            properties:
+              date: { type: string }
+              heat: { type: number }
+    SeasonalEvent:
+      type: object
+      additionalProperties: false
+      required: [id, name, status, eventType, startsAt, endsAt, signupsOpenAt, signupsCloseAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        status: { type: string }
+        eventType: { type: [string, 'null'] }
+        startsAt: { type: string }
+        endsAt: { type: string }
+        signupsOpenAt: { type: [string, 'null'] }
+        signupsCloseAt: { type: [string, 'null'] }
+    SeasonalCurrent:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          oneOf:
+            - $ref: '#/components/schemas/SeasonalEvent'
+            - type: 'null'
+    SeasonalTeam:
+      type: object
+      additionalProperties: false
+      required: [slot, name, color, members]
+      properties:
+        slot: { type: integer }
+        name: { type: [string, 'null'] }
+        color: { type: [string, 'null'] }
+        members:
+          type: array
+          items: { type: string }
+    SeasonalTeamList:
+      type: object
+      additionalProperties: false
+      required: [data, next_cursor]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/SeasonalTeam' }
+        next_cursor: { type: [string, 'null'] }
+    SeasonalSignup:
+      type: object
+      additionalProperties: false
+      required: [rsn, signedUpAt, group]
+      properties:
+        rsn: { type: string }
+        signedUpAt: { type: string }
+        group:
+          description: Null when the player is not in an accepted group.
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [id, leader]
+              properties:
+                id: { type: string }
+                leader: { type: [string, 'null'] }
+            - type: 'null'
+    SeasonalSignupList:
+      type: object
+      additionalProperties: false
+      required: [data, next_cursor]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/SeasonalSignup' }
+        next_cursor: { type: [string, 'null'] }
+    SeasonalStanding:
+      type: object
+      additionalProperties: false
+      required: [slot, name, color, completedTiles, deepestRow, totalTiles, approvedDrops]
+      properties:
+        slot: { type: integer }
+        name: { type: [string, 'null'] }
+        color: { type: [string, 'null'] }
+        completedTiles: { type: integer }
+        deepestRow: { type: integer }
+        totalTiles: { type: integer }
+        approvedDrops: { type: integer }
+    SeasonalStandingList:
+      type: object
+      additionalProperties: false
+      required: [data, next_cursor]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/SeasonalStanding' }
+        next_cursor: { type: [string, 'null'] }
+    SeasonalDrop:
+      type: object
+      additionalProperties: false
+      required: [id, rsn, boss, item, teamSlot, at, screenshotUrl]
+      properties:
+        id: { type: string }
+        rsn: { type: [string, 'null'] }
+        boss: { type: [string, 'null'] }
+        item: { type: [string, 'null'] }
+        teamSlot: { type: [integer, 'null'] }
+        at: { type: string }
+        screenshotUrl: { type: [string, 'null'] }
+    SeasonalDropList:
+      type: object
+      additionalProperties: false
+      required: [data, next_cursor]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/SeasonalDrop' }
+        next_cursor: { type: [string, 'null'] }
+    Activity:
+      type: object
+      additionalProperties: false
+      required: [type, rsn, occurredAt, data]
+      properties:
+        type: { type: string }
+        rsn: { type: [string, 'null'] }
+        occurredAt: { type: string }
+        data:
+          type: object
+          description: Type-specific details from RuneProfile.
+          additionalProperties: true
+    ActivityList:
+      type: object
+      additionalProperties: false
+      required: [data, next_cursor]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Activity' }
+        next_cursor: { type: [string, 'null'] }
+    MetricsSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - range
+        - visitors
+        - pageViews
+        - apiRequests
+        - apiErrorRate
+        - pluginRequests
+        - seasonalDrops
+        - eventsThisRange
+      properties:
+        range: { type: string, enum: [24h, 7d, 30d] }
+        visitors: { type: integer }
+        pageViews: { type: integer }
+        apiRequests: { type: integer }
+        apiErrorRate: { type: number, description: '5xx share of API requests, 0 to 1.' }
+        pluginRequests: { type: integer }
+        seasonalDrops:
+          type: [integer, 'null']
+          description: Approved drops in the range; null when the count failed.
+        eventsThisRange:
+          type: [integer, 'null']
+          description: Events that started in the range; null when the sesh feed failed.
+    Status:
+      type: object
+      additionalProperties: false
+      required: [checkedAt, rows]
+      properties:
+        checkedAt: { type: string }
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [label, status, version]
+            properties:
+              label: { type: string }
+              status: { type: string, enum: [ok, degraded, down, idle] }
+              version: { type: [string, 'null'] }
