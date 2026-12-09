@@ -120,3 +120,25 @@ export function setRequestClient(request, name) {
 export function getRequestClient(request) {
   return clientNames.get(request) ?? '';
 }
+
+/**
+ * Pages an in-memory list with an offset cursor. The sources behind these lists (sheet, feed,
+ * grouped attendance) are small and cached, so the whole list is read and sliced per request.
+ *
+ * @param {unknown[]} rows
+ * @param {URL} url - Reads `limit` and `cursor`.
+ * @param {string} route - Cursor namespace, e.g. `applicants`.
+ * @returns {Response} `{ data, next_cursor }`
+ * @throws {V1Error} bad_request on a bad limit or cursor.
+ */
+export function pagedList(rows, url, route) {
+  const limit = parseLimit(url.searchParams.get('limit'));
+  const raw = url.searchParams.get('cursor');
+  const offset = raw ? Number(decodeCursor(raw, route).offset) : 0;
+  if (!Number.isInteger(offset) || offset < 0) throw new V1Error('bad_request', 'Invalid cursor');
+  const end = offset + limit;
+  return v1List(
+    rows.slice(offset, end),
+    end < rows.length ? encodeCursor({ route, offset: end }) : null,
+  );
+}
