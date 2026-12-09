@@ -8,12 +8,15 @@ registerV1Route({
   path: /^\/v1\/attendance\/events$/,
   scope: 'attendance:read',
   handler: async ({ env, url }) => {
-    const since = parseIsoDate(url.searchParams.get('since'), 'since');
+    // Default to 90 days so a page request never scans the whole history.
+    const since =
+      parseIsoDate(url.searchParams.get('since'), 'since') ??
+      new Date(Date.now() - 90 * 86_400_000).toISOString();
     // Dates are stored as YYYY-MM-DD, so compare on the day.
     const { results } = await env.ATTENDANCE_DB.prepare(
       'SELECT name, event, date, host FROM attendance WHERE date >= ? ORDER BY date, event, host, name',
     )
-      .bind(since ? since.slice(0, 10) : '')
+      .bind(since.slice(0, 10))
       .all();
     // One attendance row per member per event: group by (date, event, host).
     const events = new Map();

@@ -69,6 +69,7 @@ beforeEach(async () => {
     `CREATE TABLE attendance (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, event TEXT, date TEXT NOT NULL, host TEXT, recorded_at TEXT, recorded_by TEXT)`,
   );
   const ins = att.prepare('INSERT INTO attendance (name, event, date, host) VALUES (?, ?, ?, ?)');
+  ins.run('Alice', 'Old', '2026-01-01', 'Hosty');
   ins.run('Alice', 'Raids', '2026-12-01', 'Hosty');
   ins.run('Bob', 'Raids', '2026-12-01', 'Hosty');
   ins.run('Alice', 'Skilling', '2026-12-05', 'Other');
@@ -115,6 +116,12 @@ describe('events', () => {
     expect(body.data.map((e) => e.name)).toEqual(['B']);
   });
 
+  it('treats a bare-date to as the whole day', async () => {
+    getPluginEventsFeed.mockResolvedValue(feed);
+    const { body } = await get('/v1/events?to=2026-12-05');
+    expect(body.data.map((e) => e.name)).toEqual(['A', 'B']);
+  });
+
   it('rejects bad dates', async () => {
     const { res } = await get('/v1/events?from=2026-02-31');
     expect(res.status).toBe(400);
@@ -133,6 +140,13 @@ describe('attendance', () => {
     expect(later.body.data.map((e) => e.name)).toEqual(['Skilling', 'PvM']);
   });
 
+  it('defaults since to 90 days ago', async () => {
+    const { body } = await get('/v1/attendance/events');
+    expect(body.data.map((e) => e.name)).not.toContain('Old');
+    const all = await get('/v1/attendance/events?since=2026-01-01');
+    expect(all.body.data.map((e) => e.name)).toContain('Old');
+  });
+
   it('pages events', async () => {
     const first = await get('/v1/attendance/events?limit=2');
     expect(first.body.data).toHaveLength(2);
@@ -142,7 +156,7 @@ describe('attendance', () => {
 
   it('counts a member case-insensitively and 404s an unknown one', async () => {
     const { body } = await get('/v1/attendance/members/ALICE');
-    expect(body).toEqual({ rsn: 'Alice', count: 3, lastAttended: '2026-12-07' });
+    expect(body).toEqual({ rsn: 'Alice', count: 4, lastAttended: '2026-12-07' });
     expect((await get('/v1/attendance/members/Nobody')).res.status).toBe(404);
     expect((await get('/v1/attendance/members/Zed%20Zed')).res.status).toBe(404);
   });
@@ -189,11 +203,14 @@ describe('competitions and Forge Heat', () => {
       components: { participation: 1 },
       inputs: { activeMembers: 9 },
       sparks: [{ rsn: 'X' }],
+      someFutureField: { rsn: 'Y' },
       history: [{ date: 'd', heat: 40 }],
     });
     const { body } = await get('/v1/forge-heat');
     expect(body).toMatchObject({ heat: 40, stage: 'warm', history: [{ date: 'd', heat: 40 }] });
-    expect(body.sparks).toBeUndefined();
+    expect(Object.keys(body).sort()).toEqual(
+      ['components', 'heat', 'history', 'inputs', 'stage', 'stale', 'updatedAt'].sort(),
+    );
     readLatestForgeHeat.mockResolvedValueOnce(null);
     expect((await get('/v1/forge-heat')).res.status).toBe(404);
   });
