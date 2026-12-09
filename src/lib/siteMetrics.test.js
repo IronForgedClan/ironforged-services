@@ -155,4 +155,13 @@ describe('loadSiteMetrics drill-down', () => {
     expect(r.errors.routeStatus).toMatch(/500/);
     expect(r.routes).toHaveLength(1);
   });
+
+  it('p99Window is the current window p99, 0 when its query fails', async () => {
+    stub([['AS p99 FROM', [{ p99: '210.4' }]]]);
+    expect((await loadSiteMetrics(menv, { range: '7d', target: 'staging' })).p99Window).toBe(210);
+    stub([['AS p99 FROM', null]]);
+    const r = await loadSiteMetrics(menv, { range: '7d', target: 'staging' });
+    expect(r.p99Window).toBe(0);
+    expect(r.errors.p99Window).toMatch(/500/);
+  });
 });

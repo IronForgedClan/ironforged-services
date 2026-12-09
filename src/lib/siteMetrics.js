@@ -1,6 +1,6 @@
 /**
  * Staff metrics dashboard data (routes/admin.js): Cloudflare analytics plus the Analytics Engine
- * points lib/metrics.js writes. One load is one GraphQL and ten SQL calls to Cloudflare's own API,
+ * points lib/metrics.js writes. One load is one GraphQL and eleven SQL calls to Cloudflare's own API,
  * cached ten minutes by the route. Each panel fails on its own: a missing scope blanks one chart.
  */
 
@@ -163,6 +163,7 @@ export async function loadSiteMetrics(env, opts) {
     latency: [],
     routes: [],
     crons: [],
+    p99Window: 0,
     routeStatus: [],
     cronTimeline: [],
     previous: {
@@ -368,8 +369,15 @@ export async function loadSiteMetrics(env, opts) {
       `SELECT ${tCol}, blob2 AS job, blob3 AS outcome, SUM(_sample_interval) AS n FROM ${ds} WHERE blob1 = 'cron' AND ${aeSince} GROUP BY t, job, outcome ORDER BY t`,
       (r) => ({ t: bucketKey(r.t, hourly), job: r.job, outcome: r.outcome, n: Number(r.n) }),
     ),
+    ae(
+      'p99Window',
+      `SELECT quantileExactWeighted(0.99)(double1, _sample_interval) AS p99 FROM ${ds} WHERE blob1 = 'request' AND ${aeSince}`,
+      (r) => Math.round(Number(r.p99)) || 0,
+    ),
     previous(),
   ]);
+  // `ae` stores rows; the window p99 is the single value.
+  if (Array.isArray(out.p99Window)) out.p99Window = out.p99Window[0] ?? 0;
 
   return out;
 }
