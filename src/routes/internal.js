@@ -6,6 +6,7 @@
 
 import { json, error } from '../utils/response.js';
 import { base64urlEncode } from '../utils/jwt.js';
+import { recordSheetWrite } from '../lib/metrics.js';
 import { lookupSeshHostsFromCache, normalizeSeshDiscordIds } from '../lib/seshAuthorMap.js';
 
 /**
@@ -145,6 +146,9 @@ export async function handleInternalRoutes(request, env, url) {
 
   // POST /internal/sheets/write - Write data to Google Sheets
   if (method === 'POST' && url.pathname === '/internal/sheets/write') {
+    let started = 0;
+    let tab = '';
+    let rowCount = 0;
     try {
       const body = await request.json();
       const { spreadsheet_id, sheet_name, rows, clear_first } = body;
@@ -161,6 +165,9 @@ export async function handleInternalRoutes(request, env, url) {
         );
       }
 
+      started = Date.now();
+      tab = String(sheet_name);
+      rowCount = rows.length;
       const jwt = await createGoogleJWT(
         env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
         env.GOOGLE_PRIVATE_KEY,
@@ -199,12 +206,14 @@ export async function handleInternalRoutes(request, env, url) {
         );
       }
 
+      recordSheetWrite(tab, rowCount, true, Date.now() - started);
       return json({
         success: true,
         updated_cells: result.updatedCells,
         updated_rows: result.updatedRows,
       });
     } catch (err) {
+      if (started) recordSheetWrite(tab, rowCount, false, Date.now() - started);
       return error(err.message, 500);
     }
   }

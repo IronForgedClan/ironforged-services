@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   initMetrics,
   recordCron,
+  recordSheetWrite,
   resetMetricsForTests,
   routeGroup,
   serviceForHost,
@@ -62,5 +63,20 @@ describe('initMetrics', () => {
       ['external', 'Iron Forged', 'score', '429'],
       ['cron', 'forge_heat', 'skipped', ''],
     ]);
+  });
+});
+
+describe('recordSheetWrite', () => {
+  it('writes one sheet_write point with the tab name, outcome, duration and row count', () => {
+    const points = [];
+    initMetrics({ METRICS: { writeDataPoint: (p) => points.push(p) } });
+    recordSheetWrite('Active', 15, true, 820);
+    recordSheetWrite('Active', 3, false, 40);
+    expect(points[0]).toEqual({
+      indexes: ['sheet_write'],
+      blobs: ['sheet_write', 'Active', 'ok', '', ''],
+      doubles: [820, 15],
+    });
+    expect(points[1].blobs[2]).toBe('error');
   });
 });
