@@ -25,23 +25,34 @@ registerV1Route({
     const target = env.ENVIRONMENT === 'production' ? 'prod' : 'staging';
     const sinceMs = Date.now() - METRIC_RANGES[range] * 864e5;
     const since = new Date(sinceMs).toISOString();
-    const [{ data }, drops, feed] = await Promise.all([
+    // seasonalDrops and eventsThisRange are nullable (null = source failed, not zero): Task 7's
+    // OpenAPI schema must mark them nullable. Only the metrics load failing fails the request.
+    const optional = (label, work) =>
+      work.catch((err) => {
+        console.error(`v1 metrics summary: ${label} failed:`, err);
+        return null;
+      });
+    const [{ data }, seasonalDrops, eventsThisRange] = await Promise.all([
       getSiteMetrics(env, { range, target }),
-      env.EVENT_TRACK_DB.prepare(
-        `SELECT COUNT(*) AS n FROM drop_inbox WHERE reviewed_status = 'approved' AND created_at >= ?`,
-      )
-        .bind(since)
-        .first(),
-      getPluginEventsFeed(env),
+      optional(
+        'drops',
+        env.EVENT_TRACK_DB.prepare(
+          `SELECT COUNT(*) AS n FROM drop_inbox WHERE reviewed_status = 'approved' AND created_at >= ?`,
+        )
+          .bind(since)
+          .first()
+          .then((r) => Number(r?.n) || 0),
+      ),
+      optional(
+        'events',
+        getPluginEventsFeed(env).then((feed) => {
+          // startAt is ISO UTC, so string comparison orders correctly.
+          const now = new Date().toISOString();
+          return feed.data.events.filter((e) => e.startAt >= since && e.startAt <= now).length;
+        }),
+      ),
     ]);
-    // startAt is ISO UTC, so string comparison orders correctly.
-    const now = new Date().toISOString();
-    const eventsThisRange = feed.data.events.filter(
-      (e) => e.startAt >= since && e.startAt <= now,
-    ).length;
-    return json(
-      shapeSummary(range, data, { seasonalDrops: Number(drops?.n) || 0, eventsThisRange }),
-    );
+    return json(shapeSummary(range, data, { seasonalDrops, eventsThisRange }));
   },
 });
 

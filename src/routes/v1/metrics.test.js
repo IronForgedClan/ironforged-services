@@ -13,16 +13,20 @@ vi.mock('../../lib/devopsData.js', () => ({
   getSiteMetrics: (...a) => getSiteMetrics(...a),
   getHealthBoard: (...a) => getHealthBoard(...a),
 }));
+let feedFails = false;
 vi.mock('../../lib/pluginEvents.js', () => ({
-  getPluginEventsFeed: async () => ({
-    data: {
-      events: [
-        { startAt: new Date(Date.now() - 3600e3).toISOString() },
-        { startAt: new Date(Date.now() - 40 * 864e5).toISOString() },
-        { startAt: new Date(Date.now() + 864e5).toISOString() },
-      ],
-    },
-  }),
+  getPluginEventsFeed: async () => {
+    if (feedFails) throw new Error('sesh down');
+    return {
+      data: {
+        events: [
+          { startAt: new Date(Date.now() - 3600e3).toISOString() },
+          { startAt: new Date(Date.now() - 40 * 864e5).toISOString() },
+          { startAt: new Date(Date.now() + 864e5).toISOString() },
+        ],
+      },
+    };
+  },
 }));
 
 const { handleV1Routes } = await import('./index.js');
@@ -50,6 +54,7 @@ const get = async (path) => {
 };
 
 beforeEach(async () => {
+  feedFails = false;
   sqlite = new DatabaseSync(':memory:');
   env = {
     AUTH_DB: fakeD1(),
@@ -117,6 +122,22 @@ describe('GET /v1/metrics/summary', () => {
       eventsThisRange: 1,
     });
     expect(getSiteMetrics).toHaveBeenCalledWith(env, { range: '7d', target: 'staging' });
+  });
+
+  it('keeps the other numbers and nulls eventsThisRange when the feed fails', async () => {
+    feedFails = true;
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { res, body } = await get('/v1/metrics/summary?range=7d');
+    expect(res.status).toBe(200);
+    expect(body).toMatchObject({ visitors: 3, apiRequests: 20, eventsThisRange: null });
+  });
+
+  it('nulls seasonalDrops when the D1 count throws', async () => {
+    sqlite.exec('DROP TABLE drop_inbox');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { res, body } = await get('/v1/metrics/summary?range=7d');
+    expect(res.status).toBe(200);
+    expect(body).toMatchObject({ visitors: 3, seasonalDrops: null, eventsThisRange: 1 });
   });
 
   it('defaults to 7d and rejects a bad range', async () => {

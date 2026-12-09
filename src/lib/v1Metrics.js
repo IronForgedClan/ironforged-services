@@ -9,7 +9,7 @@ const sum = (rows, pick = (r) => r.n) =>
 /**
  * @param {string} range 24h | 7d | 30d
  * @param {Record<string, any>} metrics loadSiteMetrics payload
- * @param {{ seasonalDrops: number, eventsThisRange: number }} counts from D1 and the events feed
+ * @param {{ seasonalDrops: number | null, eventsThisRange: number | null }} counts null when its source failed
  */
 export function shapeSummary(range, metrics, counts) {
   // Same sources as the staff KPIs: AE per-bucket request series, zone rows for traffic, and the
@@ -22,6 +22,7 @@ export function shapeSummary(range, metrics, counts) {
     pageViews: sum(metrics.site, (r) => r.pageViews),
     apiRequests,
     apiErrorRate: apiRequests ? errors / apiRequests : 0,
+    // Reads routeStatus, capped at 5000 rows (oldest dropped first), so long ranges can undercount.
     pluginRequests: sum(
       (metrics.routeStatus || []).filter((r) => String(r.route).startsWith('/plugins')),
     ),
