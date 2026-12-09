@@ -2,7 +2,7 @@
  * Unit tests for lib/v1.js and the /v1 gate (routes/v1/index.js) against a node:sqlite D1 stand-in.
  */
 import { DatabaseSync } from 'node:sqlite';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApiClient } from './apiClients.js';
 import { decodeCursor, encodeCursor, parseIsoDate, parseLimit, V1Error } from './v1.js';
 import { handleV1Routes, registerV1Route } from '../routes/v1/index.js';
@@ -24,16 +24,23 @@ registerV1Route({
   handler: async () => Response.json({ ok: true }),
 });
 registerV1Route({
+  path: /^\/v1\/boom$/,
+  scope: 'events:read',
+  handler: async () => {
+    throw new Error('secret internals');
+  },
+});
+registerV1Route({
   path: /^\/v1\/bad$/,
   scope: 'events:read',
   handler: async () => parseLimit('abc'),
 });
 
 let env;
-const call = (path, { key, method = 'GET' } = {}) => {
+const call = (path, { key, method = 'GET', ip = '203.0.113.1' } = {}) => {
   const request = new Request(`https://api.example.com${path}`, {
     method,
-    headers: key ? { Authorization: `Bearer ${key}` } : {},
+    headers: { 'CF-Connecting-IP': ip, ...(key ? { Authorization: `Bearer ${key}` } : {}) },
   });
   return handleV1Routes(request, env, new URL(request.url), {
     waitUntil: () => {},
@@ -41,9 +48,15 @@ const call = (path, { key, method = 'GET' } = {}) => {
 };
 const err = async (res) => (await res.json()).error;
 
+// A fixed clock mid-minute so the rate-limit tests cannot straddle a minute boundary; each test
+// gets its own minute because the counters are module-level.
+let clock = Date.UTC(2026, 11, 8, 12, 0, 30);
 beforeEach(() => {
   env = { AUTH_DB: fakeD1() };
+  clock += 60_000;
+  vi.spyOn(Date, 'now').mockReturnValue(clock);
 });
+afterEach(() => vi.restoreAllMocks());
 
 describe('gate', () => {
   it('ignores non-/v1 paths', async () => {
@@ -104,6 +117,30 @@ describe('gate', () => {
   });
 });
 
+describe('gate hardening', () => {
+  it('maps an unexpected handler error to a generic 502 envelope', async () => {
+    const { key } = await createApiClient(env.AUTH_DB, { name: 'bot', scopes: ['events:read'] });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const res = await call('/v1/boom', { key });
+    expect(res.status).toBe(502);
+    const e = await err(res);
+    expect(e.code).toBe('upstream_unavailable');
+    expect(JSON.stringify(e)).not.toContain('secret');
+  });
+
+  it('throttles repeated failed auth per IP with the envelope, not valid keys', async () => {
+    const { key } = await createApiClient(env.AUTH_DB, { name: 'bot', scopes: ['events:read'] });
+    for (let i = 0; i < 120; i++)
+      expect((await call('/v1/ping', { key: 'ifk_bad' })).status).toBe(401);
+    const res = await call('/v1/ping', { key: 'ifk_bad' });
+    expect(res.status).toBe(429);
+    expect(res.headers.get('Retry-After')).toBe('30');
+    expect((await err(res)).code).toBe('rate_limited');
+    // The same IP with a valid key is only subject to the per-key limit.
+    expect((await call('/v1/ping', { key })).status).toBe(200);
+  });
+});
+
 describe('paging helpers', () => {
   it('round-trips a cursor and rejects garbage or another route', () => {
     const c = encodeCursor({ route: 'events', after: 'x' });
@@ -123,5 +160,7 @@ describe('paging helpers', () => {
     expect(parseIsoDate(null, 'from')).toBeNull();
     expect(parseIsoDate('2026-12-01', 'from')).toBe('2026-12-01T00:00:00.000Z');
     expect(() => parseIsoDate('yesterday', 'from')).toThrow(V1Error);
+    expect(() => parseIsoDate('2026-02-31', 'from')).toThrow(V1Error);
+    expect(() => parseIsoDate('2026-02-31T10:00:00Z', 'from')).toThrow(V1Error);
   });
 });

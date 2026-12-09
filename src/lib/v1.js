@@ -98,7 +98,13 @@ export function parseIsoDate(param, name) {
   const ms = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:\d{2})?)?$/.test(param)
     ? Date.parse(param)
     : NaN;
-  if (Number.isNaN(ms)) throw new V1Error('bad_request', `${name} must be an ISO 8601 date`);
+  // Date.parse rolls 2026-02-31 over to March; the calendar day must survive a round trip.
+  const [y, m, d] = param.slice(0, 10).split('-').map(Number);
+  const real = new Date(Date.UTC(y, m - 1, d));
+  const calendarOk =
+    real.getUTCFullYear() === y && real.getUTCMonth() === m - 1 && real.getUTCDate() === d;
+  if (Number.isNaN(ms) || !calendarOk)
+    throw new V1Error('bad_request', `${name} must be an ISO 8601 date`);
   return new Date(ms).toISOString();
 }
 
