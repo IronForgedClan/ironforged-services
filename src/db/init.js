@@ -385,6 +385,7 @@ export async function initClanTables(db) {
 
   // --- Forge Heat ---
   await createForgeHeatTables(db);
+  await createClanActivityTable(db);
 
   // --- Seasonal events ---
 
@@ -670,6 +671,24 @@ export async function createClanAppConfigTable(db) {
     .prepare(
       `CREATE TABLE IF NOT EXISTS clan_app_config (key TEXT PRIMARY KEY, value TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)`,
     )
+    .run();
+}
+
+/**
+ * Creates clan_activity: the RuneProfile clan feed snapshot lib/activitySnapshot.js keeps for
+ * GET /v1/activity. payload_json is the RuneProfile `data` object as received.
+ *
+ * @param {D1Database} db - The EVENT_TRACK_DB binding.
+ * @returns {Promise<void>}
+ */
+export async function createClanActivityTable(db) {
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS clan_activity (id TEXT PRIMARY KEY, type TEXT NOT NULL, rsn TEXT NOT NULL, occurred_at TEXT NOT NULL, payload_json TEXT NOT NULL, stored_at TEXT NOT NULL)`,
+    )
+    .run();
+  await db
+    .prepare(`CREATE INDEX IF NOT EXISTS idx_clan_activity_occurred ON clan_activity (occurred_at)`)
     .run();
 }
 
