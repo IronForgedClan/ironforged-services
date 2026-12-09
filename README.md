@@ -59,7 +59,7 @@ and the permission each needs.
 | `deploy:staging:doppler`, `deploy:prod:doppler`       | Deploy with the token from the `ironforged-ci` Doppler project        |
 | `secrets:staging:doppler`, `secrets:prod:doppler`     | Push the `ironforged-services` Doppler config to the Worker's secrets |
 | `db:schema:staging:doppler`, `db:schema:prod:doppler` | Create the tables on the clan D1s (no-op when they exist)             |
-| `dev-login:doppler`                                   | Mint a 12-hour staging session (staging only)                            |
+| `dev-login:doppler`                                   | Mint a 12-hour staging session (staging only)                         |
 
 `deploy:staging` / `deploy:prod` are the bare `wrangler deploy` calls the Doppler scripts wrap.
 
