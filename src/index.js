@@ -29,6 +29,8 @@ import { cronsEnabled, maintenanceResponse } from './lib/flags.js';
 import { installStagingOutboundGuard } from './lib/stagingOutbound.js';
 import { applyPreview } from './lib/preview.js';
 import { initMetrics, recordRequest } from './lib/metrics.js';
+import { getRequestClient } from './lib/v1.js';
+import { handleV1Routes } from './routes/v1/index.js';
 
 const worker = {
   /**
@@ -115,6 +117,8 @@ const worker = {
         response = await handleSeshRoutes(request, env, url);
       } else if (url.pathname.startsWith('/internal/')) {
         response = await handleInternalRoutes(request, env, url);
+      } else if (url.pathname === '/v1' || url.pathname.startsWith('/v1/')) {
+        response = await handleV1Routes(request, env, url, ctx);
       }
 
       if (response) {
@@ -142,7 +146,13 @@ const worker = {
     initMetrics(env);
     const started = Date.now();
     const response = await worker.route(request, env, ctx);
-    recordRequest(new URL(request.url), request.method, response.status, Date.now() - started);
+    recordRequest(
+      new URL(request.url),
+      request.method,
+      response.status,
+      Date.now() - started,
+      getRequestClient(request),
+    );
     return response;
   },
 

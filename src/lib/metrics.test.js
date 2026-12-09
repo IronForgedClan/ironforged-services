@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   initMetrics,
   recordCron,
+  recordRequest,
   recordSheetWrite,
   resetMetricsForTests,
   routeGroup,
@@ -78,5 +79,16 @@ describe('recordSheetWrite', () => {
       doubles: [820, 15],
     });
     expect(points[1].blobs[2]).toBe('error');
+  });
+});
+
+describe('recordRequest', () => {
+  it('writes the /v1 client as blob6', () => {
+    const writeDataPoint = vi.fn();
+    initMetrics({ METRICS: { writeDataPoint } });
+    recordRequest(new URL('https://api.example.com/v1/events'), 'GET', 200, 5, 'sesh-bot');
+    expect(writeDataPoint.mock.calls[0][0].blobs[5]).toBe('sesh-bot');
+    recordRequest(new URL('https://api.example.com/health'), 'GET', 200, 5);
+    expect(writeDataPoint.mock.calls[1][0].blobs[5]).toBe('');
   });
 });
