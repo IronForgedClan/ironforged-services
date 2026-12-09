@@ -354,7 +354,7 @@ export async function loadSiteMetrics(env, opts) {
     ),
     ae(
       'routeStatus',
-      `SELECT ${tCol}, blob2 AS route, blob4 AS bucket, SUM(_sample_interval) AS n, SUM(_sample_interval * double1) / SUM(_sample_interval) AS avg_ms FROM ${ds} WHERE blob1 = 'request' AND ${aeSince} GROUP BY t, route, bucket ORDER BY t LIMIT 5000`,
+      `SELECT ${tCol}, blob2 AS route, blob4 AS bucket, SUM(_sample_interval) AS n, SUM(_sample_interval * double1) / SUM(_sample_interval) AS avg_ms FROM ${ds} WHERE blob1 = 'request' AND ${aeSince} GROUP BY t, route, bucket ORDER BY t DESC LIMIT 5000`,
       (r) => ({
         t: bucketKey(r.t, hourly),
         route: r.route,
@@ -433,7 +433,7 @@ export async function activityLast24h(env, target) {
       (r) => ({ job: String(r.job), at: isoUtc(r.at) }),
     ),
     optional(
-      `SELECT blob2 AS sheet, blob3 AS outcome, double2 AS rows, timestamp AS at FROM ${ds} WHERE blob1 = 'sheet_write' AND ${day} ORDER BY timestamp DESC LIMIT 20`,
+      `SELECT blob2 AS sheet, blob3 AS outcome, double2 AS rows, timestamp AS at FROM ${ds} WHERE blob1 = 'sheet_write' AND ${day} ORDER BY at DESC LIMIT 20`,
       (r) => ({
         sheet: String(r.sheet),
         ok: r.outcome === 'ok',
