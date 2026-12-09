@@ -1,6 +1,6 @@
 /**
  * Staff metrics dashboard data (routes/admin.js): Cloudflare analytics plus the Analytics Engine
- * points lib/metrics.js writes. One load is one GraphQL and six SQL calls to Cloudflare's own API,
+ * points lib/metrics.js writes. One load is one GraphQL and ten SQL calls to Cloudflare's own API,
  * cached ten minutes by the route. Each panel fails on its own: a missing scope blanks one chart.
  */
 
@@ -136,6 +136,10 @@ export async function loadSiteMetrics(env, opts) {
   const nowIso = now.toISOString().slice(0, 19) + 'Z';
   const sinceDate = since.toISOString().slice(0, 10);
   const today = now.toISOString().slice(0, 10);
+  // Zone rows are fetched for twice the range: the older half is the previous period.
+  const prevSince = new Date(now.getTime() - 2 * days * 864e5);
+  const prevSinceIso = prevSince.toISOString().slice(0, 19) + 'Z';
+  const prevSinceDate = prevSince.toISOString().slice(0, 10);
   const aeUnit = hourly ? 'HOUR' : 'DAY';
   const aeSince = `timestamp >= NOW() - INTERVAL '${days}' DAY`;
   const ds = target.dataset;
@@ -159,6 +163,17 @@ export async function loadSiteMetrics(env, opts) {
     latency: [],
     routes: [],
     crons: [],
+    routeStatus: [],
+    cronTimeline: [],
+    previous: {
+      requests: 0,
+      errors: 0,
+      p99: 0,
+      visitors: 0,
+      pageViews: 0,
+      external: 0,
+      limited: 0,
+    },
     errors,
   };
 
@@ -171,8 +186,8 @@ export async function loadSiteMetrics(env, opts) {
     }
     const zonePart = zone
       ? hourly
-        ? `site: zones(filter: { zoneTag: "${zone}" }) { rows: httpRequests1hGroups(limit: 200, filter: { datetime_geq: "${sinceIso}", datetime_lt: "${nowIso}" }, orderBy: [datetime_ASC]) { dimensions { t: datetime } sum { requests pageViews cachedRequests threats } uniq { uniques } } }`
-        : `site: zones(filter: { zoneTag: "${zone}" }) { rows: httpRequests1dGroups(limit: 200, filter: { date_geq: "${sinceDate}", date_leq: "${today}" }, orderBy: [date_ASC]) { dimensions { t: date } sum { requests pageViews cachedRequests threats } uniq { uniques } } }`
+        ? `site: zones(filter: { zoneTag: "${zone}" }) { rows: httpRequests1hGroups(limit: 200, filter: { datetime_geq: "${prevSinceIso}", datetime_lt: "${nowIso}" }, orderBy: [datetime_ASC]) { dimensions { t: datetime } sum { requests pageViews cachedRequests threats } uniq { uniques } } }`
+        : `site: zones(filter: { zoneTag: "${zone}" }) { rows: httpRequests1dGroups(limit: 200, filter: { date_geq: "${prevSinceDate}", date_leq: "${today}" }, orderBy: [date_ASC]) { dimensions { t: date } sum { requests pageViews cachedRequests threats } uniq { uniques } } }`
       : '';
     const workerDims = hourly ? 't: datetimeHour' : 't: date';
     const workerOrder = hourly ? 'datetimeHour_ASC' : 'date_ASC';
@@ -194,8 +209,14 @@ export async function loadSiteMetrics(env, opts) {
       const siteError = errorFor(gqlErrors, 'site');
       if (siteError) errors.site = siteError;
       for (const row of data?.viewer?.site?.[0]?.rows || []) {
+        const t = bucketKey(row.dimensions.t, hourly);
+        if (t < bucketKey(hourly ? sinceIso : sinceDate, hourly)) {
+          out.previous.visitors += row.uniq.uniques;
+          out.previous.pageViews += row.sum.pageViews;
+          continue;
+        }
         out.site.push({
-          t: bucketKey(row.dimensions.t, hourly),
+          t,
           requests: row.sum.requests,
           pageViews: row.sum.pageViews,
           cached: row.sum.cachedRequests,
@@ -252,6 +273,36 @@ export async function loadSiteMetrics(env, opts) {
       errors[key] = err instanceof Error ? err.message : String(err);
     }
   };
+  const aePrev = `timestamp >= NOW() - INTERVAL '${2 * days}' DAY AND timestamp < NOW() - INTERVAL '${days}' DAY`;
+  // Totals for the equal-length window before this one; zone visitors are added by `cf` above.
+  const previous = async () => {
+    try {
+      const [totals, [latency]] = await Promise.all([
+        aeSql(
+          env,
+          `SELECT blob1 AS kind, blob4 AS bucket, SUM(_sample_interval) AS n FROM ${ds} WHERE blob1 IN ('request', 'external') AND ${aePrev} GROUP BY kind, bucket`,
+        ),
+        aeSql(
+          env,
+          `SELECT quantileExactWeighted(0.99)(double1, _sample_interval) AS p99 FROM ${ds} WHERE blob1 = 'request' AND ${aePrev}`,
+        ),
+      ]);
+      const p = out.previous;
+      for (const r of totals) {
+        const n = Number(r.n) || 0;
+        if (r.kind === 'request') {
+          p.requests += n;
+          if (r.bucket === '5xx') p.errors += n;
+        } else {
+          p.external += n;
+          if (r.bucket === '429') p.limited += n;
+        }
+      }
+      p.p99 = Math.round(Number(latency?.p99)) || 0;
+    } catch (err) {
+      errors.previous = err instanceof Error ? err.message : String(err);
+    }
+  };
   const tCol = `toStartOfInterval(timestamp, INTERVAL '1' ${aeUnit}) AS t`;
 
   await Promise.all([
@@ -263,12 +314,13 @@ export async function loadSiteMetrics(env, opts) {
     ),
     ae(
       'externalFeatures',
-      `SELECT blob2 AS service, blob3 AS feature, SUM(_sample_interval) AS n, SUM(_sample_interval * double1) / SUM(_sample_interval) AS avg_ms FROM ${ds} WHERE blob1 = 'external' AND ${aeSince} GROUP BY service, feature ORDER BY n DESC LIMIT 30`,
+      `SELECT blob2 AS service, blob3 AS feature, SUM(_sample_interval) AS n, SUM(_sample_interval * double1) / SUM(_sample_interval) AS avg_ms, SUM(IF(blob4 = '429', _sample_interval, 0)) AS limited FROM ${ds} WHERE blob1 = 'external' AND ${aeSince} GROUP BY service, feature ORDER BY n DESC LIMIT 30`,
       (r) => ({
         service: r.service,
         feature: r.feature,
         n: Number(r.n),
         avgMs: Math.round(Number(r.avg_ms)),
+        limited: Number(r.limited) || 0,
       }),
     ),
     ae(
@@ -300,6 +352,23 @@ export async function loadSiteMetrics(env, opts) {
         avgMs: Math.round(Number(r.avg_ms)),
       }),
     ),
+    ae(
+      'routeStatus',
+      `SELECT ${tCol}, blob2 AS route, blob4 AS bucket, SUM(_sample_interval) AS n, SUM(_sample_interval * double1) / SUM(_sample_interval) AS avg_ms FROM ${ds} WHERE blob1 = 'request' AND ${aeSince} GROUP BY t, route, bucket ORDER BY t LIMIT 5000`,
+      (r) => ({
+        t: bucketKey(r.t, hourly),
+        route: r.route,
+        bucket: r.bucket,
+        n: Number(r.n),
+        avgMs: Math.round(Number(r.avg_ms)),
+      }),
+    ),
+    ae(
+      'cronTimeline',
+      `SELECT ${tCol}, blob2 AS job, blob3 AS outcome, SUM(_sample_interval) AS n FROM ${ds} WHERE blob1 = 'cron' AND ${aeSince} GROUP BY t, job, outcome ORDER BY t`,
+      (r) => ({ t: bucketKey(r.t, hourly), job: r.job, outcome: r.outcome, n: Number(r.n) }),
+    ),
+    previous(),
   ]);
 
   return out;

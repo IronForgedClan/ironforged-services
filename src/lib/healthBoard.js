@@ -449,7 +449,10 @@ export async function buildHealthBoard(
       detail: self === 'staging' ? `no sync on staging · ${summary}` : summary,
     });
   }
-  if (crons) rows.push(...cronRows(crons, { lastRan, hourly: hourly?.crons, now, self, enabled: cronsEnabled(env) }));
+  if (crons)
+    rows.push(
+      ...cronRows(crons, { lastRan, hourly: hourly?.crons, now, self, enabled: cronsEnabled(env) }),
+    );
   if (sheetWrites) rows.push(calendarSheetRow(sheetWrites, self, now));
   if (plugins) rows.push(pluginRow(plugins));
   if (outbound) rows.push(...outboundRows(outbound, hourly?.outbound, now));
