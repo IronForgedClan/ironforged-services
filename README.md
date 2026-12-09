@@ -97,3 +97,5 @@ A fresh database has no tables (the Worker creates them lazily per route), so th
 ## License
 
 MIT
+
+`APPLICANTS_SHEET_ID` (the recruitment applicants Google Sheet, shared read-only with the service account) backs `GET /admin/recruitment/applicants`: super admins, `view_admin` holders and the Recruitment Team role; 503 until the secret is set.
