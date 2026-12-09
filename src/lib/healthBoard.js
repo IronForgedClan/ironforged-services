@@ -210,14 +210,18 @@ export function outboundRows(buckets, hourly = null, now = Date.now()) {
  * One row per registered cron from 24h tick counts (`ran`, `skipped`, `error`).
  * No ticks is idle: staging runs no crons, and `CRONS_ENABLED` can switch them off. A job's last
  * `ran` tick, when known, also rates it against its cadence: late is degraded, twice late is down.
+ * On prod, a job missing from a known `lastRan` (no run in 7 days) is down.
  *
  * @param {Array<{ job: string, outcome: string, n: number }>} ticks
  * @param {{ lastRan?: Array<{ job: string, at: string }> | null,
  *   hourly?: Array<{ t: string, job: string, outcome: string, n: number }> | null,
- *   now?: number }} [extra]
+ *   now?: number, self?: 'prod' | 'staging' }} [extra]
  * @returns {HealthRow[]}
  */
-export function cronRows(ticks, { lastRan = null, hourly = null, now = Date.now() } = {}) {
+export function cronRows(
+  ticks,
+  { lastRan = null, hourly = null, now = Date.now(), self = 'staging' } = {},
+) {
   return CRON_JOBS.map(([job, label]) => {
     const mine = ticks.filter((t) => t.job === job);
     const total = mine.reduce((sum, t) => sum + Number(t.n || 0), 0);
@@ -240,6 +244,8 @@ export function cronRows(ticks, { lastRan = null, hourly = null, now = Date.now(
       if (SEVERITY[overdue] > SEVERITY[row.status]) row.status = overdue;
       row.lastRunAt = new Date(ranAt).toISOString();
       row.nextDueAt = new Date(ranAt + CRON_CADENCE_MS[job]).toISOString();
+    } else if (lastRan && self === 'prod') {
+      row.status = 'down';
     }
     if (hourly) {
       row.history = strip(
@@ -438,7 +444,7 @@ export async function buildHealthBoard(
       detail: self === 'staging' ? `no sync on staging · ${summary}` : summary,
     });
   }
-  if (crons) rows.push(...cronRows(crons, { lastRan, hourly: hourly?.crons, now }));
+  if (crons) rows.push(...cronRows(crons, { lastRan, hourly: hourly?.crons, now, self }));
   if (sheetWrites) rows.push(calendarSheetRow(sheetWrites, self, now));
   if (plugins) rows.push(pluginRow(plugins));
   if (outbound) rows.push(...outboundRows(outbound, hourly?.outbound, now));

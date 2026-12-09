@@ -294,6 +294,13 @@ describe('history strips, overdue crons, calendar sheet, drift', () => {
     expect(byId(b)['cron-forge_heat'].status).toBe('idle');
   });
 
+  it('calls a prod cron down when it has not run in 7 days, but only if lastRan is known', async () => {
+    const dead = await board({ crons: [], lastRan: [] }, prod);
+    expect(byId(dead)['cron-forge_heat'].status).toBe('down');
+    const unknown = await board({ crons: [], lastRan: null }, prod);
+    expect(byId(unknown)['cron-forge_heat'].status).toBe('idle');
+  });
+
   it('builds cron history from hourly ticks', async () => {
     const b = await board({
       crons: [{ job: 'forge_heat', outcome: 'ran', n: 2 }],
