@@ -156,6 +156,23 @@ async function fetchLiveBotwSotw(env) {
 }
 
 /**
+ * Active BOTW/SOTW competitions through the isolate + D1 cache shared by the site route and /v1.
+ *
+ * @param {Record<string, any>} env
+ * @returns {Promise<{ data: { botw: object[], sotw: object[], groupId: number } }>}
+ */
+export function getBotwSotw(env) {
+  return cachedJsonResponse({
+    memory: botwSotwCache,
+    memoryTtlMs: BOTW_SOTW_MEMORY_TTL_MS,
+    db: env.EVENT_TRACK_DB,
+    key: `osrs:wom:botw-sotw:${WOM_GROUP_ID}`,
+    d1TtlMs: BOTW_SOTW_D1_TTL_MS,
+    produce: () => fetchLiveBotwSotw(env),
+  });
+}
+
+/**
  * OSRS routes. Returns null when no route here matches.
  * @param {Request} request
  * @param {object} env
@@ -279,17 +296,9 @@ export async function handleOsrsRoutes(request, env, url, ctx) {
   if (method === 'GET' && url.pathname === '/osrs/wom/group/botw-sotw') {
     const groupId = url.searchParams.get('id') || String(WOM_GROUP_ID);
     if (groupId !== String(WOM_GROUP_ID)) return error('Only the Iron Forged group is served', 400);
-    const cacheKey = `osrs:wom:botw-sotw:${groupId}`;
 
     try {
-      const { data } = await cachedJsonResponse({
-        memory: botwSotwCache,
-        memoryTtlMs: BOTW_SOTW_MEMORY_TTL_MS,
-        db,
-        key: cacheKey,
-        d1TtlMs: BOTW_SOTW_D1_TTL_MS,
-        produce: () => fetchLiveBotwSotw(env),
-      });
+      const { data } = await getBotwSotw(env);
       return json(data);
     } catch (err) {
       return error(err.message, 500);

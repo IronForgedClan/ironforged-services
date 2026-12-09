@@ -31,6 +31,10 @@ import { applyPreview } from './lib/preview.js';
 import { initMetrics, recordRequest } from './lib/metrics.js';
 import { getRequestClient } from './lib/v1.js';
 import { handleV1Routes } from './routes/v1/index.js';
+import './routes/v1/applicants.js';
+import './routes/v1/events.js';
+import './routes/v1/attendance.js';
+import './routes/v1/competitions.js';
 
 const worker = {
   /**
