@@ -24,19 +24,27 @@ const STATE_KEY = 'activity_snapshot.attempted_at';
 export async function runActivitySnapshotCron(env, now = Date.now()) {
   const db = env.EVENT_TRACK_DB;
   if (!db) return { skipped: true };
-  await createClanAppConfigTable(db);
+  // One atomic statement is both the due check and the stamp: it writes only when the stored time
+  // is at least INTERVAL_MS old (or absent), so overlapping runs cannot both claim. A skipped tick
+  // costs this one statement.
+  const claim = () =>
+    db
+      .prepare(
+        `INSERT INTO clan_app_config (key, value) VALUES (?1, ?2)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value WHERE CAST(clan_app_config.value AS INTEGER) <= ?3`,
+      )
+      .bind(STATE_KEY, String(now), now - INTERVAL_MS)
+      .run();
+  let claimed;
+  try {
+    claimed = await claim();
+  } catch {
+    // First run on a fresh database: the config table does not exist yet.
+    await createClanAppConfigTable(db);
+    claimed = await claim();
+  }
+  if (claimed.meta?.changes !== 1) return { skipped: true };
   await createClanActivityTable(db);
-
-  const state = await db
-    .prepare('SELECT value FROM clan_app_config WHERE key = ?')
-    .bind(STATE_KEY)
-    .first();
-  const last = Number(state?.value);
-  if (Number.isFinite(last) && now - last < INTERVAL_MS) return { skipped: true };
-  await db
-    .prepare('INSERT OR REPLACE INTO clan_app_config (key, value) VALUES (?, ?)')
-    .bind(STATE_KEY, String(now))
-    .run();
 
   let feed;
   try {
