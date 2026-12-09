@@ -270,7 +270,11 @@ describe('history strips, overdue crons, calendar sheet, drift', () => {
     const b = await board(
       {
         crons: [{ job: 'attendance_name_sync', outcome: 'ran', n: 1 }],
-        lastRan: [run('attendance_name_sync', 30), run('forge_heat', 7 * 60), run('sheet_mirror', 49 * 60)],
+        lastRan: [
+          run('attendance_name_sync', 30),
+          run('forge_heat', 7 * 60),
+          run('sheet_mirror', 49 * 60),
+        ],
       },
       prod,
     );
@@ -283,8 +287,14 @@ describe('history strips, overdue crons, calendar sheet, drift', () => {
     expect(r['cron-forge_heat'].status).toBe('degraded');
     expect(r['cron-sheet_mirror'].status).toBe('down');
     // The 24 h job: 25 h is late, 49 h is more than twice late.
-    for (const [hours, status] of [[25, 'degraded'], [49, 'down']]) {
-      const late = await board({ crons: [], lastRan: [run('attendance_name_sync', hours * 60)] }, prod);
+    for (const [hours, status] of [
+      [25, 'degraded'],
+      [49, 'down'],
+    ]) {
+      const late = await board(
+        { crons: [], lastRan: [run('attendance_name_sync', hours * 60)] },
+        prod,
+      );
       expect(byId(late)['cron-attendance_name_sync'].status).toBe(status);
     }
   });
@@ -324,8 +334,11 @@ describe('history strips, overdue crons, calendar sheet, drift', () => {
   });
 
   it('rates the calendar sheet row by newest Active write', async () => {
-    const w = (mins, extra = {}) => [{ sheet: 'Active', ok: true, rows: 15, at: min(mins), ...extra }];
-    const row = async (sheetWrites, e = prod) => byId(await board({ sheetWrites }, e))['calendar-sheet'];
+    const w = (mins, extra = {}) => [
+      { sheet: 'Active', ok: true, rows: 15, at: min(mins), ...extra },
+    ];
+    const row = async (sheetWrites, e = prod) =>
+      byId(await board({ sheetWrites }, e))['calendar-sheet'];
     expect(await row(w(5))).toMatchObject({
       status: 'ok',
       group: 'service',
