@@ -3,6 +3,8 @@
  * Bearer-key authentication. Keys are shown once at creation; only their SHA-256 is stored.
  */
 
+import { createApiClientsTable } from '../db/init.js';
+
 /** The only scopes a client can hold; each /v1 route requires one. */
 export const API_SCOPES = [
   'applicants:read',
@@ -16,6 +18,23 @@ export const API_SCOPES = [
 
 /** last_used_at is rewritten at most this often per client, to keep D1 writes down. */
 const LAST_USED_WRITE_MS = 60_000;
+
+/** Per-binding "table exists" promises; a failed attempt is dropped so the next call retries. */
+const tableReady = new WeakMap();
+
+/** @param {D1Database} db */
+function ensureTable(db) {
+  if (!tableReady.has(db)) {
+    tableReady.set(
+      db,
+      createApiClientsTable(db).catch((err) => {
+        tableReady.delete(db);
+        throw err;
+      }),
+    );
+  }
+  return tableReady.get(db);
+}
 
 /** @param {Uint8Array} bytes @returns {string} base64url without padding */
 function base64url(bytes) {
@@ -70,6 +89,7 @@ export async function createApiClient(db, { name, scopes, createdBy }) {
       },
     );
   }
+  await ensureTable(db);
   const key = generateApiKey();
   const id = crypto.randomUUID();
   const uniqueScopes = [...new Set(scopes)];
@@ -101,6 +121,7 @@ export async function createApiClient(db, { name, scopes, createdBy }) {
 
 /** @param {D1Database} db @returns {Promise<object[]>} newest first, without key hashes. */
 export async function listApiClients(db) {
+  await ensureTable(db);
   const { results } = await db
     .prepare(
       'SELECT id, name, scopes, created_by, created_at, last_used_at, revoked_at FROM api_clients ORDER BY created_at DESC',
@@ -111,6 +132,7 @@ export async function listApiClients(db) {
 
 /** @returns {Promise<boolean>} False when the id is unknown or already revoked. */
 export async function revokeApiClient(db, id) {
+  await ensureTable(db);
   const res = await db
     .prepare('UPDATE api_clients SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL')
     .bind(new Date().toISOString(), id)
@@ -128,6 +150,7 @@ export async function revokeApiClient(db, id) {
 export async function authenticateApiKey(db, authorizationHeader) {
   const match = /^Bearer (ifk_[A-Za-z0-9_-]+)$/.exec(authorizationHeader ?? '');
   if (!match) return { error: 'unauthorized' };
+  await ensureTable(db);
   const row = await db
     .prepare(
       'SELECT id, name, scopes, last_used_at FROM api_clients WHERE key_hash = ? AND revoked_at IS NULL',
