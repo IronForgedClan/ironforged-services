@@ -65,6 +65,19 @@ describe('runActivitySnapshotCron', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
+  it('lets only one of two overlapping runs fetch', async () => {
+    await Promise.all([runActivitySnapshotCron(env, NOW), runActivitySnapshotCron(env, NOW)]);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('costs one statement and no CREATE on a not-due tick', async () => {
+    await runActivitySnapshotCron(env, NOW);
+    const prepare = vi.spyOn(env.EVENT_TRACK_DB, 'prepare');
+    await runActivitySnapshotCron(env, NOW + 60_000);
+    expect(prepare).toHaveBeenCalledTimes(1);
+    expect(prepare.mock.calls[0][0]).not.toMatch(/CREATE/);
+  });
+
   it('does not double a repeated activity', async () => {
     await runActivitySnapshotCron(env, NOW);
     await runActivitySnapshotCron(env, NOW + 15 * 60_000);
