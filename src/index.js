@@ -38,6 +38,7 @@ import './routes/v1/attendance.js';
 import './routes/v1/competitions.js';
 import './routes/v1/seasonal.js';
 import './routes/v1/activity.js';
+import './routes/v1/metrics.js';
 
 const worker = {
   /**
