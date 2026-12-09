@@ -171,7 +171,7 @@ jobs:
       - name: Run route tests (verbose)
         run: |
           mkdir -p tmp
-          npx vitest run test --reporter=default --reporter=verbose --reporter=json --outputFile.json=tmp/vitest-routes.json
+          npx vitest run --dir test --reporter=default --reporter=verbose --reporter=json --outputFile.json=tmp/vitest-routes.json
 
       - name: Write test summary
         if: always()
