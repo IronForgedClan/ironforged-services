@@ -76,7 +76,7 @@
   // GOOGLE (for Sheets integration):
   // - GOOGLE_SERVICE_ACCOUNT_EMAIL: Service account email
   // - GOOGLE_PRIVATE_KEY: Private key (with \n for newlines)
-  // - APPLICANTS_SHEET_ID: recruitment applicants sheet, read-only (GET /admin/recruitment/applicants)
+  // - APPLICANTS_SHEET_ID: recruitment applicants sheet id; read via the public CSV export, no Google credentials (GET /admin/recruitment/applicants)
   //
   // CLOUDFLARE:
   // - CLOUDFLARE_METRICS_TOKEN: read-only analytics token (staff Metrics + Health pages)

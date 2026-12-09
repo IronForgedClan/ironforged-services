@@ -1,12 +1,7 @@
 /**
- * Recruitment applicants, read-only from a Google Sheet. The parser is pure; the reader uses the
- * service account with the readonly scope. Rows are personal data: never log them or put them in errors.
+ * Recruitment applicants, read from the sheet's public CSV export. No Google credential is held, so
+ * nothing here can write to the sheet. Rows are personal data: never log them or put them in errors.
  */
-import {
-  createGoogleJWT,
-  getGoogleAccessToken,
-  getMissingGoogleServiceAccountSecrets,
-} from '../routes/internal.js';
 
 const COLUMNS = {
   applicant: 'applicant',
@@ -23,6 +18,38 @@ const norm = (s) =>
     .trim()
     .replace(/\s+/g, ' ')
     .toLowerCase();
+
+/**
+ * RFC 4180 parser: quoted fields, "" escapes, commas and newlines inside quotes, CRLF or LF.
+ * @param {string} text
+ * @returns {string[][]}
+ */
+export function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c !== '"') field += c;
+      else if (text[i + 1] === '"') field += text[++i];
+      else quoted = false;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') {
+      row.push(field);
+      field = '';
+    } else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else field += c;
+  }
+  if (field || row.length) rows.push([...row, field]);
+  return rows;
+}
 
 /**
  * @param {string[][]} values - Sheet values, header in row 1.
@@ -56,24 +83,21 @@ let cache = { at: 0, value: null };
  * @throws {Error} with `status` 503 when unconfigured, 502 on any upstream failure.
  */
 export async function loadApplicants(env) {
-  if (!env.APPLICANTS_SHEET_ID || getMissingGoogleServiceAccountSecrets(env).length > 0) {
+  if (!env.APPLICANTS_SHEET_ID) {
     throw Object.assign(new Error('applicants sheet not configured'), { status: 503 });
   }
   const now = Date.now();
   if (cache.value && now - cache.at < TTL_MS) return { ...cache.value, cached: true };
   try {
-    const jwt = await createGoogleJWT(
-      env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
-      env.GOOGLE_PRIVATE_KEY,
-      'https://www.googleapis.com/auth/spreadsheets.readonly',
-    );
-    const token = await getGoogleAccessToken(jwt);
     const res = await fetch(
-      `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(env.APPLICANTS_SHEET_ID)}/values/A:Z`,
-      { headers: { Authorization: `Bearer ${token}` } },
+      `https://docs.google.com/spreadsheets/d/${encodeURIComponent(env.APPLICANTS_SHEET_ID)}/export?format=csv`,
+      { method: 'GET', redirect: 'follow', signal: AbortSignal.timeout(10_000) },
     );
-    if (!res.ok) throw new Error('sheet read failed');
-    const { applicants } = parseApplicants((await res.json()).values);
+    // A non-public sheet answers 200 with an HTML sign-in page.
+    if (!res.ok || !(res.headers.get('content-type') || '').includes('text/csv')) {
+      throw new Error('sheet read failed');
+    }
+    const { applicants } = parseApplicants(parseCsv(await res.text()));
     const value = { applicants, count: applicants.length, fetchedAt: new Date(now).toISOString() };
     cache = { at: now, value };
     return { ...value, cached: false };
