@@ -262,7 +262,7 @@ describe('history strips, overdue crons, calendar sheet, drift', () => {
     const spark = byId(b)['api-staging'].spark;
     expect(spark).toHaveLength(24);
     expect(spark[23]).toBe(42);
-    expect(spark[0]).toBe(0);
+    expect(spark[0]).toBeNull();
   });
 
   it('marks crons overdue against their cadence', async () => {
