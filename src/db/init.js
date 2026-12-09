@@ -25,6 +25,21 @@ async function addColumn(db, table, column) {
 // ---------------------------------------------------------------------------------------------
 
 /**
+ * Creates api_clients (keys for the read-only /v1 bot API; only the SHA-256 of a key is stored).
+ * Idempotent; lib/apiClients.js also calls it on first use because initAuthTables only runs at login.
+ *
+ * @param {D1Database} db - The AUTH_DB binding.
+ * @returns {Promise<void>}
+ */
+export async function createApiClientsTable(db) {
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS api_clients (id TEXT PRIMARY KEY, name TEXT NOT NULL, key_hash TEXT NOT NULL UNIQUE, scopes TEXT NOT NULL, created_by TEXT, created_at TEXT NOT NULL, last_used_at TEXT, revoked_at TEXT)`,
+    )
+    .run();
+}
+
+/**
  * Creates the AUTH_DB tables.
  *
  * @param {D1Database} db - The AUTH_DB binding.
@@ -118,12 +133,7 @@ export async function initAuthTables(db) {
     )
     .run();
 
-  // Keys for the read-only /v1 bot API (lib/apiClients.js). Only the SHA-256 of a key is stored.
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS api_clients (id TEXT PRIMARY KEY, name TEXT NOT NULL, key_hash TEXT NOT NULL UNIQUE, scopes TEXT NOT NULL, created_by TEXT, created_at TEXT NOT NULL, last_used_at TEXT, revoked_at TEXT)`,
-    )
-    .run();
+  await createApiClientsTable(db);
 
   // --- Audit and rate limiting ---
 

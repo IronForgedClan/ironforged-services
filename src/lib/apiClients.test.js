@@ -3,7 +3,6 @@
  */
 import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { initAuthTables } from '../db/init.js';
 import {
   API_SCOPES,
   authenticateApiKey,
@@ -30,9 +29,9 @@ function fakeD1() {
 }
 
 let db;
-beforeEach(async () => {
+// No initAuthTables: the table must be created on first use, since it only runs at login.
+beforeEach(() => {
   db = fakeD1();
-  await initAuthTables(db);
 });
 
 describe('keys', () => {
@@ -85,14 +84,15 @@ describe('authenticateApiKey', () => {
 
   it('throttles last_used_at writes to once a minute', async () => {
     const { key } = await createApiClient(db, { name: 'bot', scopes: ['events:read'] });
+    const lastUsed = async () =>
+      (await db.prepare('SELECT last_used_at FROM api_clients').first()).last_used_at;
+    const old = '2000-01-01T00:00:00.000Z';
+    await db.prepare('UPDATE api_clients SET last_used_at = ?').bind(old).run();
     await authenticateApiKey(db, `Bearer ${key}`);
-    await db.prepare("UPDATE api_clients SET last_used_at = '2000-01-01T00:00:00.000Z'").run();
-    const fresh = new Date().toISOString();
-    await db.prepare('UPDATE api_clients SET last_used_at = ?').bind(fresh).run();
+    const stamped = await lastUsed();
+    expect(stamped).not.toBe(old);
     await authenticateApiKey(db, `Bearer ${key}`);
-    expect((await db.prepare('SELECT last_used_at FROM api_clients').first()).last_used_at).toBe(
-      fresh,
-    );
+    expect(await lastUsed()).toBe(stamped);
   });
 
   it.each([
