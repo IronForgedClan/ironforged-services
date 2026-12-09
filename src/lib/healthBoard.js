@@ -11,7 +11,7 @@ import { cronsEnabled } from './flags.js';
 /**
  * @typedef {{ id: string, group: 'api' | 'site' | 'service' | 'outside', label: string,
  *   env?: 'prod' | 'staging', status: HealthStatus, version?: string | null, detail?: string,
- *   latencyMs?: number, history?: Array<{ t: string, status: HealthStatus }>, spark?: number[],
+ *   latencyMs?: number, history?: Array<{ t: string, status: HealthStatus }>, spark?: Array<number | null>,
  *   lastRunAt?: string, nextDueAt?: string }} HealthRow
  */
 
@@ -136,9 +136,9 @@ function strip(entries, now, rate) {
   });
 }
 
-/** 24 hourly p50 values, oldest to newest; missing hours are 0. */
+/** 24 hourly p50 values, oldest to newest; hours with no samples are null (not 0 ms). */
 const sparkOf = (latency, now) =>
-  strip(latency, now, () => 'ok').map(({ t }) => latency.find((l) => l.t === t)?.p50 || 0);
+  strip(latency, now, () => 'ok').map(({ t }) => latency.find((l) => l.t === t)?.p50 ?? null);
 
 /** @param {any[]} mine @param {(e: any) => boolean} pred */
 const countOf = (mine, pred) => mine.filter(pred).reduce((sum, e) => sum + Number(e.n || 0), 0);
