@@ -107,7 +107,7 @@ function shouldAuditCronResult(job, result) {
       Number(r.applied?.length || 0) > 0 || Number(r.errors?.length || 0) > 0 || Boolean(r.error)
     );
   }
-  if (job === 'activity_snapshot') return Number(r.stored || 0) > 0;
+  if (job === 'activity_snapshot') return Number(r.added || 0) > 0;
   if (job === 'ironforged_mirror') {
     const members = r.members || {};
     const scores = r.scores || {};

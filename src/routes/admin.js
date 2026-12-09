@@ -73,7 +73,7 @@ export async function handleAdminRoutes(request, env, url) {
             }),
           );
         } catch (err) {
-          if (err.status === 400) return error(err.message, 400);
+          if (err.status === 400 || err.status === 409) return error(err.message, err.status);
           throw err;
         }
       }

@@ -150,8 +150,9 @@ describe('gate hardening', () => {
     expect(res.status).toBe(429);
     expect(res.headers.get('Retry-After')).toBe('30');
     expect((await err(res)).code).toBe('rate_limited');
-    // The same IP with a valid key is only subject to the per-key limit.
-    expect((await call('/v1/ping', { key })).status).toBe(200);
+    // A throttled IP is refused before the key is looked at; other IPs are unaffected.
+    expect((await call('/v1/ping', { key })).status).toBe(429);
+    expect((await call('/v1/ping', { key, ip: '203.0.113.2' })).status).toBe(200);
   });
 });
 

@@ -103,12 +103,34 @@ beforeEach(async () => {
 });
 
 describe('GET /v1/metrics/summary', () => {
-  it('shapes the cached metrics and local counts', async () => {
+  const seedEvent = (scope) =>
+    sqlite.exec(
+      `INSERT INTO seasonal_events (id, name, status, starts_at, ends_at, event_type, seasonal_visibility_scope, signups_open_at, signups_close_at)
+       VALUES ('ev1', 'Delve', 'active', '2026-12-01T00:00:00Z', '2026-12-31T00:00:00Z', 'delve', '${scope}', '2026-11-20T00:00:00Z', '2026-11-30T00:00:00Z')`,
+    );
+  const seedDrop = (id, eventId) =>
     sqlite
       .prepare(
-        `INSERT INTO drop_inbox (id, rsn, boss, item, reviewed_status, created_at) VALUES (?,?,?,?,?,?)`,
+        `INSERT INTO drop_inbox (id, rsn, boss, item, reviewed_status, created_at, event_id) VALUES (?,?,?,?,?,?,?)`,
       )
-      .run('d1', 'Alice', 'Zulrah', 'Tanzanite fang', 'approved', new Date().toISOString());
+      .run(id, 'Alice', 'Zulrah', 'Tanzanite fang', 'approved', new Date().toISOString(), eventId);
+
+  it('counts only drops of the visible seasonal event', async () => {
+    seedEvent('member');
+    seedDrop('d1', 'ev1');
+    seedDrop('d2', 'other');
+    expect((await get('/v1/metrics/summary?range=7d')).body.seasonalDrops).toBe(1);
+  });
+
+  it('counts no drops while the active event is admiral-only', async () => {
+    seedEvent('admiral');
+    seedDrop('d1', 'ev1');
+    expect((await get('/v1/metrics/summary?range=7d')).body.seasonalDrops).toBe(0);
+  });
+
+  it('shapes the cached metrics and local counts', async () => {
+    seedEvent('member');
+    seedDrop('d1', 'ev1');
     const { res, body } = await get('/v1/metrics/summary?range=7d');
     expect(res.status).toBe(200);
     expect(body).toEqual({
@@ -133,6 +155,7 @@ describe('GET /v1/metrics/summary', () => {
   });
 
   it('nulls seasonalDrops when the D1 count throws', async () => {
+    seedEvent('member');
     sqlite.exec('DROP TABLE drop_inbox');
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { res, body } = await get('/v1/metrics/summary?range=7d');

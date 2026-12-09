@@ -19,7 +19,7 @@ const STATE_KEY = 'activity_snapshot.attempted_at';
 /**
  * @param {object} env
  * @param {number} [now] - Epoch ms; a parameter so tests control the clock.
- * @returns {Promise<{ skipped: true } | { error: string } | { stored: number }>}
+ * @returns {Promise<{ skipped: true } | { error: string } | { added: number }>}
  */
 export async function runActivitySnapshotCron(env, now = Date.now()) {
   const db = env.EVENT_TRACK_DB;
@@ -64,7 +64,7 @@ export async function runActivitySnapshotCron(env, now = Date.now()) {
   const storedAt = new Date(now).toISOString();
   const upsert = db.prepare(
     `INSERT INTO clan_activity (id, type, rsn, occurred_at, payload_json, stored_at) VALUES (?, ?, ?, ?, ?, ?)
-     ON CONFLICT(id) DO UPDATE SET payload_json = excluded.payload_json`,
+     ON CONFLICT(id) DO NOTHING`,
   );
   const writes = [];
   for (const raw of feed.activities) {
@@ -81,10 +81,12 @@ export async function runActivitySnapshotCron(env, now = Date.now()) {
       ),
     );
   }
-  if (writes.length) await db.batch(writes);
+  // changes is 0 for a row already stored, so the count (and the audit) reflects new rows only.
+  const results = writes.length ? await db.batch(writes) : [];
+  const added = results.reduce((n, r) => n + (r.meta?.changes ?? 0), 0);
   await db
     .prepare('DELETE FROM clan_activity WHERE occurred_at < ?')
     .bind(new Date(now - RETENTION_MS).toISOString())
     .run();
-  return { stored: writes.length };
+  return { added };
 }

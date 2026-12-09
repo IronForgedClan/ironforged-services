@@ -274,6 +274,17 @@ const rateCounters = new Map();
 const RATE_PERSIST_EVERY = 10;
 
 /**
+ * Reads this minute's in-memory count without counting a request.
+ *
+ * @param {string} key
+ * @param {number} limit
+ * @returns {boolean} True when the caller has already used up the limit.
+ */
+export function isOverRateLimit(key, limit) {
+  return (rateCounters.get(`${key}:${Math.floor(Date.now() / 60000)}`)?.count ?? 0) >= limit;
+}
+
+/**
  * Checks and records a request against the per-minute rate limit.
  *
  * Counting is per isolate, so a caller spread across N isolates can reach

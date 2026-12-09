@@ -7,7 +7,7 @@
 
 import { authenticateApiKey } from '../../lib/apiClients.js';
 import { V1Error, setRequestClient, v1Error } from '../../lib/v1.js';
-import { checkRateLimit } from '../../utils/auth.js';
+import { checkRateLimit, isOverRateLimit } from '../../utils/auth.js';
 import spec from '../../generated/openapi.json';
 
 const OPENAPI_BODY = JSON.stringify(spec);
@@ -52,10 +52,14 @@ export async function handleV1Routes(request, env, url, ctx) {
   }
 
   try {
+    // index.js skips its per-IP limiter for /v1, so failed auth is throttled here instead. The
+    // check comes first so a bogus-key flood costs no hash or D1 lookup once the IP is over.
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    if (isOverRateLimit(`v1-ip:${ip}`, 120)) {
+      return rateLimited('Too many failed authentication attempts');
+    }
     const auth = await authenticateApiKey(env.AUTH_DB, request.headers.get('Authorization'));
     if (auth.error) {
-      // index.js skips its per-IP limiter for /v1, so failed auth is throttled here instead.
-      const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
       if (!(await checkRateLimit(`v1-ip:${ip}`, 120, env, ctx))) {
         return rateLimited('Too many failed authentication attempts');
       }

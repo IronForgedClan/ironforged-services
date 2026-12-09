@@ -72,7 +72,7 @@ function toClient(row) {
 }
 
 /**
- * Creates a client and its key. Throws an Error (status 400) on a bad name or scope list.
+ * Creates a client and its key. Throws an Error (status 400) on a bad name or scope list, 409 on a duplicate live name.
  *
  * @param {D1Database} db - AUTH_DB
  * @param {{ name: string, scopes: string[], createdBy?: string }} input
@@ -81,6 +81,9 @@ function toClient(row) {
 export async function createApiClient(db, { name, scopes, createdBy }) {
   const cleanName = typeof name === 'string' ? name.trim() : '';
   if (!cleanName) throw Object.assign(new Error('name is required'), { status: 400 });
+  if (cleanName.length > 80) {
+    throw Object.assign(new Error('name must be at most 80 characters'), { status: 400 });
+  }
   if (!Array.isArray(scopes) || !scopes.length || scopes.some((s) => !API_SCOPES.includes(s))) {
     throw Object.assign(
       new Error(`scopes must be a non-empty subset of ${API_SCOPES.join(', ')}`),
@@ -90,6 +93,13 @@ export async function createApiClient(db, { name, scopes, createdBy }) {
     );
   }
   await ensureTable(db);
+  // The name is the metrics tag, so two live clients must not share it.
+  const taken = await db
+    .prepare('SELECT 1 AS n FROM api_clients WHERE name = ? AND revoked_at IS NULL')
+    .bind(cleanName)
+    .first();
+  if (taken)
+    throw Object.assign(new Error('A client with that name already exists'), { status: 409 });
   const key = generateApiKey();
   const id = crypto.randomUUID();
   const uniqueScopes = [...new Set(scopes)];
