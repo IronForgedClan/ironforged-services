@@ -67,8 +67,20 @@ async function probe(fetchImpl, url) {
   try {
     const res = await fetchImpl(url, {
       cache: 'no-store',
+      redirect: 'manual',
       signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
     });
+    // Staging sits behind Cloudflare Access: a redirect to its login page means the host is up.
+    const location = res.headers.get('location') || '';
+    if (res.status >= 300 && res.status < 400 && /\.cloudflareaccess\.com\//.test(location)) {
+      return {
+        ok: true,
+        gated: true,
+        httpStatus: res.status,
+        body: null,
+        latencyMs: Date.now() - start,
+      };
+    }
     const body = await res.json().catch(() => null);
     return { ok: res.ok, httpStatus: res.status, body, latencyMs: Date.now() - start };
   } catch (err) {
@@ -84,6 +96,10 @@ async function probe(fetchImpl, url) {
 
 /** @param {Awaited<ReturnType<typeof probe>>} p */
 const failText = (p) => p.error || `http ${p.httpStatus}`;
+
+const GATED = 'behind Cloudflare Access';
+/** Stand-in probe result for a host whose domain isn't configured. */
+const NOT_CONFIGURED = { ok: false, httpStatus: null, body: null, error: 'not configured' };
 
 /**
  * One row per outside service from 24h outbound buckets (`2xx`, `4xx`, `429`, `5xx`, `error`).
@@ -166,15 +182,20 @@ export async function buildHealthBoard(
 ) {
   const self = env.ENVIRONMENT === 'production' ? 'prod' : 'staging';
   const other = self === 'prod' ? 'staging' : 'prod';
-  const h = siteHosts(env);
-  const API_HOSTS = { prod: `https://${h.api}`, staging: `https://${h.devApi}` };
-  const SITE_HOSTS = { prod: `https://${h.site}`, staging: `https://${h.devSite}` };
+  // Production and staging live on separate domains; OTHER_SITE_DOMAIN names the one this API isn't on.
+  const hosts = {
+    [self]: siteHosts(env),
+    [other]: siteHosts({ SITE_DOMAIN: env.OTHER_SITE_DOMAIN }),
+  };
   const sesh = String(env.SESH_WORKER_URL || '').replace(/\/$/, '');
+  /** @param {string} host @param {string} path */
+  const probeHost = (host, path) =>
+    host ? probe(fetchImpl, `https://${host}${path}`) : Promise.resolve(NOT_CONFIGURED);
 
   const [otherApi, siteProd, siteStaging, calendar] = await Promise.all([
-    probe(fetchImpl, `${API_HOSTS[other]}/health`),
-    probe(fetchImpl, `${SITE_HOSTS.prod}/version.json`),
-    probe(fetchImpl, `${SITE_HOSTS.staging}/version.json`),
+    probeHost(hosts[other].api, '/health'),
+    probeHost(hosts.prod.site, '/version.json'),
+    probeHost(hosts.staging.site, '/version.json'),
     sesh ? probe(fetchImpl, `${sesh}/health`) : Promise.resolve(null),
   ]);
 
@@ -194,9 +215,9 @@ export async function buildHealthBoard(
       group: 'api',
       env: other,
       label: 'Iron Forged API',
-      status: otherApi.ok ? statusOf(otherApi.body?.status) : 'down',
+      status: otherApi.gated ? 'ok' : otherApi.ok ? statusOf(otherApi.body?.status) : 'down',
       version: otherApi.body?.version ?? null,
-      detail: otherApi.ok ? apiDetail(otherApi.body) : failText(otherApi),
+      detail: otherApi.gated ? GATED : otherApi.ok ? apiDetail(otherApi.body) : failText(otherApi),
       latencyMs: otherApi.latencyMs,
     },
   };
@@ -206,10 +227,10 @@ export async function buildHealthBoard(
     id: `site-${which}`,
     group: 'site',
     env: which,
-    label: which === 'prod' ? h.site : h.devSite,
-    status: p.ok && p.body?.version ? 'ok' : 'down',
+    label: hosts[which].site || which,
+    status: p.gated || (p.ok && p.body?.version) ? 'ok' : 'down',
     version: p.body?.version ?? null,
-    detail: p.ok ? undefined : failText(p),
+    detail: p.gated ? GATED : p.ok ? undefined : failText(p),
     latencyMs: p.latencyMs,
   });
 

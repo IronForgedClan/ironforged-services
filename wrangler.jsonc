@@ -46,6 +46,8 @@
     "ENVIRONMENT": "production",
     // Every hostname derives from this (src/lib/siteDomain.js). ironforged.dev is staging's domain.
     "SITE_DOMAIN": "ironforged.gg",
+    // The staging domain, so the staff Health board can probe the other environment.
+    "OTHER_SITE_DOMAIN": "ironforged.dev",
     // Scheduled jobs (sheet and IF mirrors, attendance name sync, Forge Heat); the old stack stopped its copies on 2026-12-07.
     "CRONS_ENABLED": "true",
     // The clan sesh-calendar-worker; /plugins/events and the staff /sesh routes proxy to it.
@@ -131,6 +133,8 @@
         "IRONFORGED_API_BASE": "https://runite.ironforged.cc",
         // Staging is ironforged.dev (site) and api.ironforged.dev; .gg is production only.
         "SITE_DOMAIN": "ironforged.dev",
+        // The production domain, so the staff Health board can probe the other environment.
+        "OTHER_SITE_DOMAIN": "ironforged.gg",
         // The clan sesh-calendar-worker (production; staging only reads its events).
         "SESH_WORKER_URL": "https://sesh.ironforged.gg",
       },

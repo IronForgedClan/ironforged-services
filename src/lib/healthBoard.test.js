@@ -30,19 +30,20 @@ const selfHealth = {
 const env = {
   ENVIRONMENT: 'staging',
   SITE_DOMAIN: 'ironforged.dev',
+  OTHER_SITE_DOMAIN: 'ironforged.gg',
   SESH_WORKER_URL: 'https://sesh.example',
 };
 
 describe('buildHealthBoard', () => {
   it('reports both APIs, both sites, the calendar and the bot', async () => {
     const fetchImpl = stubFetch({
-      'https://api.ironforged.dev/health': ok({
+      'https://api.ironforged.gg/health': ok({
         status: 'healthy',
         version: '2.19.1',
         checks: { auth_db: 'healthy' },
       }),
-      'https://ironforged.dev/version.json': ok({ version: '1.58.0' }),
-      'https://dev.ironforged.dev/version.json': ok({ version: '1.63.0' }),
+      'https://ironforged.gg/version.json': ok({ version: '1.58.0' }),
+      'https://ironforged.dev/version.json': ok({ version: '1.63.0' }),
       'https://sesh.example/health': ok({ status: 'healthy', version: '1.0.9' }),
     });
     const board = await buildHealthBoard(env, { selfHealth, fetchImpl, outbound: [] });
@@ -62,13 +63,68 @@ describe('buildHealthBoard', () => {
 
   it('marks an unreachable service down without failing the rest', async () => {
     const fetchImpl = stubFetch({
-      'https://ironforged.dev/version.json': ok({ version: '1.58.0' }),
+      'https://ironforged.gg/version.json': ok({ version: '1.58.0' }),
     });
     const board = await buildHealthBoard(env, { selfHealth, fetchImpl, outbound: [] });
     const byId = Object.fromEntries(board.rows.map((r) => [r.id, r]));
     expect(byId['api-prod'].status).toBe('down');
     expect(byId.calendar.status).toBe('down');
     expect(byId['site-prod'].status).toBe('ok');
+  });
+
+  it('labels each site with its own domain, never a dev.* host', async () => {
+    const board = await buildHealthBoard(env, {
+      selfHealth,
+      fetchImpl: stubFetch({}),
+      outbound: [],
+    });
+    const byId = Object.fromEntries(board.rows.map((r) => [r.id, r]));
+    expect(byId['site-prod'].label).toBe('ironforged.gg');
+    expect(byId['site-staging'].label).toBe('ironforged.dev');
+  });
+
+  it('counts a Cloudflare Access login redirect as up', async () => {
+    const gated = () =>
+      new Response(null, {
+        status: 302,
+        headers: {
+          location: 'https://ironforged-clan.cloudflareaccess.com/cdn-cgi/access/login/x',
+        },
+      });
+    const board = await buildHealthBoard(
+      {
+        ...env,
+        ENVIRONMENT: 'production',
+        SITE_DOMAIN: 'ironforged.gg',
+        OTHER_SITE_DOMAIN: 'ironforged.dev',
+      },
+      {
+        selfHealth,
+        fetchImpl: stubFetch({
+          'https://api.ironforged.dev/health': gated,
+          'https://ironforged.dev/version.json': gated,
+        }),
+        outbound: [],
+      },
+    );
+    const byId = Object.fromEntries(board.rows.map((r) => [r.id, r]));
+    expect(byId['api-staging']).toMatchObject({ status: 'ok', detail: 'behind Cloudflare Access' });
+    expect(byId['site-staging']).toMatchObject({
+      status: 'ok',
+      detail: 'behind Cloudflare Access',
+    });
+  });
+
+  it('says so when the other environment has no domain configured', async () => {
+    const { OTHER_SITE_DOMAIN: _unused, ...noOther } = env;
+    const board = await buildHealthBoard(noOther, {
+      selfHealth,
+      fetchImpl: stubFetch({}),
+      outbound: [],
+    });
+    const byId = Object.fromEntries(board.rows.map((r) => [r.id, r]));
+    expect(byId['api-prod']).toMatchObject({ status: 'down', detail: 'not configured' });
+    expect(byId['site-prod']).toMatchObject({ status: 'down', detail: 'not configured' });
   });
 
   it('flags an API whose database check fails as degraded', async () => {
