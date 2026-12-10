@@ -13,7 +13,11 @@ const PROD_MIRROR = { status: 'ok', score_count: 12, newest_synced_at: '2026-12-
 
 /** Calls sync-status as a super admin with the given ENVIRONMENT. */
 async function call(environment) {
-  const base = { ...env, JWT_SECRET: env.JWT_SECRET || 'test-jwt-secret', ENVIRONMENT: environment };
+  const base = {
+    ...env,
+    JWT_SECRET: env.JWT_SECRET || 'test-jwt-secret',
+    ENVIRONMENT: environment,
+  };
   await initTestTables(base);
   const admin = await seedAuthUser(base, { discordId: ADMIN, superAdmin: true });
   const res = await worker.fetch(
@@ -29,11 +33,13 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('sync-status prod mirror', () => {
   it('on staging reports crons off and the prod mirror, cached for repeat calls', async () => {
-    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (u) =>
-      String(u) === 'https://api.ironforged.gg/health'
-        ? Response.json({ upstreams: { ironforged_mirror: PROD_MIRROR } })
-        : new Response('no', { status: 404 }),
-    );
+    const spy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (u) =>
+        String(u) === 'https://api.ironforged.gg/health'
+          ? Response.json({ upstreams: { ironforged_mirror: PROD_MIRROR } })
+          : new Response('no', { status: 404 }),
+      );
     const body = await call('staging');
     expect(body.cronsEnabled).toBe(false);
     expect(body.prodMirror).toEqual(PROD_MIRROR);
