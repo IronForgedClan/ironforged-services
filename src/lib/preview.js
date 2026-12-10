@@ -5,17 +5,7 @@
  */
 
 import { getAuthUser, isSuperAdmin } from '../utils/auth.js';
-
-/** rank name -> rbac_roles.id, lowest to highest. */
-const RANK_ROLE = {
-  member: 'member',
-  staff: 'staff',
-  brigadier: 'brigadier',
-  admiral: 'admirals',
-  marshal: 'marshal',
-  deputy_owner: 'owners',
-  owner: 'owners',
-};
+import { RANK_ROLE } from './rankRoles.js';
 
 /** Header flag -> rbac_roles.id; `events` keeps its original spelling so stored previews still parse. */
 const FLAG_ROLE = {

@@ -147,6 +147,12 @@ export async function initAuthTables(db) {
       `CREATE TABLE IF NOT EXISTS activity_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, discord_id TEXT, discord_username TEXT, action TEXT NOT NULL, details TEXT, ip_address TEXT, user_agent TEXT, timestamp TEXT DEFAULT CURRENT_TIMESTAMP)`,
     )
     .run();
+  // The per-user audit view filters on the acting user, newest first.
+  await db
+    .prepare(
+      `CREATE INDEX IF NOT EXISTS idx_activity_logs_user ON activity_logs(discord_id, timestamp)`,
+    )
+    .run();
 
   // Request counters per key with an expiry, used by the rate limiter in utils/auth.js.
   await db

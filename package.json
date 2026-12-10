@@ -1,6 +1,6 @@
 {
   "name": "ironforged-services",
-  "version": "1.22.0",
+  "version": "1.23.0",
   "private": true,
   "scripts": {
     "deploy:staging": "wrangler deploy --env staging",

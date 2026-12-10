@@ -6,7 +6,7 @@
  * - Any other /auth/admin path first needs view_admin, manage_users or manage_roles (else 403), then:
  *   POST /auth/admin/users, PATCH /auth/admin/users/:id, POST /auth/admin/users/:id/ban: manage_users,
  *   and the target must be within the caller's grant ceiling (canActOnUser) for PATCH and ban;
- *   GET /auth/admin/user-roles/:id: no further check.
+ *   GET /auth/admin/users/:id/audit: manage_users; GET /auth/admin/user-roles/:id: no further check.
  * Super admins pass every permission check.
  */
 
@@ -21,6 +21,7 @@ import {
   isSuperAdmin,
   logActivity,
 } from '../../utils/auth.js';
+import { computeRankMismatch } from '../../lib/rankRoles.js';
 
 /** Staff user-admin routes. Returns null when no route here matches. */
 export async function handleUserAdminRoutes(request, env, url) {
@@ -47,7 +48,8 @@ export async function handleUserAdminRoutes(request, env, url) {
 
     const { results: users } = await env.AUTH_DB.prepare(
       `
-      SELECT id, discord_id, username, global_name, avatar, rsn, is_banned, created_at
+      SELECT id, discord_id, username, global_name, avatar, rsn, is_banned, created_at,
+        last_login_at, login_count
       FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?
     `,
     )
@@ -91,10 +93,32 @@ export async function handleUserAdminRoutes(request, env, url) {
       }
     }
 
-    const usersWithRoles = usersList.map((entry) => ({
-      ...entry,
-      roles: rolesByDiscordId.get(String(entry.discord_id)) || [],
-    }));
+    // Roster rank lives in the event DB, so it is a second chunked read rather than a join.
+    const rankByDiscordId = new Map();
+    for (let i = 0; i < userDiscordIds.length; i += CHUNK_SIZE) {
+      const chunk = userDiscordIds.slice(i, i + CHUNK_SIZE);
+      if (chunk.length === 0) continue;
+      const { results: rankRows } = await env.EVENT_TRACK_DB.prepare(
+        `SELECT discord_id, rank FROM clan_members WHERE is_active = 1 AND discord_id IN (${chunk.map(() => '?').join(', ')})`,
+      )
+        .bind(...chunk)
+        .all();
+      for (const row of rankRows || []) rankByDiscordId.set(String(row.discord_id), row.rank);
+    }
+
+    const usersWithRoles = usersList.map((entry) => {
+      const roles = rolesByDiscordId.get(String(entry.discord_id)) || [];
+      const rank = rankByDiscordId.get(String(entry.discord_id)) ?? null;
+      return {
+        ...entry,
+        roles,
+        rank,
+        rank_mismatch: computeRankMismatch(
+          rank,
+          roles.map((r) => r.id),
+        ),
+      };
+    });
 
     // Dashboards read `total` to render user-count stats, so include it here.
     const totalRow = await env.AUTH_DB.prepare('SELECT COUNT(*) as total FROM users').first();
@@ -726,6 +750,29 @@ export async function handleUserAdminRoutes(request, env, url) {
     if (!hasAdminAccess) return error('Forbidden', 403);
 
     const canManageUsers = adminIsSuper || adminPerms.includes('manage_users');
+
+    // GET /auth/admin/users/:discordId/audit - Newest 20 audit entries by or about the user
+    const auditMatch = url.pathname.match(/^\/auth\/admin\/users\/(\d{17,20})\/audit$/);
+    if (method === 'GET' && auditMatch) {
+      if (!canManageUsers) return error('Forbidden', 403);
+      // shortcut: json_extract scans activity_logs for `target`; add an index column if it grows large.
+      const { results } = await env.AUTH_DB.prepare(
+        `SELECT timestamp, action, discord_username, details FROM activity_logs
+         WHERE discord_id = ?1 OR json_extract(CASE WHEN json_valid(details) THEN details END, '$.target') = ?1
+         ORDER BY timestamp DESC, id DESC LIMIT 20`,
+      )
+        .bind(auditMatch[1])
+        .all();
+      return json({
+        success: true,
+        entries: (results || []).map((row) => ({
+          at: row.timestamp,
+          action: row.action,
+          actor: row.discord_username,
+          details: row.details ? JSON.parse(row.details) : null,
+        })),
+      });
+    }
 
     // POST /auth/admin/users - Add user by Discord ID
     if (method === 'POST' && url.pathname === '/auth/admin/users') {
