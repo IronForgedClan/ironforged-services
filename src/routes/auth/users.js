@@ -1,6 +1,7 @@
 /**
  * Staff user admin under /auth/admin, for the site's staff Users page. All need sign-in.
- * - GET /auth/admin/users, GET /auth/admin/roles, POST /auth/admin/users/import-discord-bulk: manage_users
+ * - GET /auth/admin/users, GET /auth/admin/roles, POST /auth/admin/users/import-discord-bulk,
+ *   POST /auth/admin/users/purge-off-roster: manage_users
  * - GET /auth/admin/ironforged/sync-status: manage_users or view_admin
  * - POST /auth/admin/ironforged/sync, /sync-user, /sync-membership: manage_users
  * - Any other /auth/admin path first needs view_admin, manage_users or manage_roles (else 403), then:
@@ -22,6 +23,13 @@ import {
   logActivity,
 } from '../../utils/auth.js';
 import { computeRankMismatch } from '../../lib/rankRoles.js';
+import {
+  PROTECTED_ROLE_IDS,
+  isOnRoster,
+  loadRoster,
+  purgeOffRoster,
+  purgeUserAccount,
+} from '../../lib/userPurge.js';
 
 /** Staff user-admin routes. Returns null when no route here matches. */
 export async function handleUserAdminRoutes(request, env, url) {
@@ -106,6 +114,7 @@ export async function handleUserAdminRoutes(request, env, url) {
       for (const row of rankRows || []) rankByDiscordId.set(String(row.discord_id), row.rank);
     }
 
+    const roster = await loadRoster(env);
     const usersWithRoles = usersList.map((entry) => {
       const roles = rolesByDiscordId.get(String(entry.discord_id)) || [];
       const rank = rankByDiscordId.get(String(entry.discord_id)) ?? null;
@@ -113,6 +122,7 @@ export async function handleUserAdminRoutes(request, env, url) {
         ...entry,
         roles,
         rank,
+        on_roster: isOnRoster(entry, roster),
         rank_mismatch: computeRankMismatch(
           rank,
           roles.map((r) => r.id),
@@ -166,6 +176,41 @@ export async function handleUserAdminRoutes(request, env, url) {
     );
 
     return json({ roles: rolesWithPerms });
+  }
+
+  // POST /auth/admin/users/purge-off-roster - Delete site logins of people not on the roster
+  if (method === 'POST' && url.pathname === '/auth/admin/users/purge-off-roster') {
+    const user = await getAuthUser(request, env);
+    if (!user) return error('Not authenticated', 401);
+
+    if (!isSuperAdmin(user.discord_id, env)) {
+      const permissions = await getUserPermissions(user.discord_id, env);
+      if (!permissions.includes('manage_users')) {
+        return error('Forbidden', 403);
+      }
+    }
+
+    const body = await request.json().catch(() => null);
+    const ids = [...new Set((Array.isArray(body?.discordIds) ? body.discordIds : []).map(String))];
+    if (ids.length === 0 || !ids.every((id) => /^\d{17,20}$/.test(id))) {
+      return error('discordIds must be a non-empty list of Discord ids', 400);
+    }
+    if (ids.length > 200) return error('Too many ids in one request (max 200)', 400);
+
+    const dryRun = body.dryRun === true;
+    const result = await purgeOffRoster(env, ids, dryRun);
+    if (!dryRun && result.purged.length > 0) {
+      const targets = result.purged.map((p) => p.discordId);
+      await logActivity(
+        user.discord_id,
+        user.username,
+        'purge_off_roster_logins',
+        { target: targets.length === 1 ? targets[0] : null, targets, count: targets.length },
+        request,
+        env,
+      );
+    }
+    return json({ ...result, dryRun });
   }
 
   // POST /auth/admin/users/import-discord-bulk - Bulk import Discord user export
@@ -224,9 +269,8 @@ export async function handleUserAdminRoutes(request, env, url) {
       ? roleById.get('member') || roleByName.get('member')
       : null;
 
-    // App-only roles the import never adds or removes, so a manual grant like Super Admin survives
+    // App-only roles (PROTECTED_ROLE_IDS) the import never adds or removes, so a manual grant like Super Admin survives
     // every import. Team workspace roles are Discord-managed and do follow the export.
-    const PROTECTED_ROLE_IDS = new Set(['super_admin', 'developer', 'seasonal_team']);
     // Discord role display names → RBAC role ids (exports name the same role several ways).
     const DISCORD_ROLE_ALIASES = new Map([
       ['events team', 'events_team'],
@@ -415,15 +459,7 @@ export async function handleUserAdminRoutes(request, env, url) {
             PROTECTED_ROLE_IDS.has(roleId),
           );
           if (!hasProtectedRole) {
-            await env.AUTH_DB.prepare('DELETE FROM rbac_user_roles WHERE discord_id = ?')
-              .bind(discordId)
-              .run();
-            await env.AUTH_DB.prepare('DELETE FROM users WHERE discord_id = ?')
-              .bind(discordId)
-              .run();
-            await env.EVENT_TRACK_DB.prepare('DELETE FROM clan_members WHERE discord_id = ?')
-              .bind(discordId)
-              .run();
+            await purgeUserAccount(env, discordId);
             removed += 1;
             continue;
           }
