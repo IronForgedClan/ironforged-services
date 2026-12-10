@@ -569,8 +569,15 @@ export async function handleUserAdminRoutes(request, env, url) {
     const { resolveIronforgedConfig } = await import('../../lib/ironforgedApi.js');
     const status = await getIronforgedSyncStatus(env.EVENT_TRACK_DB);
     const cfg = resolveIronforgedConfig(env);
+    const cronsEnabled = env.ENVIRONMENT === 'production';
+    // Staging runs no crons, so show prod's mirror health beside the empty job table.
+    const prodMirror = cronsEnabled
+      ? undefined
+      : await (await import('../../lib/prodMirror.js')).getProdMirrorStatus();
     return json({
       success: true,
+      cronsEnabled,
+      ...(cronsEnabled ? {} : { prodMirror }),
       configured: Boolean(cfg.apiKey),
       label: cfg.label,
       baseUrl: cfg.baseUrl,
