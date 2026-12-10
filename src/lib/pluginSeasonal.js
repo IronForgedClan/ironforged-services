@@ -113,7 +113,7 @@ async function authenticatePluginSubmit(request, env, form, config) {
  * @param {object} env
  * @returns {Promise<{ status: number, body: object }>}
  */
-export async function handlePluginSeasonalSubmit(request, env) {
+export async function handlePluginSeasonalSubmit(request, env, ctx) {
   const db = env.EVENT_TRACK_DB;
   const config = await loadDropInboxConfig(db);
 
@@ -205,6 +205,7 @@ export async function handlePluginSeasonalSubmit(request, env) {
     client,
     pluginData,
     eventId: offeredEventId || config.seasonal_event_id || null,
+    ctx,
   });
   return { status: result.status, body: result.body };
 }

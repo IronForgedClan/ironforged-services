@@ -1,6 +1,6 @@
 {
   "name": "ironforged-services",
-  "version": "1.23.0",
+  "version": "1.24.0",
   "private": true,
   "scripts": {
     "deploy:staging": "wrangler deploy --env staging",
@@ -46,5 +46,8 @@
     "trailingComma": "all",
     "bracketSpacing": true,
     "arrowParens": "always"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.19.0"
   }
 }

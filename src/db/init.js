@@ -793,6 +793,17 @@ export async function createDropInboxTable(db) {
   await addColumn(db, 'drop_inbox', 'team_slot INTEGER');
   await addColumn(db, 'drop_inbox', 'delve_task_id TEXT');
   await addColumn(db, 'drop_inbox', 'delve_pet INTEGER NOT NULL DEFAULT 0');
+  // AI suggestion for staff (lib/submissionCheck.js); verdict is empty when ai_error is set.
+  for (const col of [
+    'ai_verdict',
+    'ai_reason',
+    'ai_seen',
+    'ai_model',
+    'ai_checked_at',
+    'ai_error',
+  ]) {
+    await addColumn(db, 'drop_inbox', col + ' TEXT');
+  }
   // This unique index allowed one open claim per tile; multi-count tiles need several, and the
   // claim route enforces the cap instead.
   await db.prepare('DROP INDEX IF EXISTS idx_drop_inbox_delve_open').run();

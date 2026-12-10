@@ -14,7 +14,7 @@ import { resolveSubmitCatalog } from '../../lib/dropCatalog.js';
 import { loadDropInboxConfig } from '../../lib/dropInboxConfig.js';
 
 /** Drop submit route. Returns null when no route here matches. */
-export async function handleSubmitDropRoutes(request, env, url) {
+export async function handleSubmitDropRoutes(request, env, url, ctx) {
   const { method } = request;
   const db = env.EVENT_TRACK_DB;
 
@@ -72,6 +72,7 @@ export async function handleSubmitDropRoutes(request, env, url) {
       submittedByDiscordId: String(user.discord_id || ''),
       teamLabel: 'Unassigned',
       source: 'web',
+      ctx,
     });
     return json(result.body, result.status);
   }

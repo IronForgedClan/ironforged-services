@@ -97,6 +97,17 @@ registered route and the spec disagree (`src/routes/v1/contract.test.js`).
   `seasonalDrops` and `eventsThisRange` as null when their source failed.
 - `/docs` loads Scalar from jsDelivr, pinned to one version with an SRI hash (`src/routes/docs.js`).
 
+## Drop submission AI check
+
+Staff see a suggested verdict (, , , on each drop inbox row) for every
+submission that has a screenshot. Claude only suggests; staff still approve or reject. The check is off unless the
+secret is set (Doppler ).
+
+Third-party budget: the Anthropic Messages API, exactly one request per submission, started once after the row and
+screenshot are stored. No cron, no backfill, no retry loop of ours (the SDK retries once). A super admin can re-check one
+submission with (one request per click). Errors, refusals and 429s are stored
+in . Code: .
+
 ## CI
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on every push and PR to `dev` and `main`. It

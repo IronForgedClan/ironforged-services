@@ -33,6 +33,7 @@ import {
   saveDelveTask,
 } from '../lib/delveStore.js';
 import { insertDropInbox, reviewDropInbox } from '../lib/dropInbox.js';
+import { scheduleSubmissionCheck } from '../lib/submissionCheck.js';
 import { auditUser } from '../lib/audit.js';
 import { getItemIcon, getItemMapping, searchItems } from '../lib/osrsItems.js';
 import {
@@ -279,9 +280,10 @@ async function handleIconRoute(request, env, url) {
  * @param {Request} request
  * @param {object} env
  * @param {URL} url
+ * @param {ExecutionContext} [ctx] Keeps the AI check running after the claim response.
  * @returns {Promise<Response|null>}
  */
-export async function handleDelveRoutes(request, env, url) {
+export async function handleDelveRoutes(request, env, url, ctx) {
   const icon = await handleIconRoute(request, env, url);
   if (icon) return icon;
   const staff = await handleStaffRoutes(request, env, url);
@@ -401,5 +403,6 @@ export async function handleDelveRoutes(request, env, url) {
     delve_task_id: taskId,
     delve_pet: usePet,
   });
+  scheduleSubmissionCheck(env, ctx, id);
   return json({ id }, 201);
 }

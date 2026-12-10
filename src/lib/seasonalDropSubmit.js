@@ -7,6 +7,7 @@
 import { siteHosts } from './siteDomain.js';
 import { mediaUrl } from './media.js';
 import { insertDropInbox } from './dropInbox.js';
+import { scheduleSubmissionCheck } from './submissionCheck.js';
 
 const MAX_SCREENSHOT_BYTES = 8 * 1024 * 1024;
 export const MAX_NOTES_CHARS = 1000;
@@ -290,6 +291,7 @@ export async function submitSeasonalDrop(env, db, input) {
     client = '',
     pluginData = null,
     eventId = null,
+    ctx = null,
   } = input;
 
   const { target, destinationUrl, logWebhookUrl } = resolveSeasonalDropDestination(
@@ -341,6 +343,7 @@ export async function submitSeasonalDrop(env, db, input) {
       event_id: eventId || activeEvent?.id || null,
       created_at: submittedAt,
     });
+    if (screenshotKey) scheduleSubmissionCheck(env, ctx, submissionId);
   } catch (inboxError) {
     console.error(`Drop inbox write failed: ${String(inboxError).slice(0, 300)}`);
     return {

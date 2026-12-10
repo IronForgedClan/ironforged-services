@@ -21,9 +21,10 @@ const CACHE_HEADERS = {
  * @param {Request} request
  * @param {object} env
  * @param {URL} url
+ * @param {ExecutionContext} [ctx]
  * @returns {Promise<Response|null>}
  */
-export async function handlePublicApiRoutes(request, env, url) {
+export async function handlePublicApiRoutes(request, env, url, ctx) {
   const { method } = request;
   const path = url.pathname.replace(/\/+$/, '') || '/';
 
@@ -149,7 +150,7 @@ export async function handlePublicApiRoutes(request, env, url) {
   }
 
   if (method === 'POST' && path === '/plugins/seasonal/drops') {
-    const result = await handlePluginSeasonalSubmit(request, env);
+    const result = await handlePluginSeasonalSubmit(request, env, ctx);
     return json(result.body, result.status);
   }
 

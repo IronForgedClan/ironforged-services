@@ -2,7 +2,8 @@
  * Staff review of the notable-drop inbox, for the site's staff Drop Inbox page. Every route needs
  * sign-in + edit_cruddy, is_events_team_member or is_seasonal_team_member (or super admin):
  * GET /clan/drop-inbox, POST /clan/drop-inbox/purge-rejected, GET /clan/drop-inbox/:id/screenshot,
- * GET|PATCH|DELETE /clan/drop-inbox/:id.
+ * GET|PATCH|DELETE /clan/drop-inbox/:id, and super admins only POST /clan/drop-inbox/:id/ai-check
+ * (re-runs the AI suggestion).
  */
 
 import { mediaUrl } from '../lib/media.js';
@@ -17,6 +18,7 @@ import {
   resolveInboxScreenshotKey,
   reviewDropInbox,
 } from '../lib/dropInbox.js';
+import { checkSubmission } from '../lib/submissionCheck.js';
 import { boardDims, computeUnlocked, tileKey } from '../lib/delve.js';
 import {
   completedTileKeys,
@@ -111,6 +113,7 @@ export async function handleDropInboxRoutes(request, env, url) {
     const listed = await listDropInbox(db, {
       status: url.searchParams.get('status') || 'pending',
       source: url.searchParams.get('source') || '',
+      ai: url.searchParams.get('ai') || '',
       q: url.searchParams.get('q') || '',
       from: url.searchParams.get('from') || '',
       to: url.searchParams.get('to') || '',
@@ -147,6 +150,17 @@ export async function handleDropInboxRoutes(request, env, url) {
         'Cache-Control': 'private, max-age=300',
       },
     });
+  }
+
+  // One Claude call per click, so only super admins may spend it.
+  const aiMatch = method === 'POST' && path.match(/^\/clan\/drop-inbox\/([^/]+)\/ai-check$/);
+  if (aiMatch) {
+    if (!isSuperAdmin(auth.user.discord_id, env)) return error('Forbidden - super admin only', 403);
+    const id = decodeURIComponent(aiMatch[1]);
+    const outcome = await checkSubmission(env, id, { force: true });
+    if (outcome.skipped === 'not_found') return error('Drop not found', 404);
+    if (outcome.skipped) return error(`Cannot check: ${outcome.skipped}`, 409);
+    return json(withImageUrl(await getDropInbox(db, id), url.origin));
   }
 
   const idMatch = path.match(/^\/clan\/drop-inbox\/([^/]+)$/);

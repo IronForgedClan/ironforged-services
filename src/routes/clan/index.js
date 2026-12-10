@@ -62,7 +62,7 @@ export async function handleClanRoutes(request, env, url, ctx) {
     return (await handleHomepageSlideRoutes(request, env, url)) ?? error('Not found', 404);
   }
   if (url.pathname.startsWith('/clan/seasonal-event/delve/')) {
-    return (await handleDelveRoutes(request, env, url)) ?? error('Not found', 404);
+    return (await handleDelveRoutes(request, env, url, ctx)) ?? error('Not found', 404);
   }
   if (url.pathname.startsWith('/clan/seasonal-event/signups')) {
     return (await handleSeasonalSignupRoutes(request, env, url)) ?? error('Not found', 404);
@@ -79,7 +79,7 @@ export async function handleClanRoutes(request, env, url, ctx) {
     (await handleSuggestionRoutes(request, env, url)) ??
     (await handleMemberRoutes(request, env, url)) ??
     (await handleSeasonalAdminRoutes(request, env, url, ctx)) ??
-    (await handleSubmitDropRoutes(request, env, url)) ??
+    (await handleSubmitDropRoutes(request, env, url, ctx)) ??
     (await handleProfileRoutes(request, env, url))
   );
 }

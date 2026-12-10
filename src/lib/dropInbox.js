@@ -144,6 +144,12 @@ export function presentDropInboxRow(row) {
     team_slot: row.team_slot ?? null,
     delve_task_id: row.delve_task_id ?? null,
     delve_pet: Boolean(row.delve_pet),
+    ai_verdict: row.ai_verdict || null,
+    ai_reason: row.ai_reason || null,
+    ai_seen: row.ai_seen || null,
+    ai_model: row.ai_model || null,
+    ai_checked_at: row.ai_checked_at || null,
+    ai_error: row.ai_error || null,
     created_at: row.created_at,
   };
 }
@@ -220,6 +226,14 @@ export function buildDropInboxListQuery(filters = {}) {
     clauses.push('source = ?');
     params.push(source);
     if (source === 'web') clauses.push('delve_task_id IS NULL');
+  }
+
+  // ai=error filters rows whose check failed; the other values are the suggested verdicts.
+  const ai = String(filters.ai || '').trim();
+  if (ai === 'error') clauses.push('ai_error IS NOT NULL');
+  else if (['likely_valid', 'likely_invalid', 'unsure'].includes(ai)) {
+    clauses.push('ai_verdict = ?');
+    params.push(ai);
   }
 
   const q = String(filters.q || '').trim();

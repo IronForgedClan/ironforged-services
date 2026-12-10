@@ -86,7 +86,7 @@ const worker = {
       }
 
       try {
-        const response = await handlePublicApiRoutes(request, env, url);
+        const response = await handlePublicApiRoutes(request, env, url, ctx);
         return withPublicCors(response || error('Not found', 404));
       } catch (err) {
         console.error('Public API error:', err);
@@ -130,7 +130,7 @@ const worker = {
         response = await handleAdminRoutes(request, env, url);
       } else if (url.pathname === '/plugins' || url.pathname.startsWith('/plugins/')) {
         // Same plugin catalog/submit as the public API host.
-        response = await handlePublicApiRoutes(request, env, url);
+        response = await handlePublicApiRoutes(request, env, url, ctx);
       } else if (url.pathname.startsWith('/clan/')) {
         response = await handleClanRoutes(request, env, url, ctx);
       } else if (url.pathname.startsWith('/osrs/')) {
