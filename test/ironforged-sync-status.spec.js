@@ -43,6 +43,7 @@ describe('sync-status prod mirror', () => {
     const body = await call('staging');
     expect(body.cronsEnabled).toBe(false);
     expect(body.prodMirror).toEqual(PROD_MIRROR);
+    expect(body.copy.forge_heat).toEqual({ copiedAt: null, copyError: null, runByStaging: false });
     await call('staging');
     expect(spy.mock.calls.filter(([u]) => String(u).includes('/health')).length).toBe(1);
   });
@@ -57,6 +58,7 @@ describe('sync-status prod mirror', () => {
     const body = await call('production');
     expect(body.cronsEnabled).toBe(true);
     expect(body.prodMirror).toBeUndefined();
+    expect(body.copy).toBeUndefined();
     expect(spy).not.toHaveBeenCalled();
   });
 });

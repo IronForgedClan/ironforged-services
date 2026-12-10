@@ -26,7 +26,8 @@ import { runForgeHeatCron } from './lib/forgeHeatSync.js';
 import { handleAttendanceRoutes } from './routes/attendance.js';
 import { handleSeshRoutes } from './routes/sesh.js';
 import { handleInternalRoutes } from './routes/internal.js';
-import { cronsEnabled, maintenanceResponse } from './lib/flags.js';
+import { maintenanceResponse } from './lib/flags.js';
+import { dueJobs, publishLocalJobs, runCronJob } from './lib/stagingCopy.js';
 import { installStagingOutboundGuard } from './lib/stagingOutbound.js';
 import { applyPreview } from './lib/preview.js';
 import { initMetrics, recordRequest } from './lib/metrics.js';
@@ -40,6 +41,21 @@ import './routes/v1/competitions.js';
 import './routes/v1/seasonal.js';
 import './routes/v1/activity.js';
 import './routes/v1/metrics.js';
+
+/** What each scheduled job runs; the names are the keys of COPY_PLAN in lib/stagingCopy.js. */
+const CRON_RUNNERS = {
+  // Refreshes the Google Sheets mirror (sheet_cache) so seasonal reads never wait on Google.
+  sheet_mirror: runSheetMirrorCron,
+  // Iron Forged API -> D1 (members, scores, breakdowns, ingots), within its 30/min/route limit;
+  // the cursor sync aims for about an hour's freshness.
+  ironforged_mirror: runIronforgedMirrorCron,
+  // Once a day: renames attendance name and host rows from the WOM group name-change feed.
+  attendance_name_sync: runAttendanceNameSyncCron,
+  // Recomputes at most every six hours (REFRESH_INTERVAL_MS); other ticks return at once.
+  forge_heat: runForgeHeatCron,
+  // One RuneProfile clan-feed request per 15 minutes (INTERVAL_MS); other ticks return at once.
+  activity_snapshot: runActivitySnapshotCron,
+};
 
 const worker = {
   /**
@@ -170,7 +186,7 @@ const worker = {
 
   /**
    * Cron entry, every minute (wrangler.jsonc triggers.crons). Each job decides for itself whether
-   * it is due, so this only fans out. CRONS_ENABLED off skips them all.
+   * it is due, so this only fans out. Prod: CRONS_ENABLED off skips them all. Staging: only STAGING_JOBS.
    *
    * @param {ScheduledController} _event - Unused.
    * @param {object} env
@@ -178,23 +194,15 @@ const worker = {
    */
   async scheduled(_event, env, ctx) {
     installStagingOutboundGuard(env);
-    if (!cronsEnabled(env)) return;
+    const staging = env.ENVIRONMENT === 'staging';
+    // Staging's tick only tells prod which jobs it runs itself, then runs those (STAGING_JOBS).
+    if (staging) await publishLocalJobs(env).catch((err) => console.error('[staging-jobs]', err));
+    const jobs = dueJobs(env);
+    if (!jobs.length) return;
     initMetrics(env);
-    const { runAuditedCron } = await import('./lib/audit.js');
 
-    // Refreshes the Google Sheets mirror (sheet_cache) so seasonal reads never wait on Google.
-    ctx.waitUntil(runAuditedCron(env, 'sheet_mirror', () => runSheetMirrorCron(env)));
-    // Iron Forged API → D1 (members, scores, breakdowns, ingots), within its 30/min/route limit;
-    // the cursor sync aims for about an hour's freshness.
-    ctx.waitUntil(runAuditedCron(env, 'ironforged_mirror', () => runIronforgedMirrorCron(env)));
-    // Once a day: renames attendance name and host rows from the WOM group name-change feed.
-    ctx.waitUntil(
-      runAuditedCron(env, 'attendance_name_sync', () => runAttendanceNameSyncCron(env)),
-    );
-    // Recomputes at most every six hours (REFRESH_INTERVAL_MS); other ticks return at once.
-    ctx.waitUntil(runAuditedCron(env, 'forge_heat', () => runForgeHeatCron(env)));
-    // One RuneProfile clan-feed request per 15 minutes (INTERVAL_MS); other ticks return at once.
-    ctx.waitUntil(runAuditedCron(env, 'activity_snapshot', () => runActivitySnapshotCron(env)));
+    for (const job of jobs) ctx.waitUntil(runCronJob(env, job, () => CRON_RUNNERS[job](env)));
+    if (staging) return;
 
     // Sweeping expired rate-limit rows here keeps that D1 write off the request path.
     ctx.waitUntil(sweepRateLimits(env));

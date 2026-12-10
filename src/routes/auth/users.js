@@ -574,10 +574,27 @@ export async function handleUserAdminRoutes(request, env, url) {
     const prodMirror = cronsEnabled
       ? undefined
       : await (await import('../../lib/prodMirror.js')).getProdMirrorStatus();
+    // Per job: when prod last copied it into staging, the last copy error, or that staging runs it.
+    let copy;
+    if (!cronsEnabled) {
+      const stagingCopy = await import('../../lib/stagingCopy.js');
+      const state = await stagingCopy.readCopyState(env.EVENT_TRACK_DB).catch(() => ({}));
+      const own = stagingCopy.stagingJobs(env);
+      copy = Object.fromEntries(
+        stagingCopy.CRON_JOBS.map((job) => [
+          job,
+          {
+            copiedAt: state[job]?.copiedAt ?? null,
+            copyError: state[job]?.copyError ?? null,
+            runByStaging: own.includes(job),
+          },
+        ]),
+      );
+    }
     return json({
       success: true,
       cronsEnabled,
-      ...(cronsEnabled ? {} : { prodMirror }),
+      ...(cronsEnabled ? {} : { prodMirror, copy }),
       configured: Boolean(cfg.apiKey),
       label: cfg.label,
       baseUrl: cfg.baseUrl,

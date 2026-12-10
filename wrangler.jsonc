@@ -41,6 +41,19 @@
       "database_name": "ironforged-auth-dev",
       "database_id": "ba18f5e4-4b11-4ce8-bcd9-5736ee77a2c6",
     },
+    // After each cron job prod copies the rows it wrote into staging (src/lib/stagingCopy.js), so staging
+    // makes no third-party calls of its own. Top level only: env.staging never binds a prod database.
+    {
+      "binding": "STAGING_EVENT_TRACK_DB",
+      "database_name": "ironforged-events-dev",
+      "database_id": "02ef567c-a111-4786-a079-882cadcd1b12",
+    },
+    // attendance_name_sync writes the attendance database, so its copy needs this one too.
+    {
+      "binding": "STAGING_ATTENDANCE_DB",
+      "database_name": "ironforged-attendance-dev",
+      "database_id": "e4974c52-02f9-4f07-8645-4c3a852b2d03",
+    },
   ],
   "r2_buckets": [
     {
@@ -104,9 +117,10 @@
       "name": "ironforged-services-staging",
       // Staging mirrors production: ironforged.dev / api.ironforged.dev (behind Cloudflare Access).
       "routes": [{ "pattern": "api.ironforged.dev", "custom_domain": true }],
-      // Explicit empty crons — do not inherit production minute cron (Sheets / IF load).
+      // The tick only runs jobs listed in STAGING_JOBS (none by default) and publishes that list for prod;
+      // an explicit list stops staging inheriting prod's cron config.
       "triggers": {
-        "crons": [],
+        "crons": ["* * * * *"],
       },
       "analytics_engine_datasets": [
         { "binding": "METRICS", "dataset": "ironforged_services_metrics_staging" },
@@ -144,6 +158,9 @@
         "OTHER_SITE_DOMAIN": "ironforged.gg",
         // The clan sesh-calendar-worker (production; staging only reads its events).
         "SESH_WORKER_URL": "https://sesh.ironforged.gg",
+        // Comma list of cron jobs staging runs itself instead of receiving prod's copy. Each one calls
+        // a third-party API from staging, so adding one needs the request estimate and the owner's OK.
+        "STAGING_JOBS": "",
       },
     },
   },

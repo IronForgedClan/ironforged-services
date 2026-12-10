@@ -49,19 +49,35 @@ and the permission each needs.
 
 ## npm scripts
 
-| Script                                                | What                                                                  |
-| ----------------------------------------------------- | --------------------------------------------------------------------- |
-| `dev`                                                 | `wrangler dev`                                                        |
-| `test`, `test:coverage`                               | Vitest (all suites / lib suites with coverage, as CI runs it)         |
-| `lint`, `lint:all`                                    | ESLint (lib + tests / everything)                                     |
-| `format`, `format:check`                              | Prettier write / check                                                |
-| `check:wom`                                           | Fails if Wise Old Man is called anywhere but `src/lib/wom.js`         |
-| `deploy:staging:doppler`, `deploy:prod:doppler`       | Deploy with the token from the `ironforged-ci` Doppler project        |
-| `secrets:staging:doppler`, `secrets:prod:doppler`     | Push the `ironforged-services` Doppler config to the Worker's secrets |
-| `db:schema:staging:doppler`, `db:schema:prod:doppler` | Create the tables on the clan D1s (no-op when they exist)             |
-| `dev-login:doppler`                                   | Mint a 12-hour staging session (staging only)                         |
+| Script                                                | What                                                                      |
+| ----------------------------------------------------- | ------------------------------------------------------------------------- |
+| `dev`                                                 | `wrangler dev`                                                            |
+| `test`, `test:coverage`                               | Vitest (all suites / lib suites with coverage, as CI runs it)             |
+| `lint`, `lint:all`                                    | ESLint (lib + tests / everything)                                         |
+| `format`, `format:check`                              | Prettier write / check                                                    |
+| `check:wom`                                           | Fails if Wise Old Man is called anywhere but `src/lib/wom.js`             |
+| `deploy:staging:doppler`, `deploy:prod:doppler`       | Deploy with the token from the `ironforged-ci` Doppler project            |
+| `secrets:staging:doppler`, `secrets:prod:doppler`     | Push the `ironforged-services` Doppler config to the Worker's secrets     |
+| `db:schema:staging:doppler`, `db:schema:prod:doppler` | Create the tables on the clan D1s (no-op when they exist)                 |
+| `staging:refresh`                                     | Reset staging's mirrored data and active event from prod (backs up first) |
+| `dev-login:doppler`                                   | Mint a 12-hour staging session (staging only)                             |
 
 `deploy:staging` / `deploy:prod` are the bare `wrangler deploy` calls the Doppler scripts wrap.
+
+## Staging data
+
+Staging runs none of prod's cron jobs, because each one calls an outside service. Instead, after a prod job
+finishes, prod copies the rows it wrote into staging's databases (`src/lib/stagingCopy.js`, bound as
+`STAGING_EVENT_TRACK_DB` / `STAGING_ATTENDANCE_DB` at top level only). This adds **zero third-party calls**.
+A failed copy is recorded and never affects the prod job; `GET /auth/admin/ironforged/sync-status` on staging
+shows `copy.<job>` with `copiedAt`, `copyError` and `runByStaging`.
+
+- `STAGING_JOBS` (staging var, comma list, empty by default): jobs staging runs itself. Staging's cron tick
+  runs only those and publishes the list to its database; prod stops copying them. Turning one on makes staging
+  call that job's third-party API, so it needs a requests/day estimate and the owner's OK first.
+- `npm run staging:refresh` (Doppler `ironforged-ci`): one-off catch-up and reset. Backs staging up to
+  `_backups/`, prints the Time Travel bookmark, then replaces staging's mirrored tables, the active seasonal
+  event with its sign-ups and Delve tables, and `drop_catalog` with prod's. Reads prod with SELECTs only.
 
 ## Bot API
 
