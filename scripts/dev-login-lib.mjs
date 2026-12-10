@@ -7,7 +7,7 @@ import { createJWT, generateUUID, hashString } from '../src/utils/jwt.js';
 
 export const STAGING_CONFIG = 'stg';
 
-const D1_COMMAND = 'npx wrangler d1 execute auth-db-dev --env staging --remote --json';
+const D1_COMMAND = 'npx wrangler d1 execute ironforged-auth-dev --env staging --remote --json';
 const AUTH_ME_URL = 'https://api.ironforged.dev/auth/me';
 const SESSION_MS = 12 * 60 * 60 * 1000;
 const USER_AGENT = 'dev-login';
@@ -61,7 +61,7 @@ const foldRsn = (rsn) => rsn.toLowerCase().replace(/[-_]/g, ' ');
  * @param {object} deps
  * @param {string[]} deps.args Command-line arguments.
  * @param {object} deps.env Environment (Doppler plus the shell).
- * @param {(sql: string) => Promise<object[]>} deps.d1 Runs one statement on auth-db-dev, returns rows.
+ * @param {(sql: string) => Promise<object[]>} deps.d1 Runs one statement on ironforged-auth-dev, returns rows.
  * @param {typeof fetch} deps.fetch
  * @param {(uri: string) => Promise<void>} deps.openUrl Runs `code --open-url`.
  * @param {(line: string) => void} deps.log stdout.

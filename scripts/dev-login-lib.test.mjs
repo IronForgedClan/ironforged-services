@@ -155,7 +155,7 @@ describe('buildPreviewUri', () => {
 describe('d1Command', () => {
   it('is pinned to the staging database and environment', () => {
     expect(d1Command('SELECT 1')).toBe(
-      'npx wrangler d1 execute auth-db-dev --env staging --remote --json --command "SELECT 1"',
+      'npx wrangler d1 execute ironforged-auth-dev --env staging --remote --json --command "SELECT 1"',
     );
   });
 
