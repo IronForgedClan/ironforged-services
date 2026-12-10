@@ -153,7 +153,7 @@ describe('seasonal sign-up routes', () => {
     expect((await req(`${BASE}/report`, ts)).status).toBe(200);
   });
 
-  it("another player's ingots never appear in my status", async () => {
+  it('ingots of players outside my party never appear in my status', async () => {
     await db()
       .prepare(
         `INSERT INTO ironforged_ingots (member_id, discord_id, ingots, synced_at) VALUES ('i1', ?, 123456, ?)`,
@@ -162,7 +162,6 @@ describe('seasonal sign-up routes', () => {
       .run();
     await req(BASE, t1, 'POST');
     await req(BASE, t2, 'POST');
-    await req(`${BASE}/group/invites`, t1, 'POST', { rsn: 'Bravo' });
     const text = await (await req(`${BASE}/me`, t1)).text();
     expect(text).not.toContain('123456');
   });

@@ -18,3 +18,4 @@
 - Plugin events panel and staff events calendar load again (the API now points at the clan's sesh calendar worker)
 - Staff: new read-only recruitment applicants list from the applicants Google Sheet's public CSV export (`GET /admin/recruitment/applicants`)
 - Bot API keys expire (30, 90 or 365 days, default 90) and can be edited, renewed and assigned to a holder; the production Worker can also manage staging keys
+- Seasonal sign-ups: your party view now shows each member's ingots and whether they cover the entry cost

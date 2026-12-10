@@ -392,19 +392,34 @@ export async function staffAddToGroup(db, event, groupId, rsnKey) {
 
 const MEMBER_ORDER = `ORDER BY (m.state = 'leader') DESC, m.invited_at, m.rowid`;
 
-/** Members per group id, with 'not_signed_up' for a pending invitee who has no sign-up row. */
-async function membersByGroup(db, event, groupIds) {
+/**
+ * Members per group id, with 'not_signed_up' for a pending invitee who has no sign-up row.
+ * Pass `cost` to add each member's latest `ingots` (null when unknown) and `can_pay`; only the
+ * player-facing status does, so balances never reach the report or roster routes.
+ */
+async function membersByGroup(db, event, groupIds, cost) {
   const out = new Map(groupIds.map((id) => [id, []]));
   if (!groupIds.length) return out;
   const { results } = await db
     .prepare(
-      `SELECT m.group_id, m.rsn, CASE WHEN m.state = 'pending' AND s.discord_id IS NULL THEN 'not_signed_up' ELSE m.state END AS state
+      `SELECT m.group_id, m.rsn, CASE WHEN m.state = 'pending' AND s.discord_id IS NULL THEN 'not_signed_up' ELSE m.state END AS state,
+              (SELECT i.ingots FROM ironforged_ingots i
+                WHERE i.discord_id = (SELECT r.discord_id FROM ironforged_members r WHERE r.rsn_key = m.rsn_key ORDER BY r.synced_at DESC LIMIT 1)
+                ORDER BY i.synced_at DESC LIMIT 1) AS ingots
        FROM seasonal_signup_members m LEFT JOIN seasonal_signups s ON s.event_id = m.event_id AND s.rsn_key = m.rsn_key
        WHERE m.event_id = ? AND m.group_id IN (${groupIds.map(() => '?').join(',')}) ${MEMBER_ORDER}`,
     )
     .bind(event.id, ...groupIds)
     .all();
-  for (const r of results) out.get(r.group_id).push({ rsn: r.rsn, state: r.state });
+  for (const r of results) {
+    const member = { rsn: r.rsn, state: r.state };
+    if (cost != null)
+      Object.assign(member, {
+        ingots: r.ingots ?? null,
+        can_pay: r.ingots != null && r.ingots >= cost,
+      });
+    out.get(r.group_id).push(member);
+  }
   return out;
 }
 
@@ -445,7 +460,12 @@ export async function getMyStatus(db, event, discordId) {
           .all()
       ).results.map((r) => r.group_id)
     : [];
-  const members = await membersByGroup(db, event, [...(own ? [own.group_id] : []), ...pending]);
+  const members = await membersByGroup(
+    db,
+    event,
+    [...(own ? [own.group_id] : []), ...pending],
+    status.cost,
+  );
   if (own)
     status.group = {
       id: own.group_id,

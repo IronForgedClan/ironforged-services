@@ -130,7 +130,7 @@ describe('seasonal sign-up store', () => {
     await member('im', 'iron man 1');
     await invite(db(), EVENT, 'd1', 'Iron_Man 1');
     const g = await groupOf('d1');
-    expect(g.members).toEqual([
+    expect(g.members).toMatchObject([
       { rsn: 'P1', state: 'leader' },
       { rsn: 'iron man 1', state: 'not_signed_up' },
     ]);
@@ -218,7 +218,7 @@ describe('seasonal sign-up store', () => {
     await answerInvite(db(), EVENT, 'd2', g, true);
     await withdraw(db(), EVENT, 'd1');
     // P2 was invited before P3, so P2 is next even though P3 accepted first.
-    expect((await groupOf('d2')).members).toEqual([
+    expect((await groupOf('d2')).members).toMatchObject([
       { rsn: 'P2', state: 'leader' },
       { rsn: 'P3', state: 'accepted' },
       { rsn: 'P4', state: 'pending' },
@@ -253,7 +253,7 @@ describe('seasonal sign-up store', () => {
     await invite(db(), EVENT, 'd1', 'P2');
     await answerInvite(db(), EVENT, 'd2', (await groupOf('d1')).id, true);
     await withdraw(db(), EVENT, 'd2');
-    expect((await groupOf('d1')).members).toEqual([{ rsn: 'P1', state: 'leader' }]);
+    expect((await groupOf('d1')).members).toMatchObject([{ rsn: 'P1', state: 'leader' }]);
     expect((await getMyStatus(db(), EVENT, 'd2')).signed_up_at).toBeNull();
   });
 
@@ -272,8 +272,8 @@ describe('seasonal sign-up store', () => {
     const removed = await pruneDepartedSignups(db(), EVENT, open);
     expect(removed.map((r) => r.rsn).sort()).toEqual(['P1', 'P3', 'P5']);
     expect((await getReport(db(), EVENT)).signups.map((s) => s.rsn)).toEqual(['P2', 'P4']);
-    expect((await groupOf('d2')).members).toEqual([{ rsn: 'P2', state: 'leader' }]);
-    expect((await groupOf('d4')).members).toEqual([{ rsn: 'P4', state: 'leader' }]);
+    expect((await groupOf('d2')).members).toMatchObject([{ rsn: 'P2', state: 'leader' }]);
+    expect((await groupOf('d4')).members).toMatchObject([{ rsn: 'P4', state: 'leader' }]);
   });
 
   it('prune does nothing outside the sign-up window', async () => {
@@ -298,19 +298,41 @@ describe('seasonal sign-up store', () => {
       invites: [],
     });
     expect(s.signed_up_at).toBeTruthy();
-    expect(s.group.members).toEqual([
+    expect(s.group.members.map(({ rsn, state }) => ({ rsn, state }))).toEqual([
       { rsn: 'P1', state: 'leader' },
       { rsn: 'P2', state: 'pending' },
       { rsn: 'P3', state: 'declined' },
       { rsn: 'P4', state: 'not_signed_up' },
     ]);
-    // An invitee sees the invite (with its members, never the leader's ingots) once signed up.
+    // An invitee sees the invite and its members once signed up.
     expect((await getMyStatus(db(), EVENT, 'd4')).invites).toEqual([]);
     await signUp(db(), EVENT, 'd4');
     const inv = (await getMyStatus(db(), EVENT, 'd4')).invites;
     expect(inv).toHaveLength(1);
     expect(inv[0]).toMatchObject({ group_id: s.group.id, leader_rsn: 'P1' });
-    expect(JSON.stringify(inv)).not.toContain('70000');
+    expect(inv[0].members[0]).toMatchObject({ rsn: 'P1', ingots: 70000, can_pay: true });
+  });
+
+  it('status gives each party member their latest ingots and can_pay, null when unknown', async () => {
+    await players(3);
+    await invite(db(), EVENT, 'd1', 'P2');
+    await invite(db(), EVENT, 'd1', 'P3');
+    await ingots('d1', 70000);
+    await ingots('d2', 100, '2026-11-01T00:00:00Z');
+    await ingots('d2', 49999, '2026-11-28T00:00:00Z');
+    const { members } = (await getMyStatus(db(), EVENT, 'd1')).group;
+    expect(members).toEqual([
+      { rsn: 'P1', state: 'leader', ingots: 70000, can_pay: true },
+      { rsn: 'P2', state: 'pending', ingots: 49999, can_pay: false },
+      { rsn: 'P3', state: 'pending', ingots: null, can_pay: false },
+    ]);
+  });
+
+  it('the staff report does not expose per-member ingots', async () => {
+    await players(1);
+    await ingots('d1', 70000);
+    const { groups } = await getReport(db(), EVENT);
+    expect(JSON.stringify(groups)).not.toContain('can_pay');
   });
 
   it('status group.is_leader is true only for the leader', async () => {
