@@ -108,16 +108,12 @@ describe('seasonal sign-up store', () => {
     expect((await getReport(db(), EVENT)).signups.map((s) => s.rsn)).toEqual(['New']);
   });
 
-  it('sign up refuses someone who joined after open; empty joined_date passes and is flagged', async () => {
+  it('sign up accepts someone who joined the clan after sign-ups opened', async () => {
     await member('late', 'Late', { joined: '2026-12-03' });
-    await rejects(signUp(db(), EVENT, 'late'), 403, 'joined');
-    await member('sameday', 'Sameday', { joined: '2026-12-02' });
-    await signUp(db(), EVENT, 'sameday');
-    await member('unk', 'Unknown', { joined: '' });
-    await signUp(db(), EVENT, 'unk');
-    const rows = (await getReport(db(), EVENT)).signups;
-    expect(rows.find((s) => s.rsn === 'Unknown').join_date_unknown).toBe(true);
-    expect(rows.find((s) => s.rsn === 'Sameday').join_date_unknown).toBe(false);
+    await signUp(db(), EVENT, 'late');
+    const row = (await getReport(db(), EVENT)).signups.find((s) => s.rsn === 'Late');
+    expect(row.roster_problem).toBeNull();
+    expect(row).not.toHaveProperty('join_date_unknown');
   });
 
   it('sign up twice is 409', async () => {
@@ -139,8 +135,14 @@ describe('seasonal sign-up store', () => {
   it('invite refuses an ineligible rsn', async () => {
     await players(1);
     await rejects(invite(db(), EVENT, 'd1', 'Ghost'), 404, 'Ghost');
+    await member('ban', 'Banned One', { banned: 1 });
+    await rejects(invite(db(), EVENT, 'd1', 'banned one'), 409, 'Banned One');
+  });
+
+  it('invite accepts someone who joined the clan after sign-ups opened', async () => {
+    await players(1);
     await member('late', 'Latecomer', { joined: '2026-12-10T00:00:00Z' });
-    await rejects(invite(db(), EVENT, 'd1', 'latecomer'), 409, 'Latecomer');
+    await invite(db(), EVENT, 'd1', 'latecomer');
   });
 
   it('invite refuses someone already accepted elsewhere', async () => {
@@ -414,7 +416,7 @@ describe('searchRoster', () => {
     await member('a6', 'Someone Else');
     await signUp(db(), EVENT, 'a2');
     const hits = await searchRoster(db(), EVENT, 'bob');
-    expect(hits.map((h) => h.rsn)).toEqual(['Bobos', 'Big_Bob', 'Iron Bob']);
+    expect(hits.map((h) => h.rsn)).toEqual(['Bob Late', 'Bobos', 'Big_Bob', 'Iron Bob']);
     expect(hits.find((h) => h.rsn === 'Bobos').signed_up).toBe(true);
     expect(hits.find((h) => h.rsn === 'Iron Bob').signed_up).toBe(false);
   });

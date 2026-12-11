@@ -38,17 +38,12 @@ async function resolveRosterRow(db, { discordId, rsn } = {}) {
     .first();
 }
 
-function checkEligible(row, event) {
-  if (!row) return { ok: false, reason: 'not on the Iron Forged roster', joinDateUnknown: false };
-  const joined = Date.parse(row.joined_date || '');
-  const joinDateUnknown = Number.isNaN(joined);
-  if (row.is_banned) return { ok: false, reason: 'banned from the clan', joinDateUnknown };
-  if (row.is_blacklisted) return { ok: false, reason: 'blacklisted', joinDateUnknown };
-  const open = Date.parse(event.signups_open_at);
-  if (!joinDateUnknown && !Number.isNaN(open) && joined > open) {
-    return { ok: false, reason: 'joined the clan after sign-ups opened', joinDateUnknown };
-  }
-  return { ok: true, joinDateUnknown };
+/** Anyone on the roster who isn't banned or blacklisted may sign up, whenever they joined the clan. */
+function checkEligible(row) {
+  if (!row) return { ok: false, reason: 'not on the Iron Forged roster' };
+  if (row.is_banned) return { ok: false, reason: 'banned from the clan' };
+  if (row.is_blacklisted) return { ok: false, reason: 'blacklisted' };
+  return { ok: true };
 }
 
 const getSignup = (db, event, discordId) =>
@@ -93,7 +88,7 @@ const countIn = async (db, groupId, states) =>
 
 export async function signUp(db, event, discordId) {
   const row = await resolveRosterRow(db, { discordId });
-  const elig = checkEligible(row, event);
+  const elig = checkEligible(row);
   if (!elig.ok) throw httpError(`You can't sign up: ${elig.reason}`, 403);
   const res = await db
     .prepare(
@@ -199,7 +194,7 @@ export async function invite(db, event, leaderDiscordId, rsn) {
   const target = await resolveRosterRow(db, { rsn });
   const name = target?.rsn || String(rsn || '').trim();
   if (!target) throw httpError(`${name} is not on the Iron Forged roster`, 404);
-  const elig = checkEligible(target, event);
+  const elig = checkEligible(target);
   if (!elig.ok) throw httpError(`${name} can't sign up: ${elig.reason}`, 409);
   if (!target.discord_id)
     throw httpError(`${name} can't sign up: no Discord account linked on the roster`, 409);
@@ -383,7 +378,7 @@ export async function staffAddToGroup(db, event, groupId, rsnKey) {
     .bind(event.id, key)
     .first();
   if (!s) throw httpError(`${rsnKey} is not signed up`, 404);
-  const elig = checkEligible(await resolveRosterRow(db, { discordId: s.discord_id }), event);
+  const elig = checkEligible(await resolveRosterRow(db, { discordId: s.discord_id }));
   if (!elig.ok) throw httpError(`${s.rsn} can't sign up: ${elig.reason}`, 409);
   await confirmInto(db, event, groupId, s, { upsert: true });
 }
@@ -436,7 +431,7 @@ export async function getMyStatus(db, event, discordId) {
       .bind(String(discordId))
       .first(),
   ]);
-  const elig = checkEligible(row, event);
+  const elig = checkEligible(row);
   const status = {
     eligible: elig.ok,
     ...(elig.reason ? { reason: elig.reason } : {}),
@@ -521,7 +516,6 @@ export async function getReport(db, event) {
         discord_id: r.discord_id,
         rank: r.rank ?? null,
         joined_date: r.joined_date ?? null,
-        join_date_unknown: onRoster && Number.isNaN(Date.parse(r.joined_date || '')),
         ingots: r.ingots ?? null,
         ingots_synced_at: r.ingots_synced_at ?? null,
         can_pay: r.ingots != null && r.ingots >= cost,
@@ -565,7 +559,7 @@ export async function searchRoster(db, event, q) {
     .all();
   const seen = new Set();
   return (results || [])
-    .filter((r) => !seen.has(r.rsn_key) && seen.add(r.rsn_key) && checkEligible(r, event).ok)
+    .filter((r) => !seen.has(r.rsn_key) && seen.add(r.rsn_key) && checkEligible(r).ok)
     .sort(
       (a, b) =>
         Number(b.rsn_key.startsWith(key)) - Number(a.rsn_key.startsWith(key)) ||
