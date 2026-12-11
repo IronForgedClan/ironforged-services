@@ -6,6 +6,31 @@ High-level release notes for **ironforged-services** (Cloudflare Worker). The 2.
 
 ---
 
+## API v1.26.0
+
+- Read-only bot API for the clan bot (events, attendance, competitions, seasonal event, activity, status) with scoped keys; docs at api.ironforged.gg/docs
+- ironforged.dev is now staging (site ironforged.dev, API api.ironforged.dev); the live site and API are ironforged.gg only
+- Delve: item icons now show for untradeable items too (pets, Tokkul, uniques), found once on the OSRS Wiki and kept on our side
+- Profile activity marks the monthly XP as unknown when Wise Old Man doesn't answer, instead of reporting 0
+- Seasonal sign-ups: a leader who withdraws hands the group to the next member who accepted (it only disbands if nobody has)
+- Seasonal sign-ups: players who leave the clan, or are banned or blacklisted, are removed from sign-ups automatically while sign-ups are open
+- Every hostname (CORS, login return URLs, OAuth callback, health probes) now derives from one `SITE_DOMAIN` setting; with it unset the Worker trusts no Iron Forged origin
+- Staff roles now come only from the Iron Forged API role (Moderator is staff, Leadership is admirals) plus a `SUPER_ADMIN_IDS` secret; the role and permission editor routes are removed (`ADMIN_USER_IDS` is gone)
+- Crons stay off and writes can be paused for a move: CRONS_ENABLED and MAINTENANCE flags (writes get a 503 "Moving servers, back shortly.")
+- Images are stored as R2 keys and served by the API itself at /media/<key> (drop screenshots, homepage photos, rank icons), so changing the site domain needs no data change
+- Staff Health and Metrics pages show only Iron Forged: API, site, sesh worker, crons and plugin endpoints (no Firebase or GitHub rows); analytics now read with a read-only `CLOUDFLARE_METRICS_TOKEN` and say "not configured" instead of failing when it or `CLOUDFLARE_ACCOUNT_ID` is missing
+- Staff Weekly Recap: the RSN-to-Discord lookup it uses now checks events team and brigadier+ on the server, not just in the page
+- Staging import script can take a separate read-only R2 token for the old buckets (`SOURCE_R2_CLOUDFLARE_API_TOKEN`)
+- Clan feed: item icons load from the clan's own API
+- Plugin events panel and staff events calendar load again (the API now points at the clan's sesh calendar worker)
+- Staff: new read-only recruitment applicants list from the applicants Google Sheet's public CSV export (`GET /admin/recruitment/applicants`)
+- Bot API keys expire (30, 90 or 365 days, default 90) and can be edited, renewed and assigned to a holder; production and staging keys can be managed from either site
+- Seasonal sign-ups: the party view carries each member's ingots and whether they cover the entry cost
+- Drop inbox: Claude suggests whether a submission looks valid (staff still decide; off until `ANTHROPIC_API_KEY` is set)
+- Staff users: rank mismatches, login stats, a per-person audit, and purging site logins of people not on the roster
+- Staff Health and Metrics: 24-hour strips, overdue crons, version drift, route drill-downs and outbound call counts
+- Production copies each cron job's results into staging, so staging stays current without calling outside services
+
 ## 2.56.0 — 2026-11-28
 
 - Seasonal sign-ups only exist for an event with sign-up dates: until staff set them, members get nothing about the event from the sign-up routes (staff still see it), and the public visibility answer now says whether sign-ups exist so the site can hide its Seasonal entry.
