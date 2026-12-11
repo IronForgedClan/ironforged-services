@@ -6,6 +6,11 @@ High-level release notes for **ironforged-services** (Cloudflare Worker). The 2.
 
 ---
 
+## API v1.28.0
+
+- Seasonal: members who joined the clan after sign-ups opened can now sign up and be invited to groups
+- Staff can give and remove team roles on the Users page again; ranks still follow the Iron Forged roster
+
 ## API v1.26.0
 
 - Read-only bot API for the clan bot (events, attendance, competitions, seasonal event, activity, status) with scoped keys; docs at api.ironforged.gg/docs
