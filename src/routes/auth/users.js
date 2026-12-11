@@ -7,7 +7,9 @@
  * - Any other /auth/admin path first needs view_admin, manage_users or manage_roles (else 403), then:
  *   POST /auth/admin/users, PATCH /auth/admin/users/:id, POST /auth/admin/users/:id/ban: manage_users,
  *   and the target must be within the caller's grant ceiling (canActOnUser) for PATCH and ban;
- *   GET /auth/admin/users/:id/audit: manage_users; GET /auth/admin/user-roles/:id: no further check.
+ *   GET /auth/admin/users/:id/audit: manage_users; GET /auth/admin/user-roles/:id: no further check;
+ *   POST/DELETE /auth/admin/user-roles: manage_users, the role and target within the caller's
+ *   ceiling, and never a rank the Iron Forged sync owns or super_admin (SUPER_ADMIN_IDS only).
  * Super admins pass every permission check.
  */
 
@@ -23,6 +25,7 @@ import {
   logActivity,
 } from '../../utils/auth.js';
 import { computeRankMismatch } from '../../lib/rankRoles.js';
+import { IF_MANAGED_ROLE_IDS } from '../../lib/ironforgedMembershipSync.js';
 import {
   PROTECTED_ROLE_IDS,
   isOnRoster,
@@ -904,6 +907,39 @@ export async function handleUserAdminRoutes(request, env, url) {
         adminUser.username,
         is_banned ? 'ban_user' : 'unban_user',
         { target: discordId, ban_reason },
+        request,
+        env,
+      );
+      return json({ success: true });
+    }
+
+    // POST / DELETE /auth/admin/user-roles - Give or take one team or app role
+    if ((method === 'POST' || method === 'DELETE') && url.pathname === '/auth/admin/user-roles') {
+      if (!canManageUsers) return error('Forbidden', 403);
+      const { discord_id, role_id } = await request.json().catch(() => ({}));
+      if (!discord_id || !role_id) return error('discord_id and role_id required');
+      // The roster sync would undo a rank change within minutes, so ranks are only set in Iron Forged.
+      if (IF_MANAGED_ROLE_IDS.has(role_id)) {
+        return error('Ranks come from Iron Forged. Change the rank there.');
+      }
+      if (role_id === 'super_admin') return error('Super admin is set in SUPER_ADMIN_IDS only.');
+      if (!(await canActOnUser(env, adminUser.discord_id, discord_id, role_id))) {
+        return error('Forbidden', 403);
+      }
+      const assign = method === 'POST';
+      const write = assign
+        ? env.AUTH_DB.prepare(
+            'INSERT OR IGNORE INTO rbac_user_roles (discord_id, role_id, granted_by) VALUES (?, ?, ?)',
+          ).bind(discord_id, role_id, adminUser.discord_id)
+        : env.AUTH_DB.prepare(
+            'DELETE FROM rbac_user_roles WHERE discord_id = ? AND role_id = ?',
+          ).bind(discord_id, role_id);
+      await write.run();
+      await logActivity(
+        adminUser.discord_id,
+        adminUser.username,
+        assign ? 'assign_role' : 'remove_role',
+        { target: discord_id, role_id },
         request,
         env,
       );
