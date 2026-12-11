@@ -14,7 +14,14 @@ import {
   base64urlEncode,
   base64urlDecode,
 } from '../../utils/jwt.js';
-import { siteHosts, isSiteHost, domainOf, apiOriginFor } from '../../lib/siteDomain.js';
+import {
+  siteHosts,
+  isSiteHost,
+  domainOf,
+  apiOriginFor,
+  keyConsoleOrigin,
+  KEY_CONSOLE_PATH,
+} from '../../lib/siteDomain.js';
 import { initAuthTables, seedIronforgedRbacDefaults } from '../../db/init.js';
 import {
   getAuthUser,
@@ -32,7 +39,8 @@ const DISCORD_API = 'https://discord.com/api/v10';
 
 /**
  * Validates OAuth return URLs to prevent token leaks via open redirects.
- * Only our own site hosts (https) and localhost dev are accepted.
+ * Only our own site hosts (https) and localhost dev are accepted, plus, on prod only, the other
+ * site's API clients page, which signs in to prod to manage prod keys from staging.
  *
  * @param {string | null} rawUrl
  * @param {object} env
@@ -47,7 +55,11 @@ export function sanitizeReturnUrl(rawUrl, env) {
     // Plain http only for local dev, so the query-delivered token never crosses the network in clear.
     const isAllowedProtocol =
       parsed.protocol === 'https:' || (isLocal && parsed.protocol === 'http:');
-    return isAllowedProtocol && (isLocal || isSiteHost(env, hostname)) ? parsed.toString() : null;
+    const isKeyConsole =
+      parsed.origin === keyConsoleOrigin(env) && parsed.pathname === KEY_CONSOLE_PATH;
+    return isAllowedProtocol && (isLocal || isSiteHost(env, hostname) || isKeyConsole)
+      ? parsed.toString()
+      : null;
   } catch {
     return null;
   }

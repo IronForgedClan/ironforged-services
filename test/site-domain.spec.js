@@ -101,3 +101,26 @@ describe('resolveAuthDelivery', () => {
     });
   });
 });
+
+describe("CORS for staging's API clients page on prod", () => {
+  const prod = {
+    SITE_DOMAIN: 'ironforged.gg',
+    OTHER_SITE_DOMAIN: 'ironforged.dev',
+    ENVIRONMENT: 'production',
+  };
+  const staging = {
+    SITE_DOMAIN: 'ironforged.dev',
+    OTHER_SITE_DOMAIN: 'ironforged.gg',
+    ENVIRONMENT: 'staging',
+  };
+
+  it('allows the other site only on the key routes, and only on prod', () => {
+    expect(isAllowedOrigin('https://ironforged.dev', prod, '/admin/api-clients')).toBe(true);
+    expect(isAllowedOrigin('https://ironforged.dev', prod, '/admin/api-clients/holders')).toBe(
+      true,
+    );
+    expect(isAllowedOrigin('https://ironforged.dev', prod, '/auth/me')).toBe(false);
+    expect(isAllowedOrigin('https://ironforged.dev', prod, '/admin/api-clientsX')).toBe(false);
+    expect(isAllowedOrigin('https://ironforged.gg', staging, '/admin/api-clients')).toBe(false);
+  });
+});

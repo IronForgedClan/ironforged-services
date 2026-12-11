@@ -28,3 +28,27 @@ describe('sanitizeReturnUrl', () => {
     expect(rejected('http://ironforged.dev/')).toBe(true);
   });
 });
+
+describe("sanitizeReturnUrl: staging's API clients page signing in to prod", () => {
+  const prod = {
+    SITE_DOMAIN: 'ironforged.gg',
+    OTHER_SITE_DOMAIN: 'ironforged.dev',
+    ENVIRONMENT: 'production',
+  };
+
+  it('lets prod return to the other site only on its API clients page', () => {
+    const url = 'https://ironforged.dev/staff/web-admin/api-clients?prod_keys=1';
+    expect(sanitize(url, prod)).toBe(url);
+    expect(sanitize('https://ironforged.dev/profile', prod)).toBeNull();
+    expect(sanitize('https://ironforged.dev/staff/web-admin/api-clients/x', prod)).toBeNull();
+  });
+
+  it('never lets staging return to the prod site', () => {
+    const staging = {
+      SITE_DOMAIN: 'ironforged.dev',
+      OTHER_SITE_DOMAIN: 'ironforged.gg',
+      ENVIRONMENT: 'staging',
+    };
+    expect(sanitize('https://ironforged.gg/staff/web-admin/api-clients', staging)).toBeNull();
+  });
+});

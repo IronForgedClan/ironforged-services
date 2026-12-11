@@ -3,7 +3,7 @@
  * gateway, and open CORS without credentials on the public plugin API.
  */
 
-import { isSiteHost, siteHosts } from '../lib/siteDomain.js';
+import { isKeyRoute, isSiteHost, keyConsoleOrigin, siteHosts } from '../lib/siteDomain.js';
 
 // Localhost dev origins are the only literals; IF origins come from SITE_DOMAIN.
 const DEV_ORIGINS = [
@@ -16,11 +16,13 @@ const DEV_ORIGINS = [
 /**
  * @param {string} origin - Request origin
  * @param {object} env
+ * @param {string} [pathname] - Request path; the other site's key console is allowed on key routes only
  * @returns {boolean}
  */
-export function isAllowedOrigin(origin, env) {
+export function isAllowedOrigin(origin, env, pathname = '') {
   if (!origin) return false;
   if (DEV_ORIGINS.includes(origin)) return true;
+  if (origin === keyConsoleOrigin(env) && isKeyRoute(pathname)) return true;
   try {
     const u = new URL(origin);
     return u.protocol === 'https:' && u.origin === origin && isSiteHost(env, u.hostname);
@@ -38,7 +40,12 @@ export function isAllowedOrigin(origin, env) {
 function getCorsHeaders(request, env) {
   const origin = request.headers.get('Origin');
   const site = siteHosts(env).site;
-  const allowedOrigin = isAllowedOrigin(origin, env) ? origin : site ? `https://${site}` : null;
+  const pathname = new URL(request.url).pathname;
+  const allowedOrigin = isAllowedOrigin(origin, env, pathname)
+    ? origin
+    : site
+      ? `https://${site}`
+      : null;
 
   return {
     ...(allowedOrigin ? { 'Access-Control-Allow-Origin': allowedOrigin } : {}),

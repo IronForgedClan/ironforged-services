@@ -44,3 +44,16 @@ export function apiOriginFor(env, hostname) {
   const api = d ? `api.${d}` : siteHosts(env).api;
   return api ? `https://${api}` : '';
 }
+
+/** Staging's API clients page; prod lets it sign in and manage prod keys (the site's prod toggle). */
+export const KEY_CONSOLE_PATH = '/staff/web-admin/api-clients';
+
+/** Origin of the other site's key console, which only prod trusts; '' anywhere else. */
+export function keyConsoleOrigin(env) {
+  const d = clean(env?.OTHER_SITE_DOMAIN);
+  return env?.ENVIRONMENT === 'production' && d ? `https://${d}` : '';
+}
+
+/** True for /admin/api-clients and its subpaths, the only routes the other site's console may call. */
+export const isKeyRoute = (pathname) =>
+  pathname === '/admin/api-clients' || String(pathname).startsWith('/admin/api-clients/');
