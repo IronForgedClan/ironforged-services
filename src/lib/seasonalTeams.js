@@ -206,8 +206,8 @@ export async function getPluginTeamsResponse(env, requestedId) {
   const { teams, updatedAt } = await getSeasonalTeams(db, eventId);
   const eventName = await lookupEventName(db, eventId);
 
-  // An empty roster is a valid 200 per the contract: the plugin keeps its previous local
-  // roster and shows "no teams" rather than wiping what the user already has.
+  // An empty roster is a valid 200 per the contract: the plugin clears its stored roster,
+  // so teams removed here stop showing in game.
   const body = { ok: true, event_id: eventId, teams };
   if (eventName) body.event_name = eventName;
   if (updatedAt) body.updated_at = new Date(`${updatedAt}Z`).toISOString();
