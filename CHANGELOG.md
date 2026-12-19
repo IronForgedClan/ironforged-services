@@ -6,6 +6,10 @@ High-level release notes for **ironforged-services** (Cloudflare Worker). The 2.
 
 ---
 
+## API v1.30.0
+
+- RuneLite plugin: the last finished Boss/Skill of the Day/Week competitions with final standings, under the live ones
+
 ## API v1.29.0
 
 - RuneLite plugin: the clan's running Boss/Skill of the Day/Week competitions with standings, for the plugin's new Competitions section
