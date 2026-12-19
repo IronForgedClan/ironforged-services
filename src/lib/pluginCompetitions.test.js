@@ -6,7 +6,9 @@ import {
   getPluginCompetitions,
   isSpotlightTitle,
   pickActiveSpotlights,
+  pickLastEnded,
   shapeCompetition,
+  spotlightKind,
 } from './pluginCompetitions.js';
 
 describe('isSpotlightTitle', () => {
@@ -85,5 +87,50 @@ describe('shapeCompetition', () => {
 describe('getPluginCompetitions', () => {
   it('answers disabled without calling WOM when switched off', async () => {
     expect(await getPluginCompetitions({ PLUGIN_COMPETITIONS: 'off' })).toEqual({ disabled: true });
+  });
+});
+
+describe('pickLastEnded', () => {
+  const now = Date.parse('2026-12-18T12:00:00Z');
+  it('keeps the latest finished competition of each kind from the last 8 days', () => {
+    const list = [
+      {
+        id: 1,
+        title: 'BOTD Vardorvis',
+        startsAt: '2026-12-16T01:00:00Z',
+        endsAt: '2026-12-17T01:00:00Z',
+      },
+      {
+        id: 2,
+        title: 'BOTD TzKal-Zuk',
+        startsAt: '2026-12-17T01:00:00Z',
+        endsAt: '2026-12-18T01:00:00Z',
+      },
+      {
+        id: 3,
+        title: 'BOTD CoX',
+        startsAt: '2026-12-18T01:00:00Z',
+        endsAt: '2026-12-19T01:00:00Z',
+      },
+      {
+        id: 4,
+        title: 'Skill of the Week: Mining',
+        startsAt: '2026-12-06T00:00:00Z',
+        endsAt: '2026-12-13T00:00:00Z',
+      },
+      {
+        id: 5,
+        title: 'BOTW Zulrah',
+        startsAt: '2026-11-20T00:00:00Z',
+        endsAt: '2026-11-27T00:00:00Z',
+      },
+    ];
+    expect(pickLastEnded(list, now).map((c) => c.id)).toEqual([2, 4]);
+  });
+
+  it('names the kind from short and spelled-out titles', () => {
+    expect(spotlightKind('botd - Vardorvis')).toBe('BOTD');
+    expect(spotlightKind('Skill of the Week: Mining')).toBe('SOTW');
+    expect(spotlightKind('Clan XP race')).toBeNull();
   });
 });
