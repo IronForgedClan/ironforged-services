@@ -71,6 +71,8 @@
     "CRONS_ENABLED": "true",
     // The clan sesh-calendar-worker; /plugins/events and the staff /sesh routes proxy to it.
     "SESH_WORKER_URL": "https://sesh.ironforged.gg",
+    // GET /plugins/competitions (WOM spotlight standings for the RuneLite plugin). "off" switches it off.
+    "PLUGIN_COMPETITIONS": "on",
   },
 
   // =============================================================================
@@ -158,6 +160,8 @@
         "OTHER_SITE_DOMAIN": "ironforged.gg",
         // The clan sesh-calendar-worker (production; staging only reads its events).
         "SESH_WORKER_URL": "https://sesh.ironforged.gg",
+        // GET /plugins/competitions for the RuneLite plugin. "off" switches it off.
+        "PLUGIN_COMPETITIONS": "on",
         // Comma list of cron jobs staging runs itself instead of receiving prod's copy. Each one calls
         // a third-party API from staging, so adding one needs the request estimate and the owner's OK.
         "STAGING_JOBS": "",

@@ -1,13 +1,14 @@
 /**
  * The public plugin API: the whole surface on the api.<SITE_DOMAIN> host (publicApiHost.js), and
  * /plugins/* on the gateway host too. Called by the RuneLite plugin.
- * - GET /, /health, /plugins, /plugins/events, /plugins/seasonal, /plugins/seasonal/teams, /plugins/seasonal/view: public
+ * - GET /, /health, /plugins, /plugins/events, /plugins/competitions, /plugins/seasonal, /plugins/seasonal/teams, /plugins/seasonal/view: public
  * - POST /plugins/seasonal/drops: the event passphrase, or a session with a linked RSN (lib/pluginSeasonal.js)
  */
 
 import { json, error } from '../utils/response.js';
 import { APP_VERSION } from '../version.js';
 import { getPluginEventsFeed } from '../lib/pluginEvents.js';
+import { getPluginCompetitions } from '../lib/pluginCompetitions.js';
 import { getPublicSeasonalSnapshot, handlePluginSeasonalSubmit } from '../lib/pluginSeasonal.js';
 import { getPluginTeamsResponse, resolveRosterEventId } from '../lib/seasonalTeams.js';
 import { siteHosts } from '../lib/siteDomain.js';
@@ -38,6 +39,7 @@ export async function handlePublicApiRoutes(request, env, url, ctx) {
           health: 'GET /health',
           plugins: 'GET /plugins',
           events: 'GET /plugins/events',
+          competitions: 'GET /plugins/competitions',
           seasonal: 'GET /plugins/seasonal',
           seasonal_teams: 'GET /plugins/seasonal/teams',
           seasonal_view: 'GET /plugins/seasonal/view',
@@ -68,6 +70,11 @@ export async function handlePublicApiRoutes(request, env, url, ctx) {
             path: 'GET /plugins/events',
             description: 'Clan event schedule as stable JSON for RuneLite and other clients.',
           },
+          competitions: {
+            path: 'GET /plugins/competitions',
+            description:
+              'Active Boss/Skill of the Day/Week competitions from the clan WOM group, with standings. Refreshed at most every 15 minutes; { disabled: true } when switched off.',
+          },
           seasonal: {
             path: 'GET /plugins/seasonal',
             description:
@@ -76,7 +83,7 @@ export async function handlePublicApiRoutes(request, env, url, ctx) {
           seasonal_teams: {
             path: 'GET /plugins/seasonal/teams',
             description:
-              'Staff-assigned team roster for the active seasonal event. Optional ?event_id=. Max 10 teams; an empty teams array means none configured, and the plugin keeps its local roster.',
+              'Staff-assigned team roster for the active seasonal event. Optional ?event_id=. Max 10 teams; an empty teams array means none configured, and the plugin clears its stored roster.',
           },
           seasonal_view: {
             path: 'GET /plugins/seasonal/view',
@@ -101,6 +108,14 @@ export async function handlePublicApiRoutes(request, env, url, ctx) {
       return json({ ...data, cache: source }, 200, CACHE_HEADERS);
     } catch (err) {
       return error(`Events feed unavailable: ${String(err?.message || err).slice(0, 200)}`, 502);
+    }
+  }
+
+  if (method === 'GET' && path === '/plugins/competitions') {
+    try {
+      return json(await getPluginCompetitions(env), 200, CACHE_HEADERS);
+    } catch (err) {
+      return error(`Competitions unavailable: ${String(err?.message || err).slice(0, 200)}`, 502);
     }
   }
 
