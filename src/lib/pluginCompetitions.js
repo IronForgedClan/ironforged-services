@@ -69,7 +69,9 @@ export function shapeCompetition(c) {
 export function pickActiveSpotlights(list, nowMs) {
   if (!Array.isArray(list)) return [];
   return list
-    .filter((c) => isSpotlightTitle(c?.title) && isActive(c, nowMs) && Number.isFinite(Number(c?.id)))
+    .filter(
+      (c) => isSpotlightTitle(c?.title) && isActive(c, nowMs) && Number.isFinite(Number(c?.id)),
+    )
     .sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt));
 }
 
