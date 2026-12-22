@@ -1,17 +1,10 @@
 /**
- * GET /v1/seasonal/{current,teams,signups,standings,drops}: the active seasonal event, its
- * published teams and sign-ups, per-team approved-drop counts and the approved drop feed.
- * Rows are allow-listed field by field: sign-up and drop rows carry Discord ids.
+ * GET /v1/seasonal/{current,teams,signups,drops}: the active seasonal event, its published teams and
+ * sign-ups, and the approved drop feed. Rows are allow-listed field by field: sign-up and drop rows
+ * carry Discord ids. Nothing here reveals a team's progress: teams only see their own board, on the site.
  */
 
 import { presentDropInboxRow } from '../../lib/dropInbox.js';
-import {
-  buildTiles,
-  getBoardDims,
-  getDelveBoard,
-  getDelveClaimStatus,
-  listDelveTasks,
-} from '../../lib/delveStore.js';
 import { getSeasonalTeams } from '../../lib/seasonalTeams.js';
 import { siteHosts } from '../../lib/siteDomain.js';
 import { pagedList, parseIsoDate } from '../../lib/v1.js';
@@ -92,42 +85,6 @@ eventList('signups', async (db, event) => {
   }));
 });
 
-// Board progress comes from the Delve helpers the staff board uses. A non-Delve event has no boards,
-// so its teams report 0 tiles and only approvedDrops (the per-team approved count) carries signal.
-// Pending claims and tile contents are deliberately not exposed.
-eventList('standings', async (db, event) => {
-  const [{ teams }, tasks, dims, counts] = await Promise.all([
-    getSeasonalTeams(db, event.id),
-    listDelveTasks(db, event.id).then((rows) => new Map(rows.map((t) => [t.id, t]))),
-    getBoardDims(db, event.id),
-    db
-      .prepare(
-        `SELECT team_slot, COUNT(*) AS n FROM drop_inbox WHERE event_id = ? AND reviewed_status = 'approved' AND team_slot IS NOT NULL GROUP BY team_slot`,
-      )
-      .bind(event.id)
-      .all(),
-  ]);
-  const approved = new Map(counts.results.map((r) => [r.team_slot, r.n]));
-  const out = [];
-  for (const t of teams) {
-    const [board, status] = await Promise.all([
-      getDelveBoard(db, event.id, t.slot),
-      getDelveClaimStatus(db, event.id, t.slot),
-    ]);
-    const done = buildTiles(board, tasks, status, false).filter((x) => x.state === 'completed');
-    out.push({
-      slot: t.slot,
-      name: t.name ?? null,
-      color: t.color ?? null,
-      completedTiles: done.length,
-      deepestRow: done.reduce((m, x) => Math.max(m, x.row), 0),
-      totalTiles: board.length ? dims.rows * dims.cols : 0,
-      approvedDrops: approved.get(t.slot) ?? 0,
-    });
-  }
-  return out.sort((a, b) => b.completedTiles - a.completedTiles || b.deepestRow - a.deepestRow);
-});
-
 registerV1Route({
   path: /^\/v1\/seasonal\/drops$/,
   scope: 'seasonal:read',
@@ -139,7 +96,7 @@ registerV1Route({
     const event = await visibleEvent(env.EVENT_TRACK_DB);
     if (!event) return pagedList([], url, 'seasonal-drops');
     const { results } = await env.EVENT_TRACK_DB.prepare(
-      `SELECT id, rsn, boss, item, data_json, screenshot_url, team_slot, created_at FROM drop_inbox
+      `SELECT id, rsn, boss, item, data_json, screenshot_url, created_at FROM drop_inbox
        WHERE reviewed_status = 'approved' AND event_id = ? AND created_at >= ? ORDER BY created_at DESC, id`,
     )
       .bind(event.id, since)
@@ -152,7 +109,6 @@ registerV1Route({
         rsn: d.rsn,
         boss: d.boss,
         item: d.item_name,
-        teamSlot: d.team_slot,
         at: d.created_at,
         screenshotUrl: d.screenshot_key ? `${origin}/media/${d.screenshot_key}` : null,
       };

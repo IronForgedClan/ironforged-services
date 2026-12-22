@@ -131,7 +131,6 @@ const SAMPLES = {
   '/v1/seasonal/current': '/v1/seasonal/current',
   '/v1/seasonal/teams': '/v1/seasonal/teams',
   '/v1/seasonal/signups': '/v1/seasonal/signups',
-  '/v1/seasonal/standings': '/v1/seasonal/standings',
   '/v1/seasonal/drops': '/v1/seasonal/drops',
   '/v1/activity': '/v1/activity',
   '/v1/metrics/summary': '/v1/metrics/summary',

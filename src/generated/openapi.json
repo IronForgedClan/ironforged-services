@@ -523,58 +523,6 @@
         }
       }
     },
-    "/v1/seasonal/standings": {
-      "get": {
-        "operationId": "listSeasonalStandings",
-        "tags": [
-          "Seasonal"
-        ],
-        "summary": "Team standings",
-        "description": "Teams ordered by completed tiles, then deepest row. Events without a Delve board report\n0 tiles and only `approvedDrops` carries signal. Empty while no event is visible.\n",
-        "security": [
-          {
-            "bearerAuth": [
-              "seasonal:read"
-            ]
-          }
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Limit"
-          },
-          {
-            "$ref": "#/components/parameters/Cursor"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A page of standings.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SeasonalStandingList"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          },
-          "502": {
-            "$ref": "#/components/responses/UpstreamUnavailable"
-          }
-        }
-      }
-    },
     "/v1/seasonal/drops": {
       "get": {
         "operationId": "listSeasonalDrops",
@@ -1501,70 +1449,6 @@
           }
         }
       },
-      "SeasonalStanding": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "slot",
-          "name",
-          "color",
-          "completedTiles",
-          "deepestRow",
-          "totalTiles",
-          "approvedDrops"
-        ],
-        "properties": {
-          "slot": {
-            "type": "integer"
-          },
-          "name": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "color": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "completedTiles": {
-            "type": "integer"
-          },
-          "deepestRow": {
-            "type": "integer"
-          },
-          "totalTiles": {
-            "type": "integer"
-          },
-          "approvedDrops": {
-            "type": "integer"
-          }
-        }
-      },
-      "SeasonalStandingList": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "data",
-          "next_cursor"
-        ],
-        "properties": {
-          "data": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SeasonalStanding"
-            }
-          },
-          "next_cursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
       "SeasonalDrop": {
         "type": "object",
         "additionalProperties": false,
@@ -1573,7 +1457,6 @@
           "rsn",
           "boss",
           "item",
-          "teamSlot",
           "at",
           "screenshotUrl"
         ],
@@ -1596,12 +1479,6 @@
           "item": {
             "type": [
               "string",
-              "null"
-            ]
-          },
-          "teamSlot": {
-            "type": [
-              "integer",
               "null"
             ]
           },
