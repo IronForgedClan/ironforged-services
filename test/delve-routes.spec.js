@@ -164,7 +164,13 @@ describe('delve teams', () => {
         { slot: 1, name: 'Team A', color: '#ff0000', members: ['Alpha'] },
         { slot: 2, name: 'Team B', color: '#0000ff', members: ['Bravo'] },
       ],
+      your_slot: null,
     });
+  });
+
+  it("names the viewer's own team", async () => {
+    await setEvent({ starts: H });
+    expect((await (await get(TEAMS, tokenB)).json()).your_slot).toBe(2);
   });
 
   it('401 when signed out', async () => {

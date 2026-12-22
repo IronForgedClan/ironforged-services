@@ -6,7 +6,8 @@
  * - GET|POST /tasks, POST /tasks/bulk, PUT|DELETE /tasks/:id, PUT /rows/:row, PUT /rows/:row/order,
  *   POST /boards/generate, GET /live, GET /items, POST /debug/reset (staging only): signed in + Delve staff
  * - GET /board, POST /claims: signed in + seasonal read (claims also need a team and a live event)
- * - GET /teams: signed in + seasonal read; every team's name, colour and players, never progress
+ * - GET /teams: signed in + seasonal read; every team's name, colour and players plus the viewer's own
+ *   slot, never progress
  * - POST /staff-override/complete: signed in + seasonal read + Delve staff
  */
 import { json, error } from '../utils/response.js';
@@ -308,7 +309,10 @@ export async function handleDelveRoutes(request, env, url, ctx) {
   if (isTeams) {
     // The plugin's public roster needs the event key players type in; members get the same
     // names here, with no key and nothing about how far any team has got.
-    const { teams } = await getSeasonalTeams(db, (await resolveRosterEventId(env)).eventId);
+    const [{ teams }, mine] = await Promise.all([
+      getSeasonalTeams(db, (await resolveRosterEventId(env)).eventId),
+      resolveViewerTeam(env, user),
+    ]);
     return json({
       teams: teams.map((t) => ({
         slot: t.slot,
@@ -316,6 +320,7 @@ export async function handleDelveRoutes(request, env, url, ctx) {
         color: t.color ?? null,
         members: t.members,
       })),
+      your_slot: mine?.slot ?? null,
     });
   }
 
