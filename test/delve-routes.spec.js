@@ -151,6 +151,28 @@ describe('delve board', () => {
   });
 });
 
+describe('delve teams', () => {
+  const TEAMS = '/clan/seasonal-event/delve/teams';
+
+  it('lists every team with its players, without the roster key or any progress', async () => {
+    await setEvent({ starts: H });
+    const res = await get(TEAMS, tokenC);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toEqual({
+      teams: [
+        { slot: 1, name: 'Team A', color: '#ff0000', members: ['Alpha'] },
+        { slot: 2, name: 'Team B', color: '#0000ff', members: ['Bravo'] },
+      ],
+    });
+  });
+
+  it('401 when signed out', async () => {
+    await setEvent();
+    expect((await get(TEAMS)).status).toBe(401);
+  });
+});
+
 describe('delve claims', () => {
   it('happy path -> 201 and tile reads pending; duplicate -> 409', async () => {
     const id = await rowTask(1, 1, 0);

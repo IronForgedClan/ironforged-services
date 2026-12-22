@@ -6,6 +6,7 @@
  * - GET|POST /tasks, POST /tasks/bulk, PUT|DELETE /tasks/:id, PUT /rows/:row, PUT /rows/:row/order,
  *   POST /boards/generate, GET /live, GET /items, POST /debug/reset (staging only): signed in + Delve staff
  * - GET /board, POST /claims: signed in + seasonal read (claims also need a team and a live event)
+ * - GET /teams: signed in + seasonal read; every team's name, colour and players, never progress
  * - POST /staff-override/complete: signed in + seasonal read + Delve staff
  */
 import { json, error } from '../utils/response.js';
@@ -290,10 +291,11 @@ export async function handleDelveRoutes(request, env, url, ctx) {
   if (staff) return staff;
   const { method } = request;
   const isBoard = method === 'GET' && url.pathname === '/clan/seasonal-event/delve/board';
+  const isTeams = method === 'GET' && url.pathname === '/clan/seasonal-event/delve/teams';
   const isClaim = method === 'POST' && url.pathname === '/clan/seasonal-event/delve/claims';
   const isOverride =
     method === 'POST' && url.pathname === '/clan/seasonal-event/delve/staff-override/complete';
-  if (!isBoard && !isClaim && !isOverride) return null;
+  if (!isBoard && !isTeams && !isClaim && !isOverride) return null;
 
   const db = env.EVENT_TRACK_DB;
   const user = await getAuthUser(request, env);
@@ -302,6 +304,20 @@ export async function handleDelveRoutes(request, env, url, ctx) {
   if (!event || event.event_type !== 'delve') return NO_EVENT();
   const access = await requireSeasonalReadAccess(request, env, event);
   if (!access.allowed) return error(access.message, access.status);
+
+  if (isTeams) {
+    // The plugin's public roster needs the event key players type in; members get the same
+    // names here, with no key and nothing about how far any team has got.
+    const { teams } = await getSeasonalTeams(db, (await resolveRosterEventId(env)).eventId);
+    return json({
+      teams: teams.map((t) => ({
+        slot: t.slot,
+        name: t.name ?? null,
+        color: t.color ?? null,
+        members: t.members,
+      })),
+    });
+  }
 
   const now = Date.now();
   const team = await resolveViewerTeam(env, user);
