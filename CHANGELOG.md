@@ -6,6 +6,11 @@ High-level release notes for **ironforged-services** (Cloudflare Worker). The 2.
 
 ---
 
+## API v2.2.0
+
+- Seasonal: the Teams page can list every team and its players, and knows which team you are on
+- Clan bot API: team standings are gone, and drops no longer say which team they were for, so no team can see another team's progress
+
 ## API v1.30.0
 
 - RuneLite plugin: the last finished Boss/Skill of the Day/Week competitions with final standings, under the live ones
