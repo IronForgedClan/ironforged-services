@@ -48,6 +48,6 @@
     "arrowParens": "always"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.19.0"
+    "@anthropic-ai/sdk": "^1.22.0"
   }
 }
