@@ -523,6 +523,8 @@ export async function initClanTables(db) {
     .run();
   await addColumn(db, 'delve_tasks', 'required_count INTEGER NOT NULL DEFAULT 1');
   await addColumn(db, 'delve_tasks', 'position INTEGER NOT NULL DEFAULT 0');
+  // Staff switch a tile off when Claude can't judge its proof (lib/submissionCheck.js auto-approve).
+  await addColumn(db, 'delve_tasks', 'auto_approve INTEGER NOT NULL DEFAULT 1');
   await addColumn(db, 'delve_tasks', 'item_id INTEGER');
   await db
     .prepare(`CREATE INDEX IF NOT EXISTS idx_delve_tasks_event ON delve_tasks(event_id, row_index)`)
@@ -804,6 +806,7 @@ export async function createDropInboxTable(db) {
   ]) {
     await addColumn(db, 'drop_inbox', col + ' TEXT');
   }
+  await addColumn(db, 'drop_inbox', 'ai_keyword_seen INTEGER');
   // This unique index allowed one open claim per tile; multi-count tiles need several, and the
   // claim route enforces the cap instead.
   await db.prepare('DROP INDEX IF EXISTS idx_drop_inbox_delve_open').run();

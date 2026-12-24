@@ -6,7 +6,14 @@ import { createExecutionContext, env } from 'cloudflare:test';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import worker from '../src/index.js';
 import { apiRequest, initTestTables, seedAuthUser } from './helpers.js';
-import { generateDelveBoards, getDelveBoard, saveDelveTask } from '../src/lib/delveStore.js';
+import {
+  generateDelveBoards,
+  getDelveBoard,
+  listDelveTasks,
+  saveDelveTask,
+} from '../src/lib/delveStore.js';
+import { saveDropInboxConfig } from '../src/lib/dropInboxConfig.js';
+import { checkSubmission } from '../src/lib/submissionCheck.js';
 import { resolveRosterEventId, saveSeasonalTeams } from '../src/lib/seasonalTeams.js';
 
 const A = '200000000000000001';
@@ -388,5 +395,79 @@ describe('delve staff override complete', () => {
     expect(
       (await (await get('/clan/seasonal-event/delve/board', tokenB)).json()).staff_override,
     ).toBeUndefined();
+  });
+});
+
+describe('auto-approve after the AI check', () => {
+  const reply = (obj) => ({
+    stop_reason: 'end_turn',
+    model: 'claude-opus-5-5',
+    content: [{ type: 'text', text: JSON.stringify(obj) }],
+  });
+  const stub = (obj) => {
+    const calls = [];
+    return { calls, beta: { messages: { create: async (a) => (calls.push(a), reply(obj)) } } };
+  };
+  const valid = {
+    verdict: 'likely_valid',
+    reason: 'Item shown.',
+    seen: 'item, Alpha',
+    keyword_seen: true,
+  };
+  const keyed = () => ({ ...testEnv, ANTHROPIC_API_KEY: 'test-key' });
+  const rowOf = (id) => db().prepare('SELECT * FROM drop_inbox WHERE id = ?').bind(id).first();
+  async function claimRow1({ pet = false } = {}) {
+    const res = await claim(tokenA, await rowTask(1, 1, 0), { pet });
+    expect(res.status).toBe(201);
+    return (await res.json()).id;
+  }
+
+  it('approves as Claude (auto) when the switch, the tile, the verdict and the passphrase all agree', async () => {
+    await saveDropInboxConfig(db(), { passphrase: 'Forge-Moki-42', auto_approve: true });
+    const id = await claimRow1();
+    const client = stub(valid);
+    await checkSubmission(keyed(), id, { client });
+    expect(client.calls[0].messages[0].content[1].text).toContain('Passphrase: Forge-Moki-42');
+    expect(await rowOf(id)).toMatchObject({
+      reviewed_status: 'approved',
+      reviewed_by: 'Claude (auto)',
+      ai_keyword_seen: 1,
+    });
+  });
+
+  it('leaves the claim pending when any condition fails', async () => {
+    const cases = [
+      ['switch off', { auto_approve: false }, valid, {}],
+      ['no passphrase seen', {}, { ...valid, keyword_seen: false }, {}],
+      ['not likely valid', {}, { ...valid, verdict: 'unsure' }, {}],
+      ['tile switched off', {}, valid, { tileOff: true }],
+      ['pet claim', {}, valid, { pet: true }],
+      ['no passphrase set', { passphrase: '' }, valid, {}],
+    ];
+    for (const [name, cfg, answer, opts] of cases) {
+      await db().prepare('DELETE FROM drop_inbox').run();
+      await saveDropInboxConfig(db(), { passphrase: 'Forge-Moki-42', auto_approve: true, ...cfg });
+      const taskId = await rowTask(1, 1, 0);
+      await saveDelveTask(db(), EV, {
+        id: taskId,
+        row_index: 1,
+        title: 'T',
+        auto_approve: !opts.tileOff,
+      });
+      const id = await claimRow1({ pet: opts.pet });
+      await checkSubmission(keyed(), id, { client: stub(answer) });
+      expect((await rowOf(id)).reviewed_status, name).toBe('pending');
+    }
+  });
+});
+
+describe('task auto_approve setting', () => {
+  it('defaults on, can be turned off, and an edit without it keeps the current value', async () => {
+    const find = async () => (await listDelveTasks(db(), EV)).find((t) => t.id === 't-1-0');
+    expect((await find()).auto_approve).toBe(1);
+    await saveDelveTask(db(), EV, { id: 't-1-0', row_index: 1, title: 'T', auto_approve: false });
+    expect((await find()).auto_approve).toBe(0);
+    await saveDelveTask(db(), EV, { id: 't-1-0', row_index: 1, title: 'T2' });
+    expect((await find()).auto_approve).toBe(0);
   });
 });

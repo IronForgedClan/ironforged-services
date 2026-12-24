@@ -260,6 +260,7 @@ export async function handleSeasonalAdminRoutes(request, env, url, ctx) {
       plugin_keyword: config.plugin_keyword,
       seasonal_event_id: config.seasonal_event_id,
       seasonal_event_passphrase: config.seasonal_event_passphrase,
+      auto_approve: config.auto_approve,
     });
   }
 
@@ -283,6 +284,7 @@ export async function handleSeasonalAdminRoutes(request, env, url, ctx) {
       plugin_keyword: body?.plugin_keyword,
       seasonal_event_id: body?.seasonal_event_id,
       seasonal_event_passphrase: body?.seasonal_event_passphrase,
+      auto_approve: body?.auto_approve,
     });
 
     await auditUser(
@@ -303,6 +305,7 @@ export async function handleSeasonalAdminRoutes(request, env, url, ctx) {
       plugin_keyword: config.plugin_keyword,
       seasonal_event_id: config.seasonal_event_id,
       seasonal_event_passphrase: config.seasonal_event_passphrase,
+      auto_approve: config.auto_approve,
     });
   }
 

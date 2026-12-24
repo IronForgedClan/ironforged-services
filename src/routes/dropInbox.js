@@ -19,44 +19,7 @@ import {
   reviewDropInbox,
 } from '../lib/dropInbox.js';
 import { checkSubmission } from '../lib/submissionCheck.js';
-import { boardDims, computeUnlocked, tileKey } from '../lib/delve.js';
-import {
-  completedTileKeys,
-  getDelveBoard,
-  getDelveClaimStatus,
-  listDelveTasks,
-  petRowsUsed,
-} from '../lib/delveStore.js';
-
-/**
- * Why approving Delve claim `id` must be refused, or null. Counts every other claim (this row left out):
- * refuse when the tile already has all the approvals it needs, or isn't unlocked by the team's completed tiles.
- */
-async function delveApproveBlock(db, id) {
-  const row = await db
-    .prepare('SELECT event_id, team_slot, delve_task_id, delve_pet FROM drop_inbox WHERE id = ?')
-    .bind(id)
-    .first();
-  if (!row?.delve_task_id) return null;
-  const [board, status, tasks] = await Promise.all([
-    getDelveBoard(db, row.event_id, row.team_slot),
-    getDelveClaimStatus(db, row.event_id, row.team_slot, { excludeId: id }),
-    listDelveTasks(db, row.event_id),
-  ]);
-  const tile = board.find((b) => b.task_id === row.delve_task_id);
-  if (!tile) return null;
-  const tasksById = new Map(tasks.map((t) => [t.id, t]));
-  const required = tasksById.get(row.delve_task_id)?.required_count ?? 1;
-  const c = status.get(row.delve_task_id);
-  if ((c?.approved ?? 0) >= required || c?.petApproved) return 'Tile already complete';
-  if (row.delve_pet && petRowsUsed(board, status, { approvedOnly: true }).has(tile.row_index)) {
-    return 'Pet already used in this row';
-  }
-  const done = completedTileKeys(board, tasksById, status);
-  return computeUnlocked(done, boardDims(board)).has(tileKey(tile.row_index, tile.col_index))
-    ? null
-    : 'Tile is locked';
-}
+import { delveApproveBlock } from '../lib/delveStore.js';
 
 /**
  * Who may review inbox rows: super admin, edit_cruddy, is_events_team_member or is_seasonal_team_member.

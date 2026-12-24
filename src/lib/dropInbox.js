@@ -147,6 +147,7 @@ export function presentDropInboxRow(row) {
     ai_verdict: row.ai_verdict || null,
     ai_reason: row.ai_reason || null,
     ai_seen: row.ai_seen || null,
+    ai_keyword_seen: row.ai_keyword_seen == null ? null : Boolean(row.ai_keyword_seen),
     ai_model: row.ai_model || null,
     ai_checked_at: row.ai_checked_at || null,
     ai_error: row.ai_error || null,

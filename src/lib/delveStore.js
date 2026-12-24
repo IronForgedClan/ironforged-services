@@ -49,7 +49,7 @@ const rsnKey = (v) =>
 export async function listDelveTasks(db, eventId) {
   const { results } = await db
     .prepare(
-      'SELECT id, row_index, title, description, proof_hint, required_count, position, item_id FROM delve_tasks WHERE event_id = ? ORDER BY row_index, position, created_at, id',
+      'SELECT id, row_index, title, description, proof_hint, required_count, position, item_id, auto_approve FROM delve_tasks WHERE event_id = ? ORDER BY row_index, position, created_at, id',
     )
     .bind(eventId)
     .all();
@@ -67,6 +67,8 @@ export async function saveDelveTask(db, eventId, input) {
   const proof_hint = String(input.proof_hint || '').trim() || null;
   const required_count = parseCount(input.required_count);
   const item_id = parseItemId(input.item_id);
+  // Left out on an edit keeps the current value; new tasks default on.
+  const autoApprove = input.auto_approve == null ? null : input.auto_approve ? 1 : 0;
   const id = String(input.id || '').trim() || crypto.randomUUID();
   // Adding to a row, or moving a task into it, must not push it past the column count (boards need
   // exactly that many per row).
@@ -79,14 +81,27 @@ export async function saveDelveTask(db, eventId, input) {
   if ((others?.n ?? 0) >= cols) throw httpError(`row ${row} is full (${cols} tasks)`, 409);
   const res = await db
     .prepare(
-      `INSERT INTO delve_tasks (id, event_id, row_index, title, description, proof_hint, required_count, item_id, position)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position) + 1, 0) FROM delve_tasks WHERE event_id = ? AND row_index = ?))
+      `INSERT INTO delve_tasks (id, event_id, row_index, title, description, proof_hint, required_count, item_id, position, auto_approve)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position) + 1, 0) FROM delve_tasks WHERE event_id = ? AND row_index = ?), COALESCE(?, 1))
        ON CONFLICT(id) DO UPDATE SET row_index = excluded.row_index, title = excluded.title,
          description = excluded.description, proof_hint = excluded.proof_hint, required_count = excluded.required_count,
-         item_id = excluded.item_id
+         item_id = excluded.item_id, auto_approve = COALESCE(?, delve_tasks.auto_approve)
        WHERE delve_tasks.event_id = excluded.event_id`,
     )
-    .bind(id, eventId, row, title, description, proof_hint, required_count, item_id, eventId, row)
+    .bind(
+      id,
+      eventId,
+      row,
+      title,
+      description,
+      proof_hint,
+      required_count,
+      item_id,
+      eventId,
+      row,
+      autoApprove,
+      autoApprove,
+    )
     .run();
   if (!(res?.meta?.changes > 0)) throw httpError(`task id ${id} belongs to another event`, 409);
   return { id, row_index: row, title, description, proof_hint, required_count, item_id };
@@ -432,4 +447,34 @@ export async function resetDelveEvent(db, eventId) {
     claims: claims.meta?.changes ?? 0,
     tasks: tasks.meta?.changes ?? 0,
   };
+}
+
+/**
+ * Why approving Delve claim `id` must be refused, or null. Counts every other claim (this row left out):
+ * refuse when the tile already has all the approvals it needs, or isn't unlocked by the team's completed tiles.
+ */
+export async function delveApproveBlock(db, id) {
+  const row = await db
+    .prepare('SELECT event_id, team_slot, delve_task_id, delve_pet FROM drop_inbox WHERE id = ?')
+    .bind(id)
+    .first();
+  if (!row?.delve_task_id) return null;
+  const [board, status, tasks] = await Promise.all([
+    getDelveBoard(db, row.event_id, row.team_slot),
+    getDelveClaimStatus(db, row.event_id, row.team_slot, { excludeId: id }),
+    listDelveTasks(db, row.event_id),
+  ]);
+  const tile = board.find((b) => b.task_id === row.delve_task_id);
+  if (!tile) return null;
+  const tasksById = new Map(tasks.map((t) => [t.id, t]));
+  const required = tasksById.get(row.delve_task_id)?.required_count ?? 1;
+  const c = status.get(row.delve_task_id);
+  if ((c?.approved ?? 0) >= required || c?.petApproved) return 'Tile already complete';
+  if (row.delve_pet && petRowsUsed(board, status, { approvedOnly: true }).has(tile.row_index)) {
+    return 'Pet already used in this row';
+  }
+  const done = completedTileKeys(board, tasksById, status);
+  return computeUnlocked(done, boardDims(board)).has(tileKey(tile.row_index, tile.col_index))
+    ? null
+    : 'Tile is locked';
 }

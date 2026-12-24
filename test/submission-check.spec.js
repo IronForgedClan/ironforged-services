@@ -40,6 +40,7 @@ const ok = {
   verdict: 'likely_valid',
   reason: 'Ring drop shown.',
   seen: 'Tyrannical ring, Faal Kun',
+  keyword_seen: false,
 };
 const rowOf = (e, id) =>
   e.EVENT_TRACK_DB.prepare('SELECT * FROM drop_inbox WHERE id = ?').bind(id).first();

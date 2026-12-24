@@ -14,6 +14,7 @@ const DROP_INBOX_CONFIG_KEYS = {
   api: 'drop_inbox.api_url',
   log: 'drop_inbox.log_webhook_url',
   keyword: 'drop_inbox.plugin_keyword',
+  autoApprove: 'drop_inbox.auto_approve',
 };
 
 const DEFAULT_EVENT_ID = 'if_event_list_rl_v1';
@@ -119,6 +120,7 @@ async function migrateFromSeasonalEvent(db) {
  *   plugin_keyword: string,
  *   seasonal_event_id: string,
  *   seasonal_event_passphrase: string,
+ *   auto_approve: boolean,
  * }>}
  */
 export async function loadDropInboxConfig(db) {
@@ -140,6 +142,8 @@ export async function loadDropInboxConfig(db) {
     seasonal_event_id:
       String(map[DROP_INBOX_CONFIG_KEYS.keyword] || DEFAULT_EVENT_ID).trim() || DEFAULT_EVENT_ID,
     seasonal_event_passphrase: String(map[DROP_INBOX_CONFIG_KEYS.passphrase] || '').trim(),
+    // Off unless staff turn it on: Claude approving Delve claims by itself (lib/submissionCheck.js).
+    auto_approve: map[DROP_INBOX_CONFIG_KEYS.autoApprove] === '1',
   };
 }
 
@@ -173,6 +177,7 @@ export async function saveDropInboxConfig(db, patch) {
         : current.log_webhook_url,
     plugin_keyword: nextEventId != null ? nextEventId || DEFAULT_EVENT_ID : current.plugin_keyword,
     passphrase: nextPassphrase != null ? nextPassphrase : current.passphrase,
+    auto_approve: patch.auto_approve != null ? Boolean(patch.auto_approve) : current.auto_approve,
   };
   next.seasonal_event_id = next.plugin_keyword;
   next.seasonal_event_passphrase = next.passphrase;
@@ -183,5 +188,6 @@ export async function saveDropInboxConfig(db, patch) {
   await writeConfig(db, DROP_INBOX_CONFIG_KEYS.log, next.log_webhook_url);
   await writeConfig(db, DROP_INBOX_CONFIG_KEYS.keyword, next.plugin_keyword);
   await writeConfig(db, DROP_INBOX_CONFIG_KEYS.passphrase, next.passphrase);
+  await writeConfig(db, DROP_INBOX_CONFIG_KEYS.autoApprove, next.auto_approve ? '1' : '0');
   return next;
 }
