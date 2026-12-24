@@ -115,4 +115,9 @@ describe('buildDropInboxListQuery', () => {
     expect(query.params[0]).toBe('plugin');
     expect(query.params[1]).toBe('%callisto%');
   });
+
+  it("ai=unverified lists checks that weren't likely valid", () => {
+    const query = buildDropInboxListQuery({ status: 'all', ai: 'unverified' });
+    expect(query.sql).toContain("ai_verdict IN ('likely_invalid', 'unsure')");
+  });
 });

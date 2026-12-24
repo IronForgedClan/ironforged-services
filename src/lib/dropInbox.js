@@ -229,9 +229,11 @@ export function buildDropInboxListQuery(filters = {}) {
     if (source === 'web') clauses.push('delve_task_id IS NULL');
   }
 
-  // ai=error filters rows whose check failed; the other values are the suggested verdicts.
+  // ai=error: the check failed; ai=unverified: checked but not likely valid ("Couldn't verify" on the site);
+  // the other values are the suggested verdicts.
   const ai = String(filters.ai || '').trim();
   if (ai === 'error') clauses.push('ai_error IS NOT NULL');
+  else if (ai === 'unverified') clauses.push("ai_verdict IN ('likely_invalid', 'unsure')");
   else if (['likely_valid', 'likely_invalid', 'unsure'].includes(ai)) {
     clauses.push('ai_verdict = ?');
     params.push(ai);
