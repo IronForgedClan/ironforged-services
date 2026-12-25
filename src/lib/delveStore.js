@@ -5,6 +5,7 @@
 
 import { DELVE_COLS, DELVE_ROWS, boardDims, computeUnlocked, shuffle, tileKey } from './delve.js';
 import { getSeasonalTeams, normalizeMember, resolveRosterEventId } from './seasonalTeams.js';
+import { resolveInboxScreenshotKey } from './dropInbox.js';
 
 const httpError = (message, status = 400) => Object.assign(new Error(message), { status });
 
@@ -354,7 +355,38 @@ export async function findTeamByRsn(env, rsn) {
   const { teams } = await getSeasonalTeams(env.EVENT_TRACK_DB, eventId);
   const want = rsnKey(rsn);
   const team = teams.find((t) => t.members.some((m) => rsnKey(m) === want));
-  return team ? { slot: team.slot, name: team.name, color: team.color, rsn } : null;
+  return team
+    ? { slot: team.slot, name: team.name, color: team.color, rsn, members: team.members }
+    : null;
+}
+
+/** The team member matching `rsn` (any case, spaces or underscores), as the roster spells it, or null. */
+export function findTeamMember(team, rsn) {
+  const want = rsnKey(rsn);
+  return (team?.members ?? []).find((m) => rsnKey(m) === want) ?? null;
+}
+
+/**
+ * The team's pending and approved Delve claims, newest first, for teammates to see on the board.
+ * Rejected ones are left out. image_key is the R2 key of the screenshot (served by /media/).
+ */
+export async function listTeamSubmissions(db, eventId, slot) {
+  const { results } = await db
+    .prepare(
+      `SELECT d.id, d.delve_task_id AS task_id, t.title, t.row_index AS row, d.rsn, d.reviewed_status AS status,
+              d.delve_pet AS pet, d.created_at AS submitted_at, d.screenshot_url, d.data_json
+       FROM drop_inbox d LEFT JOIN delve_tasks t ON t.id = d.delve_task_id
+       WHERE d.event_id = ? AND d.team_slot = ? AND d.delve_task_id IS NOT NULL
+         AND d.reviewed_status IN ('pending','approved')
+       ORDER BY d.created_at DESC, d.id DESC LIMIT 200`,
+    )
+    .bind(eventId, slot)
+    .all();
+  return (results || []).map(({ screenshot_url, data_json, ...r }) => ({
+    ...r,
+    pet: Boolean(r.pet),
+    image_key: resolveInboxScreenshotKey({ screenshot_url, data_json }),
+  }));
 }
 
 /** @returns {Promise<{slot:number,name:string|undefined,color:string|undefined,rsn:string}|null>} */
@@ -375,7 +407,9 @@ export async function resolveViewerTeam(env, user) {
     const { teams } = eventId ? await getSeasonalTeams(db, eventId) : { teams: [] };
     const t = teams.find((x) => x.slot === preview.teamSlot);
     // The rsn is written to drop_inbox on claims, so it is the admin's own (or 'preview'), never a roster member's.
-    return t ? { slot: t.slot, name: t.name, color: t.color, rsn: rsn || 'preview' } : null;
+    return t
+      ? { slot: t.slot, name: t.name, color: t.color, rsn: rsn || 'preview', members: t.members }
+      : null;
   }
   return rsn ? findTeamByRsn(env, rsn) : null;
 }

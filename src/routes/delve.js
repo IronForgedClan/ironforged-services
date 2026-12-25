@@ -5,10 +5,10 @@
  * - GET /icon/:itemId: public
  * - GET|POST /tasks, POST /tasks/bulk, PUT|DELETE /tasks/:id, PUT /rows/:row, PUT /rows/:row/order,
  *   POST /boards/generate, GET /live, GET /items, POST /debug/reset (staging only): signed in + Delve staff
- * - GET /board, POST /claims: signed in + seasonal read (claims also need a team and a live event)
+ * - GET /board, POST /claims: signed in + seasonal read (claims also need a team and a live event). The board
+ *   carries the team's players and its pending and approved claims; a claim may name a teammate (for_rsn).
  * - GET /teams: signed in + seasonal read; every team's name, colour and players plus the viewer's own
  *   slot, never progress
- * - POST /staff-override/complete: signed in + seasonal read + Delve staff
  */
 import { json, error } from '../utils/response.js';
 import { getAuthUser, getUserPermissions, isSuperAdmin } from '../utils/auth.js';
@@ -30,13 +30,15 @@ import {
   reorderDelveRow,
   resetDelveEvent,
   setRowShuffle,
+  findTeamMember,
   listDelveTasks,
+  listTeamSubmissions,
   resolveViewerTeam,
   saveDelveTask,
 } from '../lib/delveStore.js';
-import { insertDropInbox, reviewDropInbox } from '../lib/dropInbox.js';
+import { insertDropInbox } from '../lib/dropInbox.js';
+import { mediaUrl } from '../lib/media.js';
 import { scheduleSubmissionCheck } from '../lib/submissionCheck.js';
-import { auditUser } from '../lib/audit.js';
 import { getItemIcon, getItemMapping, searchItems } from '../lib/osrsItems.js';
 import {
   sanitizeScreenshotName,
@@ -64,51 +66,6 @@ export async function isDelveStaff(user, env) {
 const isStaging = (env) => env.ENVIRONMENT === 'staging';
 /** Staff edits freeze at the start; staging never freezes so a live test event stays editable. */
 const editLocked = (env, event) => hasStarted(event) && !isStaging(env);
-
-/** Seasonal staff only: marks an open tile complete for the caller's team with approved claims, no screenshot. Audited. */
-async function staffOverrideComplete(request, env, db, event, team, user) {
-  if (!team) return error('You are not on a team', 403);
-  const body = await request.json().catch(() => ({}));
-  const taskId = String(body?.task_id || '').trim();
-  if (!taskId) return error('task_id is required', 400);
-  const board = await getDelveBoard(db, event.id, team.slot);
-  const tile = board.find((b) => b.task_id === taskId);
-  if (!tile) return error('Task not found', 404);
-  const [status, tasks] = await Promise.all([
-    getDelveClaimStatus(db, event.id, team.slot),
-    listDelveTasks(db, event.id),
-  ]);
-  const tasksById = new Map(tasks.map((t) => [t.id, t]));
-  const done = completedTileKeys(board, tasksById, status);
-  const key = tileKey(tile.row_index, tile.col_index);
-  if (done.has(key)) return error('Tile already complete', 409);
-  if (!computeUnlocked(done, boardDims(board)).has(key)) return error('Tile is locked', 409);
-  const required = tasksById.get(taskId)?.required_count ?? 1;
-  const remaining = Math.max(1, required - (status.get(taskId)?.approved ?? 0));
-  const by = `staff override: ${user.username || user.discord_id}`;
-  for (let i = 0; i < remaining; i++) {
-    const id = await insertDropInbox(db, {
-      rsn: team.rsn,
-      boss: `Delve row ${tile.row_index}`,
-      item: `${tasksById.get(taskId)?.title || ''} (staff override)`,
-      source: 'web',
-      submitted_by: by,
-      submitted_by_discord_id: String(user.discord_id || ''),
-      event_id: event.id,
-      team_slot: team.slot,
-      delve_task_id: taskId,
-    });
-    await reviewDropInbox(db, id, { status: 'approved', reviewedBy: by, note: 'staff override' });
-  }
-  await auditUser(
-    env,
-    user,
-    'delve.staff_override_complete',
-    { event_id: event.id, team_slot: team.slot, task_id: taskId, approved: remaining },
-    request,
-  );
-  return json({ ok: true, approved: remaining }, 201);
-}
 
 /** Staff routes: task pools, board generation, live view. Returns null when the path is not a staff route. */
 async function handleStaffRoutes(request, env, url) {
@@ -294,9 +251,7 @@ export async function handleDelveRoutes(request, env, url, ctx) {
   const isBoard = method === 'GET' && url.pathname === '/clan/seasonal-event/delve/board';
   const isTeams = method === 'GET' && url.pathname === '/clan/seasonal-event/delve/teams';
   const isClaim = method === 'POST' && url.pathname === '/clan/seasonal-event/delve/claims';
-  const isOverride =
-    method === 'POST' && url.pathname === '/clan/seasonal-event/delve/staff-override/complete';
-  if (!isBoard && !isTeams && !isClaim && !isOverride) return null;
+  if (!isBoard && !isTeams && !isClaim) return null;
 
   const db = env.EVENT_TRACK_DB;
   const user = await getAuthUser(request, env);
@@ -337,25 +292,25 @@ export async function handleDelveRoutes(request, env, url, ctx) {
         state: 'not_ready',
         team: { slot: team.slot, name: team.name, color: team.color },
       });
-    const [tasks, status] = await Promise.all([
+    const [tasks, status, submissions] = await Promise.all([
       listDelveTasks(db, event.id),
       getDelveClaimStatus(db, event.id, team.slot),
+      listTeamSubmissions(db, event.id, team.slot),
     ]);
     const tiles = buildTiles(board, new Map(tasks.map((t) => [t.id, t])), status);
     return json({
       state: 'live',
       ...boardDims(board),
-      team: { slot: team.slot, name: team.name, color: team.color },
+      team: { slot: team.slot, name: team.name, color: team.color, members: team.members ?? [] },
       completed_count: tiles.filter((t) => t.state === 'completed').length,
       pet_rows_used: [...petRowsUsed(board, status)].sort((a, b) => a - b),
       tiles,
-      ...((await isDelveStaff(user, env)) ? { staff_override: true } : {}),
+      submissions: submissions.map((x) => ({
+        ...x,
+        image_url: x.image_key ? mediaUrl(url.origin, x.image_key) : null,
+        image_key: undefined,
+      })),
     });
-  }
-
-  if (isOverride) {
-    if (!(await isDelveStaff(user, env))) return error('Forbidden', 403);
-    return staffOverrideComplete(request, env, db, event, team, user);
   }
 
   // POST claims
@@ -375,6 +330,10 @@ export async function handleDelveRoutes(request, env, url, ctx) {
   const screenshot = form.get('screenshot');
   const usePet = ['1', 'true', 'on'].includes(String(form.get('use_pet') || '').toLowerCase());
   if (!taskId) return error('task_id is required', 400);
+  // Submitting for a teammate: the claim carries their RSN; submitted_by stays the signed-in member.
+  const forRsn = String(form.get('for_rsn') || '').trim();
+  const claimRsn = forRsn ? findTeamMember(team, forRsn) : team.rsn;
+  if (!claimRsn) return error("That player isn't on your team", 400);
 
   const board = await getDelveBoard(db, event.id, team.slot);
   const tile = board.find((b) => b.task_id === taskId);
@@ -410,7 +369,7 @@ export async function handleDelveRoutes(request, env, url, ctx) {
   // shortcut: check-then-insert, so two claims at the same instant can pass the cap by one; the approve guard
   // refuses the extra one (Tile already complete). Upgrade to a conditional INSERT if that shows up in practice.
   const id = await insertDropInbox(db, {
-    rsn: team.rsn,
+    rsn: claimRsn,
     boss: `Delve row ${tile.row_index}`,
     item: usePet ? `${title} (pet)` : title,
     notes: note,
