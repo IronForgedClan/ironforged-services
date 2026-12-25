@@ -103,21 +103,12 @@ export async function saveDelveTask(db, eventId, input) {
   // Left out on an edit keeps the current value; new tasks default on.
   const autoApprove = input.auto_approve == null ? null : input.auto_approve ? 1 : 0;
   const id = String(input.id || '').trim() || crypto.randomUUID();
-  const given = parseParts(input.parts);
-  const parts =
-    given !== undefined
-      ? given
-      : readParts(
-          (
-            await db
-              .prepare('SELECT parts_json FROM delve_tasks WHERE id = ? AND event_id = ?')
-              .bind(id, eventId)
-              .first()
-          )?.parts_json,
-        );
-  // A tile with pieces needs exactly their total; the count field only applies without them.
+  const parts = parseParts(input.parts);
+  // A tile with pieces needs exactly their total; the count field only applies without them. Pieces left
+  // out keep the saved ones, and with them the saved total (done in the upsert, without an extra read).
   const required_count = parts ? partsTotal(parts) : parseCount(input.required_count);
   if (required_count > MAX_COUNT) throw httpError(`pieces add up to more than ${MAX_COUNT}`);
+  const keepParts = parts === undefined ? 1 : 0;
   // Adding to a row, or moving a task into it, must not push it past the column count (boards need
   // exactly that many per row).
   const others = await db
@@ -132,8 +123,11 @@ export async function saveDelveTask(db, eventId, input) {
       `INSERT INTO delve_tasks (id, event_id, row_index, title, description, proof_hint, required_count, item_id, position, auto_approve, parts_json)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position) + 1, 0) FROM delve_tasks WHERE event_id = ? AND row_index = ?), COALESCE(?, 1), ?)
        ON CONFLICT(id) DO UPDATE SET row_index = excluded.row_index, title = excluded.title,
-         description = excluded.description, proof_hint = excluded.proof_hint, required_count = excluded.required_count,
-         item_id = excluded.item_id, auto_approve = COALESCE(?, delve_tasks.auto_approve), parts_json = excluded.parts_json
+         description = excluded.description, proof_hint = excluded.proof_hint,
+         item_id = excluded.item_id, auto_approve = COALESCE(?, delve_tasks.auto_approve),
+         parts_json = CASE WHEN ? = 1 THEN delve_tasks.parts_json ELSE excluded.parts_json END,
+         required_count = CASE WHEN ? = 1 AND delve_tasks.parts_json IS NOT NULL
+           THEN delve_tasks.required_count ELSE excluded.required_count END
        WHERE delve_tasks.event_id = excluded.event_id`,
     )
     .bind(
@@ -150,10 +144,12 @@ export async function saveDelveTask(db, eventId, input) {
       autoApprove,
       parts ? JSON.stringify(parts) : null,
       autoApprove,
+      keepParts,
+      keepParts,
     )
     .run();
   if (!(res?.meta?.changes > 0)) throw httpError(`task id ${id} belongs to another event`, 409);
-  return { id, row_index: row, title, description, proof_hint, required_count, item_id, parts };
+  return { id, row_index: row, title, description, proof_hint, required_count, item_id };
 }
 
 /**
