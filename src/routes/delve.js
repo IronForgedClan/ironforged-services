@@ -23,6 +23,7 @@ import {
   generateDelveBoards,
   getDelveBoard,
   completedTileKeys,
+  countPartClaims,
   getDelveClaimStatus,
   getBoardDims,
   getFixedRows,
@@ -361,6 +362,14 @@ export async function handleDelveRoutes(request, env, url, ctx) {
   const screenshotError = validateScreenshot(screenshot, { requireImageType: true });
   if (screenshotError) return error(screenshotError, screenshotError.includes('8MB') ? 413 : 400);
 
+  // A tile with named pieces: the claim names one, and a piece already sent (or approved) is refused.
+  const parts = usePet ? null : tasksById.get(taskId)?.parts;
+  const partName = String(form.get('part') || '').trim();
+  const piece = parts?.find((p) => p.name.toLowerCase() === partName.toLowerCase()) ?? null;
+  if (parts && !piece) return error('Pick which piece this screenshot shows', 400);
+  if (piece && (await countPartClaims(db, event.id, team.slot, taskId, piece.name)) >= piece.count)
+    return error(`${piece.name} was already sent for this tile`, 409);
+
   const title = tasksById.get(taskId)?.title || '';
   const safeName = `${crypto.randomUUID()}-${sanitizeScreenshotName(screenshot instanceof File && screenshot.name ? screenshot.name : 'claim.png')}`;
   const uploaded = await uploadSeasonalScreenshot(env, event, screenshot, safeName);
@@ -371,7 +380,7 @@ export async function handleDelveRoutes(request, env, url, ctx) {
   const id = await insertDropInbox(db, {
     rsn: claimRsn,
     boss: `Delve row ${tile.row_index}`,
-    item: usePet ? `${title} (pet)` : title,
+    item: usePet ? `${title} (pet)` : piece ? `${title}: ${piece.name}` : title,
     notes: note,
     data: { screenshot_key: uploaded.key, screenshot: Boolean(uploaded.key) },
     screenshot_url: uploaded.key,
@@ -382,6 +391,7 @@ export async function handleDelveRoutes(request, env, url, ctx) {
     team_slot: team.slot,
     delve_task_id: taskId,
     delve_pet: usePet,
+    delve_part: piece?.name ?? null,
   });
   scheduleSubmissionCheck(env, ctx, id);
   return json({ id }, 201);

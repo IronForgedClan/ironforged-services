@@ -11,6 +11,39 @@ const httpError = (message, status = 400) => Object.assign(new Error(message), {
 
 /** Screenshots a tile needs (1-50); blank means 1. */
 const MAX_COUNT = 50;
+const MAX_PARTS = 20;
+
+/**
+ * A tile's named pieces ("one of each" tiles). undefined: not given, keep what's saved. null or []: no pieces.
+ * Otherwise each piece needs a unique name (any case) and a count; their total is the tile's required count.
+ * @returns {Array<{name:string,count:number}>|null|undefined}
+ */
+function parseParts(raw) {
+  if (raw === undefined) return undefined;
+  if (raw == null || (Array.isArray(raw) && raw.length === 0)) return null;
+  if (!Array.isArray(raw) || raw.length > MAX_PARTS)
+    throw httpError(`parts must be a list of up to ${MAX_PARTS} pieces`);
+  const seen = new Set();
+  return raw.map((p) => {
+    const name = String(p?.name || '').trim();
+    if (!name || name.length > 80) throw httpError('each piece needs a name (up to 80 characters)');
+    if (seen.has(name.toLowerCase())) throw httpError(`piece "${name}" is listed twice`);
+    seen.add(name.toLowerCase());
+    return { name, count: parseCount(p?.count, `count for "${name}"`) };
+  });
+}
+
+/** @returns {Array<{name:string,count:number}>|null} Saved pieces, or null for a plain-count tile. */
+function readParts(json) {
+  try {
+    const parts = json ? JSON.parse(json) : null;
+    return Array.isArray(parts) && parts.length ? parts : null;
+  } catch {
+    return null;
+  }
+}
+
+const partsTotal = (parts) => parts.reduce((n, p) => n + p.count, 0);
 /** An OSRS item id for the tile icon, or null when blank. */
 function parseItemId(raw, where = 'item_id') {
   if (raw == null || raw === '') return null;
@@ -50,11 +83,11 @@ const rsnKey = (v) =>
 export async function listDelveTasks(db, eventId) {
   const { results } = await db
     .prepare(
-      'SELECT id, row_index, title, description, proof_hint, required_count, position, item_id, auto_approve FROM delve_tasks WHERE event_id = ? ORDER BY row_index, position, created_at, id',
+      'SELECT id, row_index, title, description, proof_hint, required_count, position, item_id, auto_approve, parts_json FROM delve_tasks WHERE event_id = ? ORDER BY row_index, position, created_at, id',
     )
     .bind(eventId)
     .all();
-  return results || [];
+  return (results || []).map(({ parts_json, ...t }) => ({ ...t, parts: readParts(parts_json) }));
 }
 
 export async function saveDelveTask(db, eventId, input) {
@@ -66,11 +99,25 @@ export async function saveDelveTask(db, eventId, input) {
   if (!title) throw httpError('title is required');
   const description = String(input.description || '').trim() || null;
   const proof_hint = String(input.proof_hint || '').trim() || null;
-  const required_count = parseCount(input.required_count);
   const item_id = parseItemId(input.item_id);
   // Left out on an edit keeps the current value; new tasks default on.
   const autoApprove = input.auto_approve == null ? null : input.auto_approve ? 1 : 0;
   const id = String(input.id || '').trim() || crypto.randomUUID();
+  const given = parseParts(input.parts);
+  const parts =
+    given !== undefined
+      ? given
+      : readParts(
+          (
+            await db
+              .prepare('SELECT parts_json FROM delve_tasks WHERE id = ? AND event_id = ?')
+              .bind(id, eventId)
+              .first()
+          )?.parts_json,
+        );
+  // A tile with pieces needs exactly their total; the count field only applies without them.
+  const required_count = parts ? partsTotal(parts) : parseCount(input.required_count);
+  if (required_count > MAX_COUNT) throw httpError(`pieces add up to more than ${MAX_COUNT}`);
   // Adding to a row, or moving a task into it, must not push it past the column count (boards need
   // exactly that many per row).
   const others = await db
@@ -82,11 +129,11 @@ export async function saveDelveTask(db, eventId, input) {
   if ((others?.n ?? 0) >= cols) throw httpError(`row ${row} is full (${cols} tasks)`, 409);
   const res = await db
     .prepare(
-      `INSERT INTO delve_tasks (id, event_id, row_index, title, description, proof_hint, required_count, item_id, position, auto_approve)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position) + 1, 0) FROM delve_tasks WHERE event_id = ? AND row_index = ?), COALESCE(?, 1))
+      `INSERT INTO delve_tasks (id, event_id, row_index, title, description, proof_hint, required_count, item_id, position, auto_approve, parts_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position) + 1, 0) FROM delve_tasks WHERE event_id = ? AND row_index = ?), COALESCE(?, 1), ?)
        ON CONFLICT(id) DO UPDATE SET row_index = excluded.row_index, title = excluded.title,
          description = excluded.description, proof_hint = excluded.proof_hint, required_count = excluded.required_count,
-         item_id = excluded.item_id, auto_approve = COALESCE(?, delve_tasks.auto_approve)
+         item_id = excluded.item_id, auto_approve = COALESCE(?, delve_tasks.auto_approve), parts_json = excluded.parts_json
        WHERE delve_tasks.event_id = excluded.event_id`,
     )
     .bind(
@@ -101,11 +148,12 @@ export async function saveDelveTask(db, eventId, input) {
       eventId,
       row,
       autoApprove,
+      parts ? JSON.stringify(parts) : null,
       autoApprove,
     )
     .run();
   if (!(res?.meta?.changes > 0)) throw httpError(`task id ${id} belongs to another event`, 409);
-  return { id, row_index: row, title, description, proof_hint, required_count, item_id };
+  return { id, row_index: row, title, description, proof_hint, required_count, item_id, parts };
 }
 
 /**
@@ -326,6 +374,26 @@ export async function getDelveClaimStatus(db, eventId, slot, { excludeId = null 
   return map;
 }
 
+/** The team's non-pet claims (pending and approved, or `approvedOnly`) for one named piece of a tile. */
+export async function countPartClaims(
+  db,
+  eventId,
+  slot,
+  taskId,
+  part,
+  { excludeId = null, approvedOnly = false } = {},
+) {
+  const row = await db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM drop_inbox
+       WHERE event_id = ? AND team_slot = ? AND delve_task_id = ? AND delve_part = ? AND delve_pet = 0
+         AND reviewed_status IN ('approved', ?) AND id IS NOT ?`,
+    )
+    .bind(eventId, slot, taskId, part, approvedOnly ? 'approved' : 'pending', excludeId)
+    .first();
+  return Number(row?.n ?? 0);
+}
+
 /** Rows where the team has a pet claim pending or approved (`approvedOnly` counts approved ones only). */
 export function petRowsUsed(board, status, { approvedOnly = false } = {}) {
   const rows = new Set();
@@ -375,7 +443,7 @@ export async function listTeamSubmissions(db, eventId, slot) {
   const { results } = await db
     .prepare(
       `SELECT d.id, d.delve_task_id AS task_id, t.title, t.row_index AS row, d.rsn, d.reviewed_status AS status,
-              d.delve_pet AS pet, d.created_at AS submitted_at, d.screenshot_url, d.data_json,
+              d.delve_pet AS pet, d.delve_part AS part, d.created_at AS submitted_at, d.screenshot_url, d.data_json,
               CASE WHEN d.reviewed_status = 'rejected' THEN d.review_note END AS review_note,
               CASE WHEN d.reviewed_status = 'rejected' THEN d.reviewed_at END AS reviewed_at
        FROM drop_inbox d LEFT JOIN delve_tasks t ON t.id = d.delve_task_id
@@ -457,6 +525,7 @@ export function buildTiles(board, tasksById, status, full = false) {
         proof_hint: t?.proof_hint ?? null,
         required_count: required,
         item_id: t?.item_id ?? null,
+        parts: t?.parts ?? null,
       },
     };
   });
@@ -492,7 +561,9 @@ export async function resetDelveEvent(db, eventId) {
  */
 export async function delveApproveBlock(db, id) {
   const row = await db
-    .prepare('SELECT event_id, team_slot, delve_task_id, delve_pet FROM drop_inbox WHERE id = ?')
+    .prepare(
+      'SELECT event_id, team_slot, delve_task_id, delve_pet, delve_part FROM drop_inbox WHERE id = ?',
+    )
     .bind(id)
     .first();
   if (!row?.delve_task_id) return null;
@@ -507,6 +578,17 @@ export async function delveApproveBlock(db, id) {
   const required = tasksById.get(row.delve_task_id)?.required_count ?? 1;
   const c = status.get(row.delve_task_id);
   if ((c?.approved ?? 0) >= required || c?.petApproved) return 'Tile already complete';
+  const piece = row.delve_part
+    ? tasksById.get(row.delve_task_id)?.parts?.find((p) => p.name === row.delve_part)
+    : null;
+  if (
+    piece &&
+    (await countPartClaims(db, row.event_id, row.team_slot, row.delve_task_id, piece.name, {
+      excludeId: id,
+      approvedOnly: true,
+    })) >= piece.count
+  )
+    return `${piece.name} is already approved`;
   if (row.delve_pet && petRowsUsed(board, status, { approvedOnly: true }).has(tile.row_index)) {
     return 'Pet already used in this row';
   }

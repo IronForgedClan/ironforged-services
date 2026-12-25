@@ -11,8 +11,10 @@ import {
   getDelveBoard,
   listDelveTasks,
   saveDelveTask,
+  delveApproveBlock,
 } from '../src/lib/delveStore.js';
 import { saveDropInboxConfig } from '../src/lib/dropInboxConfig.js';
+import { insertDropInbox } from '../src/lib/dropInbox.js';
 import { checkSubmission } from '../src/lib/submissionCheck.js';
 import { resolveRosterEventId, saveSeasonalTeams } from '../src/lib/seasonalTeams.js';
 
@@ -45,10 +47,11 @@ async function setEvent({ starts = -H, ends = H, type = 'delve' } = {}) {
 function claim(
   token,
   taskId,
-  { type = 'image/png', name = 'a.png', pet = false, forRsn = null } = {},
+  { type = 'image/png', name = 'a.png', pet = false, forRsn = null, part = null } = {},
 ) {
   const fd = new FormData();
   if (taskId) fd.set('task_id', taskId);
+  if (part) fd.set('part', part);
   if (pet) fd.set('use_pet', '1');
   if (forRsn) fd.set('for_rsn', forRsn);
   fd.set('screenshot', new File([new Uint8Array([137, 80, 78, 71, 1, 2, 3])], name, { type }));
@@ -355,6 +358,135 @@ describe('staff override is gone', () => {
     expect(res.status).toBe(404);
     const board = await (await get('/clan/seasonal-event/delve/board', staff)).json();
     expect(board.staff_override).toBeUndefined();
+  });
+});
+
+describe('tiles with named pieces', () => {
+  const VOID = [
+    { name: "Skull of Vet'ion", count: 1 },
+    { name: 'Fangs of Venenatis', count: 1 },
+    { name: 'Claws of Callisto', count: 1 },
+  ];
+  const setParts = async (taskId, parts) => {
+    const t = (await listDelveTasks(db(), EV)).find((x) => x.id === taskId);
+    return saveDelveTask(db(), EV, { ...t, parts });
+  };
+
+  it('saving pieces sets the required count to their total; leaving them out keeps them', async () => {
+    const id = await rowTask(1, 1, 0);
+    await setParts(id, [...VOID, { name: 'Zombie axe', count: 2 }]);
+    let t = (await listDelveTasks(db(), EV)).find((x) => x.id === id);
+    expect(t.required_count).toBe(5);
+    expect(t.parts).toEqual([...VOID, { name: 'Zombie axe', count: 2 }]);
+    await saveDelveTask(db(), EV, { id, row_index: 1, title: 'Renamed' });
+    t = (await listDelveTasks(db(), EV)).find((x) => x.id === id);
+    expect(t.parts).toHaveLength(4);
+    expect(t.required_count).toBe(5);
+    await setParts(id, []);
+    t = (await listDelveTasks(db(), EV)).find((x) => x.id === id);
+    expect(t.parts).toBeNull();
+  });
+
+  it('refuses duplicate or blank piece names', async () => {
+    const id = await rowTask(1, 1, 0);
+    await expect(setParts(id, [VOID[0], { ...VOID[0] }])).rejects.toThrow(/twice/);
+    await expect(setParts(id, [{ name: ' ', count: 1 }])).rejects.toThrow(/name/);
+  });
+
+  it('a claim must name a piece, and a piece already sent is refused until it is rejected', async () => {
+    const id = await rowTask(1, 1, 0);
+    await setParts(id, VOID);
+    expect((await claim(tokenA, id)).status).toBe(400);
+    expect((await claim(tokenA, id, { part: 'Dragon scimitar' })).status).toBe(400);
+    const first = await claim(tokenA, id, { part: "Skull of Vet'ion" });
+    expect(first.status).toBe(201);
+    const dupe = await claim(tokenA, id, { part: "Skull of Vet'ion" });
+    expect(dupe.status).toBe(409);
+    expect((await dupe.json()).error).toMatch(/Skull of Vet'ion/);
+    expect((await claim(tokenA, id, { part: 'Fangs of Venenatis' })).status).toBe(201);
+
+    await db()
+      .prepare("UPDATE drop_inbox SET reviewed_status = 'rejected' WHERE id = ?")
+      .bind((await first.json()).id)
+      .run();
+    expect((await claim(tokenA, id, { part: "Skull of Vet'ion" })).status).toBe(201);
+  });
+
+  it('a piece with a count of two takes two claims, not three', async () => {
+    const id = await rowTask(1, 1, 0);
+    await setParts(id, [
+      { name: 'Zombie axe', count: 2 },
+      { name: 'Zombie helmet', count: 1 },
+    ]);
+    expect((await claim(tokenA, id, { part: 'Zombie axe' })).status).toBe(201);
+    expect((await claim(tokenA, id, { part: 'Zombie axe' })).status).toBe(201);
+    expect((await claim(tokenA, id, { part: 'Zombie axe' })).status).toBe(409);
+  });
+
+  it('the piece is stored on the claim, shown on the board, and a full piece cannot be approved twice', async () => {
+    const id = await rowTask(1, 1, 0);
+    await setParts(id, VOID);
+    const a = (await (await claim(tokenA, id, { part: "Skull of Vet'ion" })).json()).id;
+    // Two at the same instant can both pass the claim check; the approve guard catches the second.
+    const b = await insertDropInbox(db(), {
+      rsn: 'Alpha',
+      event_id: EV,
+      team_slot: 1,
+      delve_task_id: id,
+      delve_part: "Skull of Vet'ion",
+      source: 'web',
+    });
+    await db()
+      .prepare("UPDATE drop_inbox SET reviewed_status = 'approved' WHERE id = ?")
+      .bind(a)
+      .run();
+    expect(await delveApproveBlock(db(), b)).toMatch(/already approved/);
+
+    const body = await (await get('/clan/seasonal-event/delve/board', tokenA)).json();
+    const tile = body.tiles.find((t) => t.task?.id === id);
+    expect(tile.task.parts).toEqual(VOID);
+    expect(body.submissions.find((x) => x.id === a).part).toBe("Skull of Vet'ion");
+  });
+
+  it('tells the AI check which piece the screenshot should show', async () => {
+    const id = await rowTask(1, 1, 0);
+    await setParts(id, VOID);
+    const cid = (await (await claim(tokenA, id, { part: 'Fangs of Venenatis' })).json()).id;
+    const calls = [];
+    const client = {
+      beta: {
+        messages: {
+          create: async (a) => (
+            calls.push(a),
+            {
+              stop_reason: 'end_turn',
+              model: 'claude-opus-5-5',
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify({
+                    verdict: 'unsure',
+                    reason: 'r',
+                    seen: 's',
+                    keyword_seen: false,
+                  }),
+                },
+              ],
+            }
+          ),
+        },
+      },
+    };
+    await checkSubmission({ ...testEnv, ANTHROPIC_API_KEY: 'test-key' }, cid, {
+      client,
+    });
+    expect(calls[0].messages[0].content[1].text).toContain('Piece: Fangs of Venenatis');
+  });
+
+  it('a pet claim needs no piece', async () => {
+    const id = await rowTask(1, 1, 0);
+    await setParts(id, VOID);
+    expect((await claim(tokenA, id, { pet: true })).status).toBe(201);
   });
 });
 

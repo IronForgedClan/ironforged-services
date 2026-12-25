@@ -174,8 +174,9 @@ export async function insertDropInbox(db, input) {
     .prepare(
       `INSERT INTO drop_inbox (
         id, rsn, boss, item, notes, data_json, screenshot_url, client, source,
-        submitted_by, submitted_by_discord_id, reviewed_status, event_id, created_at, team_slot, delve_task_id, delve_pet
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?)`,
+        submitted_by, submitted_by_discord_id, reviewed_status, event_id, created_at, team_slot, delve_task_id, delve_pet,
+        delve_part
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       id,
@@ -194,6 +195,7 @@ export async function insertDropInbox(db, input) {
       input.team_slot ?? null,
       input.delve_task_id ?? null,
       input.delve_pet ? 1 : 0,
+      input.delve_part ?? null,
     )
     .run();
 
