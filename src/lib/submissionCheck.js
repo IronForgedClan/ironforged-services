@@ -48,6 +48,9 @@ function toBase64(buf) {
   return btoa(bin);
 }
 
+/** @param {string} text @param {number} max @returns {string} text, cut to max characters with an ellipsis. */
+const clip = (text, max) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
+
 /** @returns {{ verdict: string, reason: string, seen: string, keyword_seen: boolean }} The parsed model answer; throws when it breaks the schema. */
 function parseResult(message) {
   if (message.stop_reason === 'refusal') throw new Error('refusal');
@@ -61,14 +64,13 @@ function parseResult(message) {
   if (
     !VERDICTS.includes(out?.verdict) ||
     typeof out.reason !== 'string' ||
-    out.reason.length > 300 ||
     typeof out.seen !== 'string' ||
-    out.seen.length > 200 ||
     typeof out.keyword_seen !== 'boolean'
   ) {
     throw new Error('invalid_result');
   }
-  return out;
+  // A wordy answer is still an answer: cut it to fit the inbox instead of failing the check.
+  return { ...out, reason: clip(out.reason, 300), seen: clip(out.seen, 200) };
 }
 
 /** @returns {string} Short error code for ai_error; never includes the API key or response bodies. */

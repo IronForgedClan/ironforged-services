@@ -109,6 +109,17 @@ describe('checkSubmission', () => {
     }
   });
 
+  it('keeps a long answer, cut to fit, instead of failing the check', async () => {
+    await seedRow(keyed, 's-long');
+    const long = { ...ok, reason: 'r'.repeat(900), seen: 's'.repeat(700) };
+    await checkSubmission(keyed, 's-long', { client: stub(() => reply(long)) });
+    const row = await rowOf(keyed, 's-long');
+    expect(row.ai_error).toBeNull();
+    expect(row.ai_verdict).toBe('likely_valid');
+    expect(row.ai_reason.length).toBeLessThanOrEqual(300);
+    expect(row.ai_seen.length).toBeLessThanOrEqual(200);
+  });
+
   it('records a 429 once with no extra calls of ours', async () => {
     await seedRow(keyed, 's-429');
     const client = stub(() => {
