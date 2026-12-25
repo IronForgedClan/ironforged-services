@@ -359,7 +359,7 @@ describe('staff override is gone', () => {
 });
 
 describe('team submissions on the board', () => {
-  it("lists the team's pending and approved claims, newest first, never rejected or another team's", async () => {
+  it("lists the team's claims newest first, rejected ones with their note, never another team's", async () => {
     const t1 = await rowTask(1, 1, 0);
     const t2 = await rowTask(1, 1, 1);
     expect((await claim(tokenA, t1)).status).toBe(201);
@@ -367,14 +367,16 @@ describe('team submissions on the board', () => {
     expect((await claim(tokenB, await rowTask(2, 1, 0))).status).toBe(201);
     await db()
       .prepare(
-        "UPDATE drop_inbox SET reviewed_status = 'approved', created_at = '2026-01-01T00:00:00Z' WHERE delve_task_id = ?",
+        "UPDATE drop_inbox SET reviewed_status = 'approved', review_note = 'staff only', created_at = '2026-01-01T00:00:00Z' WHERE delve_task_id = ?",
       )
       .bind(t1)
       .run();
     const rejected = await rowTask(1, 1, 2);
     expect((await claim(tokenA, rejected)).status).toBe(201);
     await db()
-      .prepare("UPDATE drop_inbox SET reviewed_status = 'rejected' WHERE delve_task_id = ?")
+      .prepare(
+        "UPDATE drop_inbox SET reviewed_status = 'rejected', review_note = 'No drop message in the shot', reviewed_at = '2026-01-02T00:00:00Z', created_at = '2025-12-31T00:00:00Z' WHERE delve_task_id = ?",
+      )
       .bind(rejected)
       .run();
 
@@ -382,7 +384,14 @@ describe('team submissions on the board', () => {
     expect(body.submissions.map((x) => [x.task_id, x.status, x.rsn])).toEqual([
       [t2, 'pending', 'Alpha'],
       [t1, 'approved', 'Alpha'],
+      [rejected, 'rejected', 'Alpha'],
     ]);
+    expect(body.submissions[2]).toMatchObject({
+      review_note: 'No drop message in the shot',
+      reviewed_at: '2026-01-02T00:00:00Z',
+    });
+    // A note on a claim that wasn't rejected is staff's own; members never see it.
+    expect(body.submissions[1].review_note).toBeNull();
     expect(body.submissions[0]).toMatchObject({ row: 1, pet: false });
     expect(body.submissions[0].title).toBeTruthy();
     expect(body.submissions[0].image_url).toMatch(/\/media\//);

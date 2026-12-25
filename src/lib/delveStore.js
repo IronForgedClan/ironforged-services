@@ -367,17 +367,20 @@ export function findTeamMember(team, rsn) {
 }
 
 /**
- * The team's pending and approved Delve claims, newest first, for teammates to see on the board.
- * Rejected ones are left out. image_key is the R2 key of the screenshot (served by /media/).
+ * The team's Delve claims, newest first, for teammates to see on the board. Rejected ones carry staff's
+ * review_note and reviewed_at so players learn why; on other claims those are null (a note there is staff's
+ * own). image_key is the R2 key of the screenshot (served by /media/).
  */
 export async function listTeamSubmissions(db, eventId, slot) {
   const { results } = await db
     .prepare(
       `SELECT d.id, d.delve_task_id AS task_id, t.title, t.row_index AS row, d.rsn, d.reviewed_status AS status,
-              d.delve_pet AS pet, d.created_at AS submitted_at, d.screenshot_url, d.data_json
+              d.delve_pet AS pet, d.created_at AS submitted_at, d.screenshot_url, d.data_json,
+              CASE WHEN d.reviewed_status = 'rejected' THEN d.review_note END AS review_note,
+              CASE WHEN d.reviewed_status = 'rejected' THEN d.reviewed_at END AS reviewed_at
        FROM drop_inbox d LEFT JOIN delve_tasks t ON t.id = d.delve_task_id
        WHERE d.event_id = ? AND d.team_slot = ? AND d.delve_task_id IS NOT NULL
-         AND d.reviewed_status IN ('pending','approved')
+         AND d.reviewed_status IN ('pending','approved','rejected')
        ORDER BY d.created_at DESC, d.id DESC LIMIT 200`,
     )
     .bind(eventId, slot)

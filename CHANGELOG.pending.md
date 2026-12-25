@@ -4,3 +4,4 @@
 - Seasonal: the board lists your team's pending and approved claims so teammates can see them
 - Seasonal: you can submit a Delve claim for a teammate
 - Seasonal: the staff "complete tile" override is gone
+- Seasonal: the Delve board now includes your team's rejected claims, with staff's reason
