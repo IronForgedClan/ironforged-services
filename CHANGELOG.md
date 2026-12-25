@@ -6,6 +6,13 @@ High-level release notes for **ironforged-services** (Cloudflare Worker). The 2.
 
 ---
 
+## API v2.5.0
+
+- Seasonal: Claude can approve a Delve claim by itself when the screenshot shows the drop and the event passphrase; staff can switch this off for the whole event or for single tiles, and anything it can't confirm waits for staff
+- Seasonal: the Delve board shows your team's claims, including rejected ones with staff's reason
+- Seasonal: you can submit a Delve claim for a teammate
+- Seasonal: the staff "complete tile" override is gone
+
 ## API v2.2.0
 
 - Seasonal: the Teams page can list every team and its players, and knows which team you are on
