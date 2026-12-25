@@ -6,6 +6,10 @@ High-level release notes for **ironforged-services** (Cloudflare Worker). The 2.
 
 ---
 
+## API v2.6.0
+
+- Seasonal: Delve tiles that need one of each piece (like Skull of Vet'ion + Fangs + Claws) refuse a second claim for a piece already sent; a rejected piece can be sent again
+
 ## API v2.5.0
 
 - Seasonal: Claude can approve a Delve claim by itself when the screenshot shows the drop and the event passphrase; staff can switch this off for the whole event or for single tiles, and anything it can't confirm waits for staff
