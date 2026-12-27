@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Iron Forged bot API
-  version: 1.20.0
+  version: 2.9.0
   license:
     name: MIT
     identifier: MIT
@@ -36,11 +36,23 @@ info:
     only valid on the route that issued them. Times are ISO 8601 UTC. Attendance dates are
     `YYYY-MM-DD`.
 
+    ## Delve board
+
+    The `/v1/seasonal/delve/*` routes need the `delve:read` scope, separate from `seasonal:read`,
+    because they show every team's board. Ask staff to add it to your key.
+
+    - Every Delve list takes `team=<slot>`; the tiles route takes the team in its path.
+    - Locked tiles never reveal their task or position, the same as on the site.
+    - `unlockedAt`, `completedAt` and the tile events feed use the time staff approved the claim,
+      not the time of the drop. A claim reviewed again moves them.
+    - A full board can hold more than 200 tiles, so page the tiles route with `cursor`.
+    - To announce progress, poll `/v1/seasonal/delve/events?since=<last time you saw>`.
+
     ## Changes
 
-    - 2.9.0: Delve tile events, player contributions and a single task across teams; every Delve list
-      but tiles takes `team`.
-    - 2.7.0: Delve board routes under `/v1/seasonal/delve/*` (new `delve:read` scope).
+    - 2.9.0: Delve board routes under `/v1/seasonal/delve/*` (new `delve:read` scope): tasks, team
+      standings, each team's tiles with unlock and completion times, tile events, player
+      contributions, one task across teams, and claims.
     - 1.20.0: keys now expire (90 days by default, set when the key is issued or renewed); an
       expired key gets 401 `unauthorized`.
     - 1.19.0: first release of the bot API (applicants, events, attendance, competitions, Forge
