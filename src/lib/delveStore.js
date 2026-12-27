@@ -412,13 +412,47 @@ export function completedTileKeys(board, tasksById, status) {
   return done;
 }
 
+/**
+ * `rsn` plus every name linked to it through the `rsn.aliases` config: a JSON object of Discord id ->
+ * extra RSNs, e.g. {"357165893135892482": ["x flavored"]}. The account's clan_members RSN and its extras
+ * are one player, so any of them finds that player's team.
+ * @returns {Promise<Set<string>>} rsnKeys
+ */
+export async function linkedRsnKeys(db, rsn) {
+  const keys = new Set([rsnKey(rsn)]);
+  const row = await db
+    .prepare("SELECT value FROM clan_app_config WHERE key = 'rsn.aliases'")
+    .first()
+    .catch(() => null);
+  let aliases = {};
+  try {
+    aliases = JSON.parse(row?.value || '{}') || {};
+  } catch {
+    // A malformed value links nothing rather than breaking team lookups.
+  }
+  const entries = Object.entries(aliases).filter(([, extra]) => Array.isArray(extra));
+  if (!entries.length) return keys;
+  const { results } = await db
+    .prepare(
+      `SELECT discord_id, rsn FROM clan_members WHERE discord_id IN (${entries.map(() => '?').join(',')})`,
+    )
+    .bind(...entries.map(([id]) => String(id)))
+    .all();
+  const primary = new Map((results || []).map((r) => [String(r.discord_id), r.rsn]));
+  for (const [discordId, extra] of entries) {
+    const names = [primary.get(String(discordId)), ...extra].filter(Boolean).map(rsnKey);
+    if (names.some((k) => keys.has(k))) names.forEach((k) => keys.add(k));
+  }
+  return keys;
+}
+
 /** @returns {Promise<{slot:number,name:string|undefined,color:string|undefined,rsn:string}|null>} */
 export async function findTeamByRsn(env, rsn) {
   const { eventId } = await resolveRosterEventId(env);
   if (!eventId) return null;
   const { teams } = await getSeasonalTeams(env.EVENT_TRACK_DB, eventId);
-  const want = rsnKey(rsn);
-  const team = teams.find((t) => t.members.some((m) => rsnKey(m) === want));
+  const keys = await linkedRsnKeys(env.EVENT_TRACK_DB, rsn);
+  const team = teams.find((t) => t.members.some((m) => keys.has(rsnKey(m))));
   return team
     ? { slot: team.slot, name: team.name, color: team.color, rsn, members: team.members }
     : null;
