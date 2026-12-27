@@ -8,7 +8,7 @@
       "identifier": "MIT"
     },
     "summary": "Read-only clan data for Discord bots and other tools.",
-    "description": "A read-only JSON API over Iron Forged clan data. It answers `GET` (and `OPTIONS`) only; any\nother method returns 405.\n\n## Authentication\n\nSend `Authorization: Bearer ifk_...`. Keys are issued by staff and are shown once. Each key\ncarries scopes; a route needs its scope or the request fails with 403 `forbidden_scope`.\nA missing, unknown, revoked or expired key is 401 `unauthorized`. Only `/v1/openapi.json` and `/docs`\nneed no key.\n\n## Rate limit\n\nAbout 120 requests per minute per key. The count is kept per Worker isolate, so treat the\nlimit as approximate rather than exact. Over the limit you get 429 `rate_limited` with a\n`Retry-After` header (seconds).\n\n## Errors\n\nEvery failure is `{ \"error\": { \"code\": \"...\", \"message\": \"...\" } }`. `upstream_unavailable`\n(502) means a source behind the route (applicants sheet, sesh feed, Wise Old Man, Cloudflare\nanalytics) did not answer; retry later.\n\n## Lists\n\nList routes return `{ \"data\": [...], \"next_cursor\": \"...\" | null }`. Pass `limit` (default 50,\nmax 200) and send `next_cursor` back as `cursor` for the next page. Cursors are opaque and\nonly valid on the route that issued them. Times are ISO 8601 UTC. Attendance dates are\n`YYYY-MM-DD`.\n\n## Changes\n\n- 1.20.0: keys now expire (90 days by default, set when the key is issued or renewed); an\n  expired key gets 401 `unauthorized`.\n- 1.19.0: first release of the bot API (applicants, events, attendance, competitions, Forge\n  Heat, seasonal event, activity feed, metrics summary and status).\n"
+    "description": "A read-only JSON API over Iron Forged clan data. It answers `GET` (and `OPTIONS`) only; any\nother method returns 405.\n\n## Authentication\n\nSend `Authorization: Bearer ifk_...`. Keys are issued by staff and are shown once. Each key\ncarries scopes; a route needs its scope or the request fails with 403 `forbidden_scope`.\nA missing, unknown, revoked or expired key is 401 `unauthorized`. Only `/v1/openapi.json` and `/docs`\nneed no key.\n\n## Rate limit\n\nAbout 120 requests per minute per key. The count is kept per Worker isolate, so treat the\nlimit as approximate rather than exact. Over the limit you get 429 `rate_limited` with a\n`Retry-After` header (seconds).\n\n## Errors\n\nEvery failure is `{ \"error\": { \"code\": \"...\", \"message\": \"...\" } }`. `upstream_unavailable`\n(502) means a source behind the route (applicants sheet, sesh feed, Wise Old Man, Cloudflare\nanalytics) did not answer; retry later.\n\n## Lists\n\nList routes return `{ \"data\": [...], \"next_cursor\": \"...\" | null }`. Pass `limit` (default 50,\nmax 200) and send `next_cursor` back as `cursor` for the next page. Cursors are opaque and\nonly valid on the route that issued them. Times are ISO 8601 UTC. Attendance dates are\n`YYYY-MM-DD`.\n\n## Changes\n\n- 2.7.0: Delve board routes under `/v1/seasonal/delve/*` (new `delve:read` scope).\n- 1.20.0: keys now expire (90 days by default, set when the key is issued or renewed); an\n  expired key gets 401 `unauthorized`.\n- 1.19.0: first release of the bot API (applicants, events, attendance, competitions, Forge\n  Heat, seasonal event, activity feed, metrics summary and status).\n"
   },
   "servers": [
     {
@@ -40,6 +40,10 @@
     {
       "name": "Seasonal",
       "description": "The seasonal event."
+    },
+    {
+      "name": "Delve",
+      "description": "The Delve board: tasks, every team's progress, tile unlock and completion times, and claims. Needs the delve:read scope, since it shows each team's board to the key holder."
     },
     {
       "name": "Activity",
@@ -561,6 +565,253 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SeasonalDropList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/seasonal/delve/tasks": {
+      "get": {
+        "operationId": "listDelveTasks",
+        "tags": [
+          "Delve"
+        ],
+        "summary": "Delve task pool",
+        "description": "Every task by row, as staff set them up. Empty while no event is visible.",
+        "security": [
+          {
+            "bearerAuth": [
+              "delve:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of rows.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DelveTaskList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/seasonal/delve/teams": {
+      "get": {
+        "operationId": "listDelveTeams",
+        "tags": [
+          "Delve"
+        ],
+        "summary": "Delve standings",
+        "description": "One row per team, most tiles completed first, ties broken by the earliest last completion. Empty while no event is visible.",
+        "security": [
+          {
+            "bearerAuth": [
+              "delve:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of rows.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DelveTeamList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/seasonal/delve/teams/{slot}/tiles": {
+      "get": {
+        "operationId": "listDelveTiles",
+        "tags": [
+          "Delve"
+        ],
+        "summary": "A team's Delve tiles",
+        "description": "Every tile of the team's board, row by row. Locked tiles carry no task, as on the site. unlockedAt and completedAt are staff review times; null when not reached.",
+        "security": [
+          {
+            "bearerAuth": [
+              "delve:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slot",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of rows.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DelveTileList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/seasonal/delve/claims": {
+      "get": {
+        "operationId": "listDelveClaims",
+        "tags": [
+          "Delve"
+        ],
+        "summary": "Delve claims",
+        "description": "Newest first. Screenshots are shared for approved claims only. Empty while no event is visible.",
+        "security": [
+          {
+            "bearerAuth": [
+              "delve:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "description": "Earliest submission time. Defaults to 90 days ago.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "name": "team",
+            "in": "query",
+            "description": "Team slot.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of rows.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DelveClaimList"
                 }
               }
             }
@@ -1505,6 +1756,414 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SeasonalDrop"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DelvePiece": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "count"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          }
+        }
+      },
+      "DelveTask": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "row",
+          "title",
+          "description",
+          "proofHint",
+          "requiredCount",
+          "itemId",
+          "pieces"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "row": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "proofHint": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requiredCount": {
+            "type": "integer"
+          },
+          "itemId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "OSRS item id for the tile icon."
+          },
+          "pieces": {
+            "description": "Named pieces of a \"one of each\" tile; null for a plain-count tile.",
+            "oneOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DelvePiece"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "DelveTaskList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "next_cursor"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DelveTask"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DelveTeam": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slot",
+          "name",
+          "color",
+          "tilesCompleted",
+          "tilesOpen",
+          "tilesTotal",
+          "deepestRow",
+          "pendingClaims",
+          "lastCompletedAt"
+        ],
+        "properties": {
+          "slot": {
+            "type": "integer"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tilesCompleted": {
+            "type": "integer"
+          },
+          "tilesOpen": {
+            "type": "integer",
+            "description": "Unlocked tiles not yet completed."
+          },
+          "tilesTotal": {
+            "type": "integer"
+          },
+          "deepestRow": {
+            "type": "integer",
+            "description": "Lowest row with a completed tile; 0 for none."
+          },
+          "pendingClaims": {
+            "type": "integer"
+          },
+          "lastCompletedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DelveTeamList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "next_cursor"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DelveTeam"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DelveTile": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "row",
+          "col",
+          "state",
+          "task",
+          "progress",
+          "unlockedAt",
+          "completedAt"
+        ],
+        "properties": {
+          "row": {
+            "type": "integer",
+            "description": "1-based."
+          },
+          "col": {
+            "type": "integer",
+            "description": "0-based; columns wrap."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "locked",
+              "open",
+              "pending",
+              "completed"
+            ]
+          },
+          "task": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "title",
+                  "itemId"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "itemId": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "progress": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "approved",
+                  "pending",
+                  "required",
+                  "pet"
+                ],
+                "properties": {
+                  "approved": {
+                    "type": "integer"
+                  },
+                  "pending": {
+                    "type": "integer"
+                  },
+                  "required": {
+                    "type": "integer"
+                  },
+                  "pet": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "approved",
+                      "pending",
+                      null
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unlockedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DelveTileList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "next_cursor"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DelveTile"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DelveClaim": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "teamSlot",
+          "taskId",
+          "title",
+          "piece",
+          "pet",
+          "rsn",
+          "status",
+          "submittedAt",
+          "reviewedAt",
+          "screenshotUrl"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "teamSlot": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "taskId": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "piece": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pet": {
+            "type": "boolean"
+          },
+          "rsn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "submittedAt": {
+            "type": "string"
+          },
+          "reviewedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "screenshotUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DelveClaimList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "next_cursor"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DelveClaim"
             }
           },
           "next_cursor": {

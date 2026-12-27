@@ -11,6 +11,7 @@ import {
   isDelveLive,
   shuffle,
   tileKey,
+  tileTimeline,
 } from './delve.js';
 
 describe('computeUnlocked', () => {
@@ -77,5 +78,45 @@ describe('custom board size', () => {
       ]),
     ).toEqual({ rows: 4, cols: 6 });
     expect(boardDims([])).toEqual({ rows: 9, cols: 15 });
+  });
+});
+
+describe('tileTimeline', () => {
+  // 2 rows x 3 cols; row 2 opens beside a completed row-2 tile or under a completed column.
+  const board = [
+    { row_index: 1, col_index: 0, task_id: 'a' },
+    { row_index: 1, col_index: 1, task_id: 'b' },
+    { row_index: 1, col_index: 2, task_id: 'c' },
+    { row_index: 2, col_index: 0, task_id: 'd' },
+    { row_index: 2, col_index: 1, task_id: 'e' },
+    { row_index: 2, col_index: 2, task_id: 'f' },
+  ];
+  const required = new Map([['b', 2]]);
+
+  it('dates completions by the approval that reached the count, and unlocks from them', () => {
+    const t = tileTimeline(
+      board,
+      required,
+      [
+        { task_id: 'b', pet: false, at: 'T1' },
+        { task_id: 'a', pet: false, at: 'T2' },
+        { task_id: 'b', pet: false, at: 'T3' },
+        { task_id: 'd', pet: false, at: 'T4' },
+        { task_id: 'd', pet: false, at: 'T5' },
+      ],
+      'T0',
+    );
+    expect(t.get(tileKey(1, 1))).toEqual({ unlockedAt: 'T0', completedAt: 'T3' });
+    expect(t.get(tileKey(2, 0))).toEqual({ unlockedAt: 'T2', completedAt: 'T4' });
+    expect(t.get(tileKey(2, 1))).toEqual({ unlockedAt: 'T3' });
+    // Wraps left from (2,0).
+    expect(t.get(tileKey(2, 2))).toEqual({ unlockedAt: 'T4' });
+  });
+
+  it('a pet approval completes a tile whatever its count', () => {
+    const t = tileTimeline(board, required, [{ task_id: 'b', pet: true, at: 'T1' }], 'T0');
+    expect(t.get(tileKey(1, 1)).completedAt).toBe('T1');
+    expect(t.get(tileKey(2, 1)).unlockedAt).toBe('T1');
+    expect(t.get(tileKey(2, 0))).toEqual({});
   });
 });

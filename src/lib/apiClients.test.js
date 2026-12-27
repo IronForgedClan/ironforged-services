@@ -100,7 +100,7 @@ describe('createApiClient', () => {
     );
   });
 
-  it('knows exactly seven scopes', () => expect(API_SCOPES).toHaveLength(7));
+  it('knows exactly eight scopes', () => expect(API_SCOPES).toHaveLength(8));
 });
 
 describe('authenticateApiKey', () => {

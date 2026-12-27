@@ -12,6 +12,7 @@ export const API_SCOPES = [
   'events:read',
   'attendance:read',
   'seasonal:read',
+  'delve:read',
   'activity:read',
   'competitions:read',
   'metrics:read',

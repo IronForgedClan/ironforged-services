@@ -69,3 +69,40 @@ export const isDelveLive = (event, nowMs) =>
 
 /** @param {{ends_at: string}} event @param {number} nowMs */
 export const isDelveEnded = (event, nowMs) => nowMs >= Date.parse(event.ends_at);
+
+/**
+ * When each tile was completed and unlocked, replayed from the team's approvals in review order.
+ * completedAt: the review that brought approvals up to `required` (or the first approved pet claim).
+ * unlockedAt: `startsAt` for row 1, otherwise the completion that first opened the tile.
+ * Times are staff review times, so a re-review moves them; tiles never reached are absent.
+ * @param {Array<{row_index:number,col_index:number,task_id:string}>} board
+ * @param {Map<string,number>} requiredByTask task id -> required_count
+ * @param {Array<{task_id:string,pet:boolean,at:string}>} approvals oldest first
+ * @param {string} startsAt
+ * @returns {Map<string,{completedAt?:string,unlockedAt?:string}>} tileKey -> times
+ */
+export function tileTimeline(board, requiredByTask, approvals, startsAt) {
+  const dims = boardDims(board);
+  const keyByTask = new Map(board.map((b) => [b.task_id, tileKey(b.row_index, b.col_index)]));
+  const times = new Map(board.map((b) => [tileKey(b.row_index, b.col_index), {}]));
+  const counts = new Map();
+  const completed = new Set();
+  const markUnlocked = (at) => {
+    for (const k of computeUnlocked(completed, dims)) {
+      const t = times.get(k);
+      if (t && !t.unlockedAt) t.unlockedAt = at;
+    }
+  };
+  markUnlocked(startsAt);
+  for (const a of approvals) {
+    const key = keyByTask.get(a.task_id);
+    if (!key || completed.has(key)) continue;
+    const n = (counts.get(key) ?? 0) + (a.pet ? 0 : 1);
+    counts.set(key, n);
+    if (!a.pet && n < (requiredByTask.get(a.task_id) ?? 1)) continue;
+    completed.add(key);
+    times.get(key).completedAt = a.at;
+    markUnlocked(a.at);
+  }
+  return times;
+}

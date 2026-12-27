@@ -10,7 +10,7 @@ import { V1_ROUTES } from '../src/routes/v1/index.js';
 describe('/v1 registry through src/index.js', () => {
   it('registers one route per spec operation, with its scope', () => {
     const fromSpec = Object.entries(spec.paths).map(([path, p]) => [
-      path.replace('{rsn}', 'x'),
+      path.replace('{rsn}', 'x').replace('{slot}', '1'),
       p.get.security[0].bearerAuth[0],
     ]);
     expect(V1_ROUTES).toHaveLength(fromSpec.length);

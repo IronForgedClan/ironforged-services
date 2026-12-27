@@ -114,6 +114,7 @@ for (const area of [
   'attendance',
   'competitions',
   'seasonal',
+  'delve',
   'activity',
   'metrics',
 ]) {
@@ -132,6 +133,10 @@ const SAMPLES = {
   '/v1/seasonal/teams': '/v1/seasonal/teams',
   '/v1/seasonal/signups': '/v1/seasonal/signups',
   '/v1/seasonal/drops': '/v1/seasonal/drops',
+  '/v1/seasonal/delve/tasks': '/v1/seasonal/delve/tasks',
+  '/v1/seasonal/delve/teams': '/v1/seasonal/delve/teams',
+  '/v1/seasonal/delve/teams/{slot}/tiles': '/v1/seasonal/delve/teams/1/tiles',
+  '/v1/seasonal/delve/claims': '/v1/seasonal/delve/claims',
   '/v1/activity': '/v1/activity',
   '/v1/metrics/summary': '/v1/metrics/summary',
   '/v1/status': '/v1/status',
@@ -141,6 +146,7 @@ const SCOPES = [
   'events:read',
   'attendance:read',
   'seasonal:read',
+  'delve:read',
   'activity:read',
   'competitions:read',
   'metrics:read',
@@ -206,6 +212,13 @@ beforeAll(async () => {
     INSERT INTO seasonal_signup_members VALUES ('g1', 'ev1', 'alice', 'Alice', 'leader', '2026-11-21T00:00:00Z', NULL);
     INSERT INTO drop_inbox (id, rsn, boss, item, reviewed_status, team_slot, created_at, event_id)
       VALUES ('d1', 'Alice', 'Zulrah', 'Tanzanite fang', 'approved', 1, '${now}', 'ev1');
+    INSERT INTO delve_tasks (id, event_id, row_index, title, required_count, parts_json, item_id)
+      VALUES ('t1', 'ev1', 1, 'Zulrah uniques', 2, '[{"name":"Tanzanite fang","count":1},{"name":"Magic fang","count":1}]', 12922),
+             ('t2', 'ev1', 2, 'Any pet', 1, NULL, NULL);
+    INSERT INTO delve_boards VALUES ('ev1', 1, 1, 0, 't1'), ('ev1', 1, 2, 0, 't2');
+    INSERT INTO drop_inbox (id, rsn, boss, item, reviewed_status, team_slot, created_at, reviewed_at, event_id, delve_task_id, delve_part)
+      VALUES ('c1', 'Alice', 'Zulrah', 'Tanzanite fang', 'approved', 1, '${now}', '${now}', 'ev1', 't1', 'Tanzanite fang'),
+             ('c2', 'Alice', 'Zulrah', 'Magic fang', 'pending', 1, '${now}', NULL, 'ev1', 't1', 'Magic fang');
     INSERT INTO clan_activity VALUES ('a', 'level_up', 'Alice', '2026-12-08T11:00:00.000Z', '{"level":99}', 'x');
   `);
   ({ key } = await createApiClient(env.AUTH_DB, { name: 'bot', scopes: SCOPES }));
