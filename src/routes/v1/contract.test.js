@@ -137,6 +137,9 @@ const SAMPLES = {
   '/v1/seasonal/delve/teams': '/v1/seasonal/delve/teams',
   '/v1/seasonal/delve/teams/{slot}/tiles': '/v1/seasonal/delve/teams/1/tiles',
   '/v1/seasonal/delve/claims': '/v1/seasonal/delve/claims',
+  '/v1/seasonal/delve/tasks/{id}': '/v1/seasonal/delve/tasks/t1',
+  '/v1/seasonal/delve/events': '/v1/seasonal/delve/events',
+  '/v1/seasonal/delve/players': '/v1/seasonal/delve/players',
   '/v1/activity': '/v1/activity',
   '/v1/metrics/summary': '/v1/metrics/summary',
   '/v1/status': '/v1/status',
@@ -218,7 +221,7 @@ beforeAll(async () => {
     INSERT INTO delve_boards VALUES ('ev1', 1, 1, 0, 't1'), ('ev1', 1, 2, 0, 't2');
     INSERT INTO drop_inbox (id, rsn, boss, item, reviewed_status, team_slot, created_at, reviewed_at, event_id, delve_task_id, delve_part)
       VALUES ('c1', 'Alice', 'Zulrah', 'Tanzanite fang', 'approved', 1, '${now}', '${now}', 'ev1', 't1', 'Tanzanite fang'),
-             ('c2', 'Alice', 'Zulrah', 'Magic fang', 'pending', 1, '${now}', NULL, 'ev1', 't1', 'Magic fang');
+             ('c2', 'Alice', 'Zulrah', 'Magic fang', 'approved', 1, '${now}', '${now}', 'ev1', 't1', 'Magic fang');
     INSERT INTO clan_activity VALUES ('a', 'level_up', 'Alice', '2026-12-08T11:00:00.000Z', '{"level":99}', 'x');
   `);
   ({ key } = await createApiClient(env.AUTH_DB, { name: 'bot', scopes: SCOPES }));

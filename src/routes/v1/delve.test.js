@@ -85,7 +85,7 @@ describe('delve:read', () => {
 
   it('answers empty lists while no event is visible', async () => {
     const key = await keyFor(['delve:read']);
-    for (const p of ['tasks', 'teams', 'claims', 'teams/1/tiles'])
+    for (const p of ['tasks', 'teams', 'claims', 'teams/1/tiles', 'events', 'players'])
       expect((await get(`/v1/seasonal/delve/${p}`, key)).body).toEqual({
         data: [],
         next_cursor: null,
@@ -175,5 +175,94 @@ describe('with a board', () => {
     const team1 = await get('/v1/seasonal/delve/claims?team=1&status=approved', key);
     expect(team1.body.data.map((c) => c.id)).toEqual(['c2', 'c1']);
     expect((await get('/v1/seasonal/delve/claims?status=nope', key)).res.status).toBe(400);
+  });
+
+  it('filters every list by team', async () => {
+    const one = async (p) => (await get(`/v1/seasonal/delve/${p}`, key)).body.data;
+    expect((await one('teams?team=2')).map((t) => t.slot)).toEqual([2]);
+    // Beta has completed nothing, so it sees row 1 only.
+    expect((await one('tasks?team=2')).map((t) => t.id).sort()).toEqual(['a', 'b', 'c']);
+    expect((await one('tasks?team=1')).map((t) => t.id).sort()).toEqual(['a', 'b', 'c', 'd']);
+    expect(await one('events?team=2')).toEqual([]);
+    expect((await one('players?team=2')).map((p) => p.rsn)).toEqual([]);
+    expect((await one('claims?team=2')).map((c) => c.id)).toEqual(['c4']);
+    expect((await get('/v1/seasonal/delve/teams?team=x', key)).res.status).toBe(400);
+  });
+
+  it('lists unlocks and completions newest first, without the start-of-event unlocks', async () => {
+    const { body } = await get('/v1/seasonal/delve/events', key);
+    expect(body.data).toEqual([
+      {
+        type: 'completed',
+        teamSlot: 1,
+        row: 1,
+        col: 0,
+        taskId: 'a',
+        title: 'Task A',
+        at: '2026-12-02T01:00:00Z',
+      },
+      {
+        type: 'unlocked',
+        teamSlot: 1,
+        row: 2,
+        col: 0,
+        taskId: 'd',
+        title: 'Task D',
+        at: '2026-12-02T01:00:00Z',
+      },
+    ]);
+    expect((await get('/v1/seasonal/delve/events?since=2026-12-03', key)).body.data).toEqual([]);
+  });
+
+  it("counts each player's claims and the completed tiles they helped", async () => {
+    const { body } = await get('/v1/seasonal/delve/players', key);
+    expect(body.data).toEqual([
+      {
+        rsn: 'Alice',
+        teamSlot: 1,
+        approvedClaims: 2,
+        pendingClaims: 1,
+        tilesHelped: 1,
+        lastClaimAt: '2026-12-04T00:00:00Z',
+      },
+    ]);
+  });
+
+  it('shows one task across teams, hiding where it sits for teams that have not unlocked it', async () => {
+    const { body } = await get('/v1/seasonal/delve/tasks/a', key);
+    expect(body.data).toMatchObject({ id: 'a', firstCompletedBy: 1 });
+    expect(body.data.teams).toEqual([
+      {
+        slot: 1,
+        name: 'Alpha',
+        state: 'completed',
+        row: 1,
+        col: 0,
+        unlockedAt: '2026-12-01T00:00:00Z',
+        completedAt: '2026-12-02T01:00:00Z',
+      },
+      {
+        slot: 2,
+        name: 'Beta',
+        state: 'open',
+        row: 1,
+        col: 2,
+        unlockedAt: '2026-12-01T00:00:00Z',
+        completedAt: null,
+      },
+    ]);
+    const d = (await get('/v1/seasonal/delve/tasks/d?team=2', key)).body.data;
+    expect(d.teams).toEqual([
+      {
+        slot: 2,
+        name: 'Beta',
+        state: 'locked',
+        row: null,
+        col: null,
+        unlockedAt: null,
+        completedAt: null,
+      },
+    ]);
+    expect((await get('/v1/seasonal/delve/tasks/nope', key)).res.status).toBe(404);
   });
 });

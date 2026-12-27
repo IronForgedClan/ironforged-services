@@ -38,6 +38,8 @@ info:
 
     ## Changes
 
+    - 2.9.0: Delve tile events, player contributions and a single task across teams; every Delve list
+      but tiles takes `team`.
     - 2.7.0: Delve board routes under `/v1/seasonal/delve/*` (new `delve:read` scope).
     - 1.20.0: keys now expire (90 days by default, set when the key is issued or renewed); an
       expired key gets 401 `unauthorized`.
@@ -305,10 +307,16 @@ paths:
       operationId: listDelveTasks
       tags: [Delve]
       summary: Delve task pool
-      description: Every task by row, as staff set them up. Empty while no event is visible.
+      description: >-
+        Every task by row, as staff set them up. With team, only the tasks on that team's unlocked tiles.
+        Empty while no event is visible.
       security:
         - bearerAuth: [delve:read]
       parameters:
+        - name: team
+          in: query
+          description: Team slot.
+          schema: { type: integer }
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -331,6 +339,10 @@ paths:
       security:
         - bearerAuth: [delve:read]
       parameters:
+        - name: team
+          in: query
+          description: Team slot.
+          schema: { type: integer }
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -373,6 +385,97 @@ paths:
         '429': { $ref: '#/components/responses/RateLimited' }
         '502': { $ref: '#/components/responses/UpstreamUnavailable' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /v1/seasonal/delve/tasks/{id}:
+    get:
+      operationId: getDelveTask
+      tags: [Delve]
+      summary: One Delve task across teams
+      description: >-
+        Where the task sits on each team's board, its state and times, and the first team to complete it.
+        Teams that have not unlocked it show state locked with no position. 404 while no event is visible.
+      security:
+        - bearerAuth: [delve:read]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: team
+          in: query
+          description: Team slot.
+          schema: { type: integer }
+      responses:
+        '200':
+          description: The task.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DelveTaskDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/UpstreamUnavailable' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/seasonal/delve/events:
+    get:
+      operationId: listDelveEvents
+      tags: [Delve]
+      summary: Delve tile events
+      description: >-
+        Tile unlocks and completions, newest first. Unlocks at the event start are left out. Times are staff
+        review times. Empty while no event is visible.
+      security:
+        - bearerAuth: [delve:read]
+      parameters:
+        - name: since
+          in: query
+          description: Earliest event time.
+          schema: { type: string }
+        - name: team
+          in: query
+          description: Team slot.
+          schema: { type: integer }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of rows.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DelveEventList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /v1/seasonal/delve/players:
+    get:
+      operationId: listDelvePlayers
+      tags: [Delve]
+      summary: Delve player contributions
+      description: >-
+        One row per player per team with approved and pending claims, most approved first. tilesHelped counts
+        completed tiles the player has an approved claim on. Empty while no event is visible.
+      security:
+        - bearerAuth: [delve:read]
+      parameters:
+        - name: team
+          in: query
+          description: Team slot.
+          schema: { type: integer }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of rows.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DelvePlayerList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/UpstreamUnavailable' }
   /v1/seasonal/delve/claims:
     get:
       operationId: listDelveClaims
@@ -927,6 +1030,96 @@ components:
         data:
           type: array
           items: { $ref: '#/components/schemas/DelveClaim' }
+        next_cursor: { type: [string, 'null'] }
+    DelveTaskDetail:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required:
+            [
+              id,
+              row,
+              title,
+              description,
+              proofHint,
+              requiredCount,
+              itemId,
+              pieces,
+              firstCompletedBy,
+              teams,
+            ]
+          properties:
+            id: { type: string }
+            row: { type: integer }
+            title: { type: string }
+            description: { type: [string, 'null'] }
+            proofHint: { type: [string, 'null'] }
+            requiredCount: { type: integer }
+            itemId: { type: [integer, 'null'] }
+            pieces:
+              oneOf:
+                - type: array
+                  items: { $ref: '#/components/schemas/DelvePiece' }
+                - type: 'null'
+            firstCompletedBy: { type: [integer, 'null'], description: Team slot. }
+            teams:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [slot, name, state, row, col, unlockedAt, completedAt]
+                properties:
+                  slot: { type: integer }
+                  name: { type: [string, 'null'] }
+                  state: { type: string, enum: [locked, open, pending, completed] }
+                  row: { type: [integer, 'null'] }
+                  col: { type: [integer, 'null'] }
+                  unlockedAt: { type: [string, 'null'] }
+                  completedAt: { type: [string, 'null'] }
+    DelveEvent:
+      type: object
+      additionalProperties: false
+      required: [type, teamSlot, row, col, taskId, title, at]
+      properties:
+        type: { type: string, enum: [unlocked, completed] }
+        teamSlot: { type: integer }
+        row: { type: integer }
+        col: { type: integer }
+        taskId: { type: [string, 'null'] }
+        title: { type: [string, 'null'] }
+        at: { type: string }
+    DelveEventList:
+      type: object
+      additionalProperties: false
+      required: [data, next_cursor]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/DelveEvent' }
+        next_cursor: { type: [string, 'null'] }
+    DelvePlayer:
+      type: object
+      additionalProperties: false
+      required: [rsn, teamSlot, approvedClaims, pendingClaims, tilesHelped, lastClaimAt]
+      properties:
+        rsn: { type: [string, 'null'] }
+        teamSlot: { type: integer }
+        approvedClaims: { type: integer }
+        pendingClaims: { type: integer }
+        tilesHelped: { type: integer }
+        lastClaimAt: { type: [string, 'null'] }
+    DelvePlayerList:
+      type: object
+      additionalProperties: false
+      required: [data, next_cursor]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/DelvePlayer' }
         next_cursor: { type: [string, 'null'] }
     Activity:
       type: object
