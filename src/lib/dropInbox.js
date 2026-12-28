@@ -260,11 +260,14 @@ export function buildDropInboxListQuery(filters = {}) {
   }
 
   const where = clauses.join(' AND ');
+  // sort=team groups by team slot (rows without a team last), newest first within each team.
+  const order =
+    filters.sort === 'team' ? 'team_slot IS NULL, team_slot, created_at DESC' : 'created_at DESC';
   const limit = Math.min(Math.max(Number(filters.limit) || LIST_DEFAULT, 1), LIST_MAX);
   const offset = Math.max(Number(filters.offset) || 0, 0);
 
   return {
-    sql: `SELECT * FROM drop_inbox WHERE ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+    sql: `SELECT * FROM drop_inbox WHERE ${where} ORDER BY ${order} LIMIT ? OFFSET ?`,
     countSql: `SELECT COUNT(*) AS total FROM drop_inbox WHERE ${where}`,
     params,
     limit,

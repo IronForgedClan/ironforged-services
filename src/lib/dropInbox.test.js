@@ -116,6 +116,13 @@ describe('buildDropInboxListQuery', () => {
     expect(query.params[1]).toBe('%callisto%');
   });
 
+  it('sort=team orders by team slot, teamless rows last, newest first within a team', () => {
+    expect(buildDropInboxListQuery({ sort: 'team' }).sql).toContain(
+      'ORDER BY team_slot IS NULL, team_slot, created_at DESC',
+    );
+    expect(buildDropInboxListQuery({ sort: 'nope' }).sql).toContain('ORDER BY created_at DESC');
+  });
+
   it("ai=unverified lists checks that weren't likely valid", () => {
     const query = buildDropInboxListQuery({ status: 'all', ai: 'unverified' });
     expect(query.sql).toContain("ai_verdict IN ('likely_invalid', 'unsure')");

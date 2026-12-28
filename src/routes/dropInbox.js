@@ -78,6 +78,7 @@ export async function handleDropInboxRoutes(request, env, url) {
       source: url.searchParams.get('source') || '',
       ai: url.searchParams.get('ai') || '',
       q: url.searchParams.get('q') || '',
+      sort: url.searchParams.get('sort') || '',
       from: url.searchParams.get('from') || '',
       to: url.searchParams.get('to') || '',
       limit: url.searchParams.get('limit'),
