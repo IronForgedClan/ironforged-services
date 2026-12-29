@@ -6,6 +6,10 @@ High-level release notes for **ironforged-services** (Cloudflare Worker). The 2.
 
 ---
 
+## API v2.12.0
+
+- Staff: the Delve live page can load any team's board exactly as its members see it
+
 ## API v2.11.1
 
 - Seasonal: adding pieces to a Delve tile that already has claims keeps its progress
