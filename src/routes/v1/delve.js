@@ -6,7 +6,7 @@
  * keep their task hidden, as on the site. Claim rows are allow-listed: no Discord ids or staff notes.
  */
 
-import { tileKey, tileTimeline } from '../../lib/delve.js';
+import { countClaim, tileKey, tileTimeline } from '../../lib/delve.js';
 import { resolveInboxScreenshotKey } from '../../lib/dropInbox.js';
 import { buildTiles, listDelveTasks } from '../../lib/delveStore.js';
 import { getSeasonalTeams } from '../../lib/seasonalTeams.js';
@@ -47,7 +47,7 @@ async function loadBoards(db, event, onlyTeam = null) {
       .all(),
     db
       .prepare(
-        `SELECT team_slot, delve_task_id AS task_id, delve_pet AS pet, reviewed_status AS status, rsn,
+        `SELECT team_slot, delve_task_id AS task_id, delve_pet AS pet, delve_part AS part, reviewed_status AS status, rsn,
                 COALESCE(reviewed_at, created_at) AS at
          FROM drop_inbox
          WHERE event_id = ? AND delve_task_id IS NOT NULL AND reviewed_status IN ('pending','approved')
@@ -57,7 +57,6 @@ async function loadBoards(db, event, onlyTeam = null) {
       .all(),
   ]);
   const tasksById = new Map(tasks.map((t) => [t.id, t]));
-  const requiredByTask = new Map(tasks.map((t) => [t.id, t.required_count ?? 1]));
   const shown = onlyTeam == null ? teams : teams.filter((t) => t.slot === onlyTeam);
   const teamBoards = shown.map((team) => {
     const board = boards.results.filter((b) => b.team_slot === team.slot);
@@ -66,16 +65,15 @@ async function loadBoards(db, event, onlyTeam = null) {
     const status = new Map();
     for (const c of mine) {
       const s = status.get(c.task_id) ?? { approved: 0, pending: 0, petApproved: 0, petPending: 0 };
-      s[c.pet ? (c.status === 'approved' ? 'petApproved' : 'petPending') : c.status] += 1;
-      status.set(c.task_id, s);
+      status.set(c.task_id, countClaim(s, Boolean(c.pet), c.status, c.part));
     }
     const approvals = mine
       .filter((c) => c.status === 'approved')
-      .map((c) => ({ task_id: c.task_id, pet: Boolean(c.pet), at: c.at }));
+      .map((c) => ({ task_id: c.task_id, pet: Boolean(c.pet), part: c.part, at: c.at }));
     return {
       team,
       tiles: buildTiles(board, tasksById, status),
-      times: tileTimeline(board, requiredByTask, approvals, event.starts_at),
+      times: tileTimeline(board, tasksById, approvals, event.starts_at),
       pendingClaims: mine.filter((c) => c.status === 'pending').length,
       claims: mine,
     };

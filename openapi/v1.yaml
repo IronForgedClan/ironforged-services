@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Iron Forged bot API
-  version: 2.9.0
+  version: 2.11.0
   license:
     name: MIT
     identifier: MIT
@@ -50,6 +50,8 @@ info:
 
     ## Changes
 
+    - 2.11.0: A Delve piece can carry `option`; a tile whose pieces have more than one option is
+      finished by any one option, and `requiredCount` is the shortest option's total.
     - 2.9.0: Delve board routes under `/v1/seasonal/delve/*` (new `delve:read` scope): tasks, team
       standings, each team's tiles with unlock and completion times, tile events, player
       contributions, one task across teams, and claims.
@@ -904,6 +906,11 @@ components:
       properties:
         name: { type: string }
         count: { type: integer }
+        option:
+          type: integer
+          description: >-
+            Which alternative the piece belongs to (0, 1, ...). Present only when the tile has more than one:
+            finishing every piece of any one alternative finishes the tile.
     DelveTask:
       type: object
       additionalProperties: false

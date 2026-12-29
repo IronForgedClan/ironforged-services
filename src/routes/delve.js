@@ -15,7 +15,14 @@ import { getAuthUser, getUserPermissions, isSuperAdmin } from '../utils/auth.js'
 import { viewerHasAdmiralPlusAccess } from '../lib/staffRank.js';
 import { getSeasonalTeams, resolveRosterEventId } from '../lib/seasonalTeams.js';
 import { getActiveSeasonalEvent, requireSeasonalReadAccess } from './clan/seasonalEvent.js';
-import { boardDims, computeUnlocked, isDelveEnded, isDelveLive, tileKey } from '../lib/delve.js';
+import {
+  boardDims,
+  computeUnlocked,
+  isDelveEnded,
+  isDelveLive,
+  taskProgress,
+  tileKey,
+} from '../lib/delve.js';
 import {
   buildTiles,
   bulkSaveDelveTasks,
@@ -345,14 +352,14 @@ export async function handleDelveRoutes(request, env, url, ctx) {
     listDelveTasks(db, event.id),
   ]);
   const tasksById = new Map(tasks.map((t) => [t.id, t]));
-  const required = tasksById.get(taskId)?.required_count ?? 1;
-  const { approved = 0, pending = 0, petApproved = 0, petPending = 0 } = status.get(taskId) ?? {};
-  if (approved >= required || petApproved) return error('Tile already complete', 409);
+  const progress = taskProgress(tasksById.get(taskId), status.get(taskId));
+  const { petPending = 0 } = status.get(taskId) ?? {};
+  if (progress.done) return error('Tile already complete', 409);
   if (usePet) {
     // One pet per row per team: a pending or approved pet claim anywhere in the row uses it up.
     if (petRowsUsed(board, status).has(tile.row_index))
       return error('Pet already used in this row', 409);
-  } else if (approved + pending >= required || petPending) {
+  } else if (progress.covered || petPending) {
     return error('Tile is waiting on review', 409);
   }
   const done = completedTileKeys(board, tasksById, status);

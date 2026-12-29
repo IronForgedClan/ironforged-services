@@ -3,7 +3,17 @@
  * viewer's team. Used by routes/delve.js, routes/dropInbox.js and lib/pluginSeasonalView.js.
  */
 
-import { DELVE_COLS, DELVE_ROWS, boardDims, computeUnlocked, shuffle, tileKey } from './delve.js';
+import {
+  DELVE_COLS,
+  DELVE_ROWS,
+  boardDims,
+  computeUnlocked,
+  countClaim,
+  partOptions,
+  shuffle,
+  taskProgress,
+  tileKey,
+} from './delve.js';
 import { getSeasonalTeams, normalizeMember, resolveRosterEventId } from './seasonalTeams.js';
 import { resolveInboxScreenshotKey } from './dropInbox.js';
 
@@ -15,8 +25,9 @@ const MAX_PARTS = 20;
 
 /**
  * A tile's named pieces ("one of each" tiles). undefined: not given, keep what's saved. null or []: no pieces.
- * Otherwise each piece needs a unique name (any case) and a count; their total is the tile's required count.
- * @returns {Array<{name:string,count:number}>|null|undefined}
+ * Otherwise each piece needs a unique name (any case) and a count. `option` (0, 1, ...) splits them into
+ * alternatives, any one of which finishes the tile; it is dropped when every piece is in the same one.
+ * @returns {Array<{name:string,count:number,option?:number}>|null|undefined}
  */
 function parseParts(raw) {
   if (raw === undefined) return undefined;
@@ -24,13 +35,21 @@ function parseParts(raw) {
   if (!Array.isArray(raw) || raw.length > MAX_PARTS)
     throw httpError(`parts must be a list of up to ${MAX_PARTS} pieces`);
   const seen = new Set();
-  return raw.map((p) => {
+  const parts = raw.map((p) => {
     const name = String(p?.name || '').trim();
     if (!name || name.length > 80) throw httpError('each piece needs a name (up to 80 characters)');
     if (seen.has(name.toLowerCase())) throw httpError(`piece "${name}" is listed twice`);
     seen.add(name.toLowerCase());
-    return { name, count: parseCount(p?.count, `count for "${name}"`) };
+    const count = parseCount(p?.count, `count for "${name}"`);
+    if (p?.option == null) return { name, count };
+    const option = Number(p.option);
+    if (!Number.isInteger(option) || option < 0 || option >= MAX_PARTS)
+      throw httpError(`option for "${name}" must be 0-${MAX_PARTS - 1}`);
+    return { name, count, option };
   });
+  if (new Set(parts.map((p) => p.option ?? 0)).size < 2)
+    return parts.map(({ name, count }) => ({ name, count }));
+  return parts;
 }
 
 /** @returns {Array<{name:string,count:number}>|null} Saved pieces, or null for a plain-count tile. */
@@ -43,7 +62,8 @@ function readParts(json) {
   }
 }
 
-const partsTotal = (parts) => parts.reduce((n, p) => n + p.count, 0);
+/** Each alternative's total; the tile's required count is the shortest one. */
+const optionTotals = (parts) => partOptions(parts).map((o) => o.reduce((n, p) => n + p.count, 0));
 /** An OSRS item id for the tile icon, or null when blank. */
 function parseItemId(raw, where = 'item_id') {
   if (raw == null || raw === '') return null;
@@ -106,8 +126,10 @@ export async function saveDelveTask(db, eventId, input) {
   const parts = parseParts(input.parts);
   // A tile with pieces needs exactly their total; the count field only applies without them. Pieces left
   // out keep the saved ones, and with them the saved total (done in the upsert, without an extra read).
-  const required_count = parts ? partsTotal(parts) : parseCount(input.required_count);
-  if (required_count > MAX_COUNT) throw httpError(`pieces add up to more than ${MAX_COUNT}`);
+  const totals = parts ? optionTotals(parts) : null;
+  if (totals?.some((n) => n > MAX_COUNT))
+    throw httpError(`pieces add up to more than ${MAX_COUNT}`);
+  const required_count = totals ? Math.min(...totals) : parseCount(input.required_count);
   const keepParts = parts === undefined ? 1 : 0;
   // Adding to a row, or moving a task into it, must not push it past the column count (boards need
   // exactly that many per row).
@@ -338,16 +360,16 @@ export async function getDelveBoard(db, eventId, slot) {
 }
 
 /**
- * taskId -> { approved, pending, petApproved, petPending } claim counts (rejected ignored). Pet claims are
- * counted apart from screenshot claims. `excludeId` leaves one inbox row out.
+ * taskId -> { approved, pending, petApproved, petPending, parts? } claim counts (rejected ignored). Pet claims are
+ * counted apart from screenshot claims; `parts` has per-piece counts. `excludeId` leaves one inbox row out.
  */
 export async function getDelveClaimStatus(db, eventId, slot, { excludeId = null } = {}) {
   const { results } = await db
     .prepare(
-      `SELECT delve_task_id, reviewed_status, delve_pet, COUNT(*) AS n FROM drop_inbox
+      `SELECT delve_task_id, reviewed_status, delve_pet, delve_part, COUNT(*) AS n FROM drop_inbox
        WHERE event_id = ? AND team_slot = ? AND delve_task_id IS NOT NULL AND reviewed_status IN ('pending','approved')
          AND id IS NOT ?
-       GROUP BY delve_task_id, reviewed_status, delve_pet`,
+       GROUP BY delve_task_id, reviewed_status, delve_pet, delve_part`,
     )
     .bind(eventId, slot, excludeId)
     .all();
@@ -359,12 +381,7 @@ export async function getDelveClaimStatus(db, eventId, slot, { excludeId = null 
       petApproved: 0,
       petPending: 0,
     };
-    const key = r.delve_pet
-      ? r.reviewed_status === 'approved'
-        ? 'petApproved'
-        : 'petPending'
-      : r.reviewed_status;
-    c[key] = Number(r.n);
+    countClaim(c, Boolean(r.delve_pet), r.reviewed_status, r.delve_part, Number(r.n));
     map.set(r.delve_task_id, c);
   }
   return map;
@@ -400,14 +417,12 @@ export function petRowsUsed(board, status, { approvedOnly = false } = {}) {
   return rows;
 }
 
-/** Board tiles (as tileKeys) whose approved claims reached their task's required_count, or that a pet completed. */
+/** Board tiles (as tileKeys) that are finished: see taskProgress. */
 export function completedTileKeys(board, tasksById, status) {
   const done = new Set();
   for (const b of board) {
-    const need = tasksById.get(b.task_id)?.required_count ?? 1;
-    const c = status.get(b.task_id);
-    // An approved pet claim completes the tile whatever its screenshot count.
-    if ((c?.approved ?? 0) >= need || c?.petApproved) done.add(tileKey(b.row_index, b.col_index));
+    if (taskProgress(tasksById.get(b.task_id), status.get(b.task_id)).done)
+      done.add(tileKey(b.row_index, b.col_index));
   }
   return done;
 }
@@ -517,8 +532,8 @@ export async function resolveViewerTeam(env, user) {
 
 /**
  * Tile states for one team. Only non-locked tiles get a task and progress, unless `full` (staff view).
- * completed: approvals reached required_count, or a pet claim was approved. pending: the rest (or a pet claim)
- * is waiting on review. open: more can be submitted.
+ * completed: finished (taskProgress). pending: what's been sent would finish it (or a pet claim) once
+ * reviewed. open: more can be submitted. progress counts the closest alternative of a tile with pieces.
  */
 export function buildTiles(board, tasksById, status, full = false) {
   const done = completedTileKeys(board, tasksById, status);
@@ -526,14 +541,10 @@ export function buildTiles(board, tasksById, status, full = false) {
   return board.map((b) => {
     const key = tileKey(b.row_index, b.col_index);
     const t = tasksById.get(b.task_id);
-    const required = t?.required_count ?? 1;
-    const {
-      approved = 0,
-      pending = 0,
-      petApproved = 0,
-      petPending = 0,
-    } = status.get(b.task_id) ?? {};
-    const waiting = approved + pending >= required || petPending > 0;
+    const c = status.get(b.task_id) ?? {};
+    const { pending = 0, petApproved = 0, petPending = 0 } = c;
+    const { approved, required, covered } = taskProgress(t, c);
+    const waiting = covered || petPending > 0;
     const state = done.has(key)
       ? 'completed'
       : !unlocked.has(key)
@@ -553,7 +564,7 @@ export function buildTiles(board, tasksById, status, full = false) {
         title: t?.title ?? '',
         description: t?.description ?? null,
         proof_hint: t?.proof_hint ?? null,
-        required_count: required,
+        required_count: t?.required_count ?? 1,
         item_id: t?.item_id ?? null,
         parts: t?.parts ?? null,
       },
@@ -605,9 +616,8 @@ export async function delveApproveBlock(db, id) {
   const tile = board.find((b) => b.task_id === row.delve_task_id);
   if (!tile) return null;
   const tasksById = new Map(tasks.map((t) => [t.id, t]));
-  const required = tasksById.get(row.delve_task_id)?.required_count ?? 1;
-  const c = status.get(row.delve_task_id);
-  if ((c?.approved ?? 0) >= required || c?.petApproved) return 'Tile already complete';
+  if (taskProgress(tasksById.get(row.delve_task_id), status.get(row.delve_task_id)).done)
+    return 'Tile already complete';
   const piece = row.delve_part
     ? tasksById.get(row.delve_task_id)?.parts?.find((p) => p.name === row.delve_part)
     : null;

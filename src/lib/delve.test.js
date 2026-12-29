@@ -7,9 +7,11 @@ import { describe, expect, it } from 'vitest';
 import {
   boardDims,
   computeUnlocked,
+  countClaim,
   isDelveEnded,
   isDelveLive,
   shuffle,
+  taskProgress,
   tileKey,
   tileTimeline,
 } from './delve.js';
@@ -91,7 +93,7 @@ describe('tileTimeline', () => {
     { row_index: 2, col_index: 1, task_id: 'e' },
     { row_index: 2, col_index: 2, task_id: 'f' },
   ];
-  const required = new Map([['b', 2]]);
+  const required = new Map([['b', { required_count: 2 }]]);
 
   it('dates completions by the approval that reached the count, and unlocks from them', () => {
     const t = tileTimeline(
@@ -118,5 +120,81 @@ describe('tileTimeline', () => {
     expect(t.get(tileKey(1, 1)).completedAt).toBe('T1');
     expect(t.get(tileKey(2, 1)).unlockedAt).toBe('T1');
     expect(t.get(tileKey(2, 0))).toEqual({});
+  });
+});
+
+describe('taskProgress', () => {
+  const zealot = {
+    required_count: 4,
+    parts: [
+      { name: 'Helm', count: 1, option: 0 },
+      { name: 'Top', count: 1, option: 0 },
+      { name: 'Bottom', count: 1, option: 0 },
+      { name: 'Boots', count: 1, option: 0 },
+      { name: 'Amulet', count: 25, option: 1 },
+    ],
+  };
+  const claims = (approved, pending = {}) => {
+    const c = {};
+    for (const [n, k] of Object.entries(approved)) countClaim(c, false, 'approved', n, k);
+    for (const [n, k] of Object.entries(pending)) countClaim(c, false, 'pending', n, k);
+    return c;
+  };
+
+  it('a plain tile needs its count; a pet finishes it', () => {
+    expect(taskProgress({ required_count: 3 }, { approved: 2, pending: 1 })).toEqual({
+      approved: 2,
+      required: 3,
+      done: false,
+      covered: true,
+    });
+    expect(taskProgress({ required_count: 3 }, { petApproved: 1 }).done).toBe(true);
+  });
+
+  it('either alternative finishes a tile with options; they never add up', () => {
+    expect(taskProgress(zealot, claims({ Helm: 1, Top: 1, Bottom: 1, Boots: 1 })).done).toBe(true);
+    expect(taskProgress(zealot, claims({ Amulet: 25 })).done).toBe(true);
+    const mixed = taskProgress(zealot, claims({ Helm: 1, Top: 1, Amulet: 20 }));
+    expect(mixed).toEqual({ approved: 20, required: 25, done: false, covered: false });
+  });
+
+  it('shows the closest alternative, the shorter one when nothing is in', () => {
+    expect(taskProgress(zealot, {})).toMatchObject({ approved: 0, required: 4 });
+    expect(taskProgress(zealot, claims({ Helm: 1 }))).toMatchObject({ approved: 1, required: 4 });
+    expect(taskProgress(zealot, claims({ Helm: 1 }, { Top: 1, Bottom: 1, Boots: 1 })).covered).toBe(
+      true,
+    );
+  });
+
+  it('a piece counts only up to its own count', () => {
+    const t = {
+      parts: [
+        { name: 'A', count: 1 },
+        { name: 'B', count: 1 },
+      ],
+    };
+    expect(taskProgress(t, claims({ A: 2 }))).toMatchObject({
+      approved: 1,
+      required: 2,
+      done: false,
+    });
+  });
+
+  it('tileTimeline dates a tile with options by the approval that finished one alternative', () => {
+    const board = [{ row_index: 1, col_index: 0, task_id: 'z' }];
+    const at = (part, when) => ({ task_id: 'z', pet: false, part, at: when });
+    const t = tileTimeline(
+      board,
+      new Map([['z', zealot]]),
+      [
+        at('Helm', 'T1'),
+        at('Amulet', 'T2'),
+        at('Top', 'T3'),
+        at('Bottom', 'T4'),
+        at('Boots', 'T5'),
+      ],
+      'T0',
+    );
+    expect(t.get(tileKey(1, 0)).completedAt).toBe('T5');
   });
 });

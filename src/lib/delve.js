@@ -71,17 +71,77 @@ export const isDelveLive = (event, nowMs) =>
 export const isDelveEnded = (event, nowMs) => nowMs >= Date.parse(event.ends_at);
 
 /**
+ * A tile's alternatives: its pieces grouped by `option`. Pieces without one form a single group.
+ * @param {Array<{name:string,count:number,option?:number}>} parts
+ * @returns {Array<Array<{name:string,count:number,option?:number}>>}
+ */
+export function partOptions(parts) {
+  const groups = new Map();
+  for (const p of parts) {
+    const k = p.option ?? 0;
+    groups.set(k, [...(groups.get(k) ?? []), p]);
+  }
+  return [...groups.values()];
+}
+
+/**
+ * How far one tile is, from its claim counts `c` ({approved, pending, petApproved, parts: {name: {approved,
+ * pending}}}). A plain tile needs `required_count` screenshots. A tile with pieces follows its closest
+ * alternative: each piece counts up to its own count, and every piece of one alternative finishes the tile.
+ * An approved pet finishes any tile.
+ * @returns {{approved:number, required:number, done:boolean, covered:boolean}} covered: approved plus pending
+ *   claims would finish it, so nothing more can be sent
+ */
+export function taskProgress(task, c = {}) {
+  const pet = Boolean(c.petApproved);
+  if (!task?.parts?.length) {
+    const required = task?.required_count ?? 1;
+    const approved = c.approved ?? 0;
+    return {
+      approved,
+      required,
+      done: pet || approved >= required,
+      covered: approved + (c.pending ?? 0) >= required,
+    };
+  }
+  const closest = (countOf) => {
+    let top = null;
+    for (const option of partOptions(task.parts)) {
+      const need = option.reduce((n, p) => n + p.count, 0);
+      const have = option.reduce((n, p) => n + Math.min(countOf(p.name), p.count), 0);
+      // Higher share done wins; on a tie the shorter alternative.
+      if (
+        !top ||
+        have * top.need > top.have * need ||
+        (have * top.need === top.have * need && need < top.need)
+      )
+        top = { have, need };
+    }
+    return top;
+  };
+  const piece = (name) => c.parts?.[name] ?? {};
+  const a = closest((name) => piece(name).approved ?? 0);
+  const all = closest((name) => (piece(name).approved ?? 0) + (piece(name).pending ?? 0));
+  return {
+    approved: a.have,
+    required: a.need,
+    done: pet || a.have >= a.need,
+    covered: all.have >= all.need,
+  };
+}
+
+/**
  * When each tile was completed and unlocked, replayed from the team's approvals in review order.
- * completedAt: the review that brought approvals up to `required` (or the first approved pet claim).
+ * completedAt: the review that finished the tile (see taskProgress), or the first approved pet claim.
  * unlockedAt: `startsAt` for row 1, otherwise the completion that first opened the tile.
  * Times are staff review times, so a re-review moves them; tiles never reached are absent.
  * @param {Array<{row_index:number,col_index:number,task_id:string}>} board
- * @param {Map<string,number>} requiredByTask task id -> required_count
- * @param {Array<{task_id:string,pet:boolean,at:string}>} approvals oldest first
+ * @param {Map<string,{required_count?:number,parts?:Array}>} tasksById
+ * @param {Array<{task_id:string,pet:boolean,part?:string|null,at:string}>} approvals oldest first
  * @param {string} startsAt
  * @returns {Map<string,{completedAt?:string,unlockedAt?:string}>} tileKey -> times
  */
-export function tileTimeline(board, requiredByTask, approvals, startsAt) {
+export function tileTimeline(board, tasksById, approvals, startsAt) {
   const dims = boardDims(board);
   const keyByTask = new Map(board.map((b) => [b.task_id, tileKey(b.row_index, b.col_index)]));
   const times = new Map(board.map((b) => [tileKey(b.row_index, b.col_index), {}]));
@@ -97,12 +157,34 @@ export function tileTimeline(board, requiredByTask, approvals, startsAt) {
   for (const a of approvals) {
     const key = keyByTask.get(a.task_id);
     if (!key || completed.has(key)) continue;
-    const n = (counts.get(key) ?? 0) + (a.pet ? 0 : 1);
-    counts.set(key, n);
-    if (!a.pet && n < (requiredByTask.get(a.task_id) ?? 1)) continue;
+    const c = counts.get(key) ?? { approved: 0, petApproved: 0, parts: {} };
+    countClaim(c, a.pet, 'approved', a.part);
+    counts.set(key, c);
+    if (!taskProgress(tasksById.get(a.task_id), c).done) continue;
     completed.add(key);
     times.get(key).completedAt = a.at;
     markUnlocked(a.at);
   }
   return times;
+}
+
+/**
+ * Adds one claim to a task's counts (the shape taskProgress reads). Pet claims count apart; a named piece
+ * also counts under `parts`.
+ * @param {{approved?:number,pending?:number,petApproved?:number,petPending?:number,parts?:object}} c
+ * @param {boolean} pet @param {'approved'|'pending'} status @param {string|null} [part] @param {number} [n]
+ */
+export function countClaim(c, pet, status, part, n = 1) {
+  if (pet) {
+    const k = status === 'approved' ? 'petApproved' : 'petPending';
+    c[k] = (c[k] ?? 0) + n;
+    return c;
+  }
+  c[status] = (c[status] ?? 0) + n;
+  if (part) {
+    c.parts ??= {};
+    const p = (c.parts[part] ??= { approved: 0, pending: 0 });
+    p[status] += n;
+  }
+  return c;
 }

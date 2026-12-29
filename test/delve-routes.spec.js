@@ -387,6 +387,40 @@ describe('tiles with named pieces', () => {
     expect(t.parts).toBeNull();
   });
 
+  it('either alternative finishes a tile with options; the shorter one sets its count', async () => {
+    const id = await rowTask(1, 1, 0);
+    const zealot = ['Helm', 'Top', 'Bottom', 'Boots'].map((name) => ({
+      name,
+      count: 1,
+      option: 0,
+    }));
+    await setParts(id, [...zealot, { name: 'Amulet', count: 25, option: 1 }]);
+    const t = (await listDelveTasks(db(), EV)).find((x) => x.id === id);
+    expect(t.required_count).toBe(4);
+    expect(t.parts[4]).toEqual({ name: 'Amulet', count: 25, option: 1 });
+    // One alternative only: the option numbers are dropped.
+    await setParts(id, zealot);
+    expect((await listDelveTasks(db(), EV)).find((x) => x.id === id).parts[0]).toEqual({
+      name: 'Helm',
+      count: 1,
+    });
+    await setParts(id, [...zealot, { name: 'Amulet', count: 25, option: 1 }]);
+
+    const ids = [];
+    for (const part of ['Amulet', 'Helm', 'Top', 'Bottom', 'Boots'])
+      ids.push((await (await claim(tokenA, id, { part })).json()).id);
+    await db()
+      .prepare(
+        `UPDATE drop_inbox SET reviewed_status = 'approved' WHERE id IN (${ids.map(() => '?').join(',')})`,
+      )
+      .bind(...ids)
+      .run();
+    const body = await (await get('/clan/seasonal-event/delve/board', tokenA)).json();
+    const tile = body.tiles.find((x) => x.task?.id === id);
+    expect(tile.state).toBe('completed');
+    expect(tile.progress).toMatchObject({ approved: 4, required: 4 });
+  });
+
   it('refuses duplicate or blank piece names', async () => {
     const id = await rowTask(1, 1, 0);
     await expect(setParts(id, [VOID[0], { ...VOID[0] }])).rejects.toThrow(/twice/);
