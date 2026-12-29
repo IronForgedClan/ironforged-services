@@ -6,6 +6,10 @@ High-level release notes for **ironforged-services** (Cloudflare Worker). The 2.
 
 ---
 
+## API v2.11.0
+
+- Seasonal: a Delve tile can be finished in more than one way, like all 4 zealot pieces or 25 amulets of the damned
+
 ## API v2.10.0
 
 - Staff: the drop inbox can sort submissions by team
