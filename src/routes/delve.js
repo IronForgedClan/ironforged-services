@@ -288,7 +288,18 @@ export async function handleDelveRoutes(request, env, url, ctx) {
   }
 
   const now = Date.now();
-  const team = await resolveViewerTeam(env, user);
+  // ?team=<slot>: Delve staff see that team's board exactly as its members do (the staff Live page).
+  const asTeam = isBoard ? url.searchParams.get('team') : null;
+  let team;
+  if (asTeam != null) {
+    if (!(await isDelveStaff(user, env))) return error('Forbidden', 403);
+    const { eventId } = await resolveRosterEventId(env);
+    const { teams } = eventId ? await getSeasonalTeams(db, eventId) : { teams: [] };
+    team = teams.find((t) => String(t.slot) === asTeam);
+    if (!team) return error('Team not found', 404);
+  } else {
+    team = await resolveViewerTeam(env, user);
+  }
 
   if (isBoard) {
     if (isDelveEnded(event, now)) return json({ state: 'ended' });

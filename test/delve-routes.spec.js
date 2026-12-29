@@ -343,6 +343,21 @@ describe('delve claims', () => {
   });
 });
 
+describe('staff view of a team board', () => {
+  it("Delve staff get any team's member board with ?team=; others are refused", async () => {
+    const staff = (
+      await seedAuthUser(testEnv, { discordId: A, permissions: ['is_seasonal_team_member'] })
+    ).token;
+    const mine = await (await get('/clan/seasonal-event/delve/board', tokenB)).json();
+    const seen = await (await get('/clan/seasonal-event/delve/board?team=2', staff)).json();
+    expect(seen.team.slot).toBe(2);
+    expect(seen.tiles).toEqual(mine.tiles);
+    expect(seen.pet_rows_used).toEqual(mine.pet_rows_used);
+    expect((await get('/clan/seasonal-event/delve/board?team=1', tokenB)).status).toBe(403);
+    expect((await get('/clan/seasonal-event/delve/board?team=99', staff)).status).toBe(404);
+  });
+});
+
 describe('staff override is gone', () => {
   it('the route 404s and the board no longer offers it', async () => {
     const staff = (
