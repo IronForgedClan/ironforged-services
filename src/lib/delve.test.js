@@ -180,6 +180,23 @@ describe('taskProgress', () => {
     });
   });
 
+  it('claims sent before the tile had pieces fill the pieces still missing', () => {
+    const ward = {
+      parts: ['M1', 'M2', 'M3', 'O1', 'O2', 'O3'].map((name, i) => ({
+        name,
+        count: 1,
+        option: i < 3 ? 0 : 1,
+      })),
+    };
+    expect(taskProgress(ward, { approved: 3 })).toMatchObject({ approved: 3, done: true });
+    expect(taskProgress(ward, { approved: 1, pending: 1 })).toMatchObject({
+      approved: 1,
+      covered: false,
+    });
+    const one = countClaim({ approved: 1 }, false, 'approved', 'M1');
+    expect(taskProgress(ward, one)).toMatchObject({ approved: 2, required: 3 });
+  });
+
   it('tileTimeline dates a tile with options by the approval that finished one alternative', () => {
     const board = [{ row_index: 1, col_index: 0, task_id: 'z' }];
     const at = (part, when) => ({ task_id: 'z', pet: false, part, at: when });

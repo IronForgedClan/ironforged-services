@@ -104,11 +104,15 @@ export function taskProgress(task, c = {}) {
       covered: approved + (c.pending ?? 0) >= required,
     };
   }
-  const closest = (countOf) => {
+  // Claims sent before the tile had pieces name none; they fill whichever pieces an alternative still lacks.
+  const closest = (countOf, total) => {
+    const named = task.parts.reduce((n, p) => n + countOf(p.name), 0);
+    const loose = Math.max(0, total - named);
     let top = null;
     for (const option of partOptions(task.parts)) {
       const need = option.reduce((n, p) => n + p.count, 0);
-      const have = option.reduce((n, p) => n + Math.min(countOf(p.name), p.count), 0);
+      const got = option.reduce((n, p) => n + Math.min(countOf(p.name), p.count), 0);
+      const have = Math.min(need, got + loose);
       // Higher share done wins; on a tie the shorter alternative.
       if (
         !top ||
@@ -120,8 +124,11 @@ export function taskProgress(task, c = {}) {
     return top;
   };
   const piece = (name) => c.parts?.[name] ?? {};
-  const a = closest((name) => piece(name).approved ?? 0);
-  const all = closest((name) => (piece(name).approved ?? 0) + (piece(name).pending ?? 0));
+  const a = closest((name) => piece(name).approved ?? 0, c.approved ?? 0);
+  const all = closest(
+    (name) => (piece(name).approved ?? 0) + (piece(name).pending ?? 0),
+    (c.approved ?? 0) + (c.pending ?? 0),
+  );
   return {
     approved: a.have,
     required: a.need,
