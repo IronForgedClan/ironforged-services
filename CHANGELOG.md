@@ -6,6 +6,11 @@ High-level release notes for **ironforged-services** (Cloudflare Worker). The 2.
 
 ---
 
+## API v2.13.1
+
+- Bot API: `/v1/seasonal/delve/items` counts approved Delve claims per exact item, with `team` and `task` filters, so "any" tiles show what was actually obtained.
+- The AI check on each claim now also reads the exact item name; staff can correct it in the drop inbox.
+
 ## API v2.12.0
 
 - Staff: the Delve live page can load any team's board exactly as its members see it
