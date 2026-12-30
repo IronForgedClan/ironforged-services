@@ -518,6 +518,7 @@ describe('tiles with named pieces', () => {
                     reason: 'r',
                     seen: 's',
                     keyword_seen: false,
+                    item: 'Abyssal whip',
                   }),
                 },
               ],
@@ -595,6 +596,7 @@ describe('auto-approve after the AI check', () => {
     reason: 'Item shown.',
     seen: 'item, Alpha',
     keyword_seen: true,
+    item: 'Abyssal whip',
   };
   const keyed = () => ({ ...testEnv, ANTHROPIC_API_KEY: 'test-key' });
   const rowOf = (id) => db().prepare('SELECT * FROM drop_inbox WHERE id = ?').bind(id).first();
