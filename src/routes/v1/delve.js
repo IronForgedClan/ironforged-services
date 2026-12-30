@@ -1,5 +1,5 @@
 /**
- * GET /v1/seasonal/delve/{tasks,tasks/:id,teams,teams/:slot/tiles,events,players,claims}: the Delve board
+ * GET /v1/seasonal/delve/{tasks,tasks/:id,teams,teams/:slot/tiles,events,players,items,claims}: the Delve board
  * for bots; every list but tiles (team in the path) takes `?team=<slot>`. Every team's
  * progress is visible here, which the site never shows another team, so these routes sit behind their
  * own `delve:read` scope: staff grant it only to keys whose holders may see all boards. Locked tiles
@@ -268,6 +268,40 @@ delveList('players', /^\/v1\/seasonal\/delve\/players$/, async ({ env, url, even
         b.approvedClaims - a.approvedClaims ||
         b.tilesHelped - a.tilesHelped ||
         String(a.rsn).localeCompare(String(b.rsn)),
+    );
+});
+
+// Approved claims counted per exact item: staff's correction, else what the AI read in the
+// screenshot, else the claimed piece. null when none is known (e.g. the AI couldn't read it).
+delveList('items', /^\/v1\/seasonal\/delve\/items$/, async ({ env, url, event }) => {
+  const team = teamParam(url);
+  const task = url.searchParams.get('task') || null;
+  const { results } = await env.EVENT_TRACK_DB.prepare(
+    `SELECT COALESCE(NULLIF(d.exact_item, ''), NULLIF(d.ai_item, ''), NULLIF(d.delve_part, '')) AS item,
+            d.delve_task_id AS task_id, t.title
+     FROM drop_inbox d LEFT JOIN delve_tasks t ON t.id = d.delve_task_id
+     WHERE d.event_id = ? AND d.delve_task_id IS NOT NULL AND d.reviewed_status = 'approved'
+       AND (? IS NULL OR d.team_slot = ?) AND (? IS NULL OR d.delve_task_id = ?)`,
+  )
+    .bind(event.id, team, team, task, task)
+    .all();
+  const items = new Map();
+  for (const r of results) {
+    const key = r.item == null ? null : r.item.trim().toLowerCase();
+    const it = items.get(key) ?? { item: r.item?.trim() ?? null, count: 0, tasks: new Map() };
+    it.count += 1;
+    const tk = it.tasks.get(r.task_id) ?? { id: r.task_id, title: r.title ?? null, count: 0 };
+    tk.count += 1;
+    it.tasks.set(r.task_id, tk);
+    items.set(key, it);
+  }
+  return [...items.values()]
+    .map((it) => ({ ...it, tasks: [...it.tasks.values()].sort((a, b) => b.count - a.count) }))
+    .sort(
+      (a, b) =>
+        b.count - a.count ||
+        (a.item == null) - (b.item == null) ||
+        String(a.item).localeCompare(String(b.item)),
     );
 });
 

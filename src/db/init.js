@@ -811,6 +811,9 @@ export async function createDropInboxTable(db) {
   await addColumn(db, 'drop_inbox', 'ai_keyword_seen INTEGER');
   // Which named piece of a Delve tile the claim is for (delve_tasks.parts_json).
   await addColumn(db, 'drop_inbox', 'delve_part TEXT');
+  // The exact item in the screenshot: ai_item from the AI check, exact_item when staff correct it.
+  await addColumn(db, 'drop_inbox', 'ai_item TEXT');
+  await addColumn(db, 'drop_inbox', 'exact_item TEXT');
   // This unique index allowed one open claim per tile; multi-count tiles need several, and the
   // claim route enforces the cap instead.
   await db.prepare('DROP INDEX IF EXISTS idx_drop_inbox_delve_open').run();

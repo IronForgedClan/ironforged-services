@@ -85,7 +85,7 @@ describe('delve:read', () => {
 
   it('answers empty lists while no event is visible', async () => {
     const key = await keyFor(['delve:read']);
-    for (const p of ['tasks', 'teams', 'claims', 'teams/1/tiles', 'events', 'players'])
+    for (const p of ['tasks', 'teams', 'claims', 'teams/1/tiles', 'events', 'players', 'items'])
       expect((await get(`/v1/seasonal/delve/${p}`, key)).body).toEqual({
         data: [],
         next_cursor: null,
@@ -158,6 +158,21 @@ describe('with a board', () => {
   it('404s an unknown team slot', async () => {
     const { res } = await get('/v1/seasonal/delve/teams/9/tiles', key);
     expect(res.status).toBe(404);
+  });
+
+  it('counts approved claims per exact item: staff fix, then AI, filtered by team and task', async () => {
+    events.exec(`UPDATE drop_inbox SET ai_item = 'Lightbearer' WHERE id IN ('c1', 'c2');
+                 UPDATE drop_inbox SET exact_item = 'Fang' WHERE id = 'c2';
+                 UPDATE drop_inbox SET ai_item = 'Ignored' WHERE id IN ('c3', 'c4');`);
+    const { body } = await get('/v1/seasonal/delve/items', key);
+    expect(body.data).toEqual([
+      { item: 'Fang', count: 1, tasks: [{ id: 'b', title: 'Task B', count: 1 }] },
+      { item: 'Lightbearer', count: 1, tasks: [{ id: 'a', title: 'Task A', count: 1 }] },
+    ]);
+    expect(
+      (await get('/v1/seasonal/delve/items?task=a', key)).body.data.map((i) => i.item),
+    ).toEqual(['Lightbearer']);
+    expect((await get('/v1/seasonal/delve/items?team=2', key)).body.data).toEqual([]);
   });
 
   it('feeds claims newest first, filters them, and shares only approved screenshots', async () => {

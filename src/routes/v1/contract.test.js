@@ -140,6 +140,7 @@ const SAMPLES = {
   '/v1/seasonal/delve/tasks/{id}': '/v1/seasonal/delve/tasks/t1',
   '/v1/seasonal/delve/events': '/v1/seasonal/delve/events',
   '/v1/seasonal/delve/players': '/v1/seasonal/delve/players',
+  '/v1/seasonal/delve/items': '/v1/seasonal/delve/items',
   '/v1/activity': '/v1/activity',
   '/v1/metrics/summary': '/v1/metrics/summary',
   '/v1/status': '/v1/status',

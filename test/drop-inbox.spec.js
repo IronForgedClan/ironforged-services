@@ -75,6 +75,21 @@ describe('drop inbox staff review', () => {
     const reviewed = await patched.json();
     expect(reviewed.reviewed_status).toBe('approved');
     expect(reviewed.review_note).toBe('looks good');
+
+    // { exact_item } alone corrects the item and leaves the review as it was.
+    const fixed = await worker.fetch(
+      apiRequest('/clan/drop-inbox/drop-1', {
+        method: 'PATCH',
+        token,
+        body: { exact_item: '  Lightbearer ' },
+      }),
+      testEnv,
+      createExecutionContext(),
+    );
+    expect(fixed.status).toBe(200);
+    const fixedBody = await fixed.json();
+    expect(fixedBody.exact_item).toBe('Lightbearer');
+    expect(fixedBody.reviewed_status).toBe('approved');
   });
 
   it('returns 404 when a drop has no stored screenshot', async () => {

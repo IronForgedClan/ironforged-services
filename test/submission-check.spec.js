@@ -41,6 +41,7 @@ const ok = {
   reason: 'Ring drop shown.',
   seen: 'Tyrannical ring, Faal Kun',
   keyword_seen: false,
+  item: 'Tyrannical ring',
 };
 const rowOf = (e, id) =>
   e.EVENT_TRACK_DB.prepare('SELECT * FROM drop_inbox WHERE id = ?').bind(id).first();
@@ -77,6 +78,7 @@ describe('checkSubmission', () => {
       ai_verdict: 'likely_valid',
       ai_reason: ok.reason,
       ai_seen: ok.seen,
+      ai_item: 'Tyrannical ring',
       ai_error: null,
     });
     expect(row.ai_checked_at).toBeTruthy();

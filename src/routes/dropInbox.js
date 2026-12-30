@@ -17,6 +17,7 @@ import {
   purgeRejectedDropInbox,
   resolveInboxScreenshotKey,
   reviewDropInbox,
+  setDropInboxExactItem,
 } from '../lib/dropInbox.js';
 import { checkSubmission } from '../lib/submissionCheck.js';
 import { delveApproveBlock } from '../lib/delveStore.js';
@@ -149,6 +150,12 @@ export async function handleDropInboxRoutes(request, env, url) {
         body = await request.json();
       } catch {
         return error('Invalid JSON body', 400);
+      }
+      // { exact_item } alone corrects the item the AI read; it doesn't review the claim.
+      if (body && 'exact_item' in body && body.status == null) {
+        const updated = await setDropInboxExactItem(db, id, body.exact_item);
+        if (!updated) return error('Drop not found', 404);
+        return json(withImageUrl(updated, url.origin));
       }
       const status = String(body?.status || '')
         .trim()

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Iron Forged bot API
-  version: 2.11.0
+  version: 2.13.0
   license:
     name: MIT
     identifier: MIT
@@ -50,6 +50,8 @@ info:
 
     ## Changes
 
+    - 2.13.0: `/v1/seasonal/delve/items` counts approved Delve claims per exact item (with `team` and `task`
+      filters), so "any" tiles show what was actually obtained.
     - 2.11.0: A Delve piece can carry `option`; a tile whose pieces have more than one option is
       finished by any one option, and `requiredCount` is the shortest option's total.
     - 2.9.0: Delve board routes under `/v1/seasonal/delve/*` (new `delve:read` scope): tasks, team
@@ -485,6 +487,40 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/DelvePlayerList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /v1/seasonal/delve/items:
+    get:
+      operationId: listDelveItems
+      tags: [Delve]
+      summary: Delve items obtained
+      description: >-
+        Approved claims counted per exact item, most first, so "any" tiles show what was actually
+        obtained. The item is staff's correction, else what the AI check read in the screenshot, else the
+        claimed piece; `item` is null when none is known. `tasks` splits the count by tile task.
+        Empty while no event is visible.
+      security:
+        - bearerAuth: [delve:read]
+      parameters:
+        - name: team
+          in: query
+          description: Team slot.
+          schema: { type: integer }
+        - name: task
+          in: query
+          description: Task id; only claims on that task.
+          schema: { type: string }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of rows.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DelveItemList' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -1139,6 +1175,32 @@ components:
         data:
           type: array
           items: { $ref: '#/components/schemas/DelvePlayer' }
+        next_cursor: { type: [string, 'null'] }
+    DelveItem:
+      type: object
+      additionalProperties: false
+      required: [item, count, tasks]
+      properties:
+        item: { type: [string, 'null'] }
+        count: { type: integer }
+        tasks:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, title, count]
+            properties:
+              id: { type: string }
+              title: { type: [string, 'null'] }
+              count: { type: integer }
+    DelveItemList:
+      type: object
+      additionalProperties: false
+      required: [data, next_cursor]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/DelveItem' }
         next_cursor: { type: [string, 'null'] }
     Activity:
       type: object

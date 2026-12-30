@@ -148,6 +148,8 @@ export function presentDropInboxRow(row) {
     ai_reason: row.ai_reason || null,
     ai_seen: row.ai_seen || null,
     ai_keyword_seen: row.ai_keyword_seen == null ? null : Boolean(row.ai_keyword_seen),
+    ai_item: row.ai_item || null,
+    exact_item: row.exact_item || null,
     ai_model: row.ai_model || null,
     ai_checked_at: row.ai_checked_at || null,
     ai_error: row.ai_error || null,
@@ -310,6 +312,27 @@ export async function getDropInbox(db, id) {
   await ensureDropInboxTable(db);
   const row = await db.prepare('SELECT * FROM drop_inbox WHERE id = ?').bind(id).first();
   return presentDropInboxRow(row);
+}
+
+/**
+ * Sets the staff-corrected exact item on a claim; an empty value clears it back to the AI's.
+ *
+ * @param {D1Database} db
+ * @param {string} id
+ * @param {string|null} item
+ * @returns {Promise<object|null>} The updated row, or null when it doesn't exist.
+ */
+export async function setDropInboxExactItem(db, id, item) {
+  await ensureDropInboxTable(db);
+  const value =
+    String(item ?? '')
+      .trim()
+      .slice(0, 100) || null;
+  const { meta } = await db
+    .prepare('UPDATE drop_inbox SET exact_item = ? WHERE id = ?')
+    .bind(value, id)
+    .run();
+  return meta.changes ? getDropInbox(db, id) : null;
 }
 
 /**
