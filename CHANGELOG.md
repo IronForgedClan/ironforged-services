@@ -6,6 +6,10 @@ High-level release notes for **ironforged-services** (Cloudflare Worker). The 2.
 
 ---
 
+## API v2.14.0
+
+- Delve claims record when the tile opened and the player's timezone; the AI check reads the screenshot overlay time and marks a drop from before the tile opened as likely invalid, so it is never auto-approved.
+
 ## API v2.13.2
 
 - The AI check no longer records the event passphrase as a claim's exact item.
