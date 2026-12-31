@@ -6,6 +6,10 @@ High-level release notes for **ironforged-services** (Cloudflare Worker). The 2.
 
 ---
 
+## API v2.13.2
+
+- The AI check no longer records the event passphrase as a claim's exact item.
+
 ## API v2.13.1
 
 - Bot API: `/v1/seasonal/delve/items` counts approved Delve claims per exact item, with `team` and `task` filters, so "any" tiles show what was actually obtained.
