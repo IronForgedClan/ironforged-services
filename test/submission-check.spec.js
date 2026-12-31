@@ -6,6 +6,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { createExecutionContext, env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import worker from '../src/index.js';
+import { saveDropInboxConfig } from '../src/lib/dropInboxConfig.js';
 import { checkSubmission, scheduleSubmissionCheck } from '../src/lib/submissionCheck.js';
 import { apiRequest, initTestTables, seedAuthUser } from './helpers.js';
 
@@ -87,6 +88,20 @@ describe('checkSubmission', () => {
     expect(call.thinking).toBeUndefined();
     expect(call.messages[0].content[0].source.media_type).toBe('image/png');
     expect(call.messages[0].content[1].text).toContain('Item: Tyrannical ring');
+  });
+
+  it('never stores the event passphrase as the item', async () => {
+    await seedRow(keyed, 's-pass');
+    await saveDropInboxConfig(keyed.EVENT_TRACK_DB, { passphrase: 'Santa Party Hat' });
+    await checkSubmission(keyed, 's-pass', {
+      client: stub(() => reply({ ...ok, item: 'santa party hat' })),
+    });
+    await saveDropInboxConfig(keyed.EVENT_TRACK_DB, { passphrase: '' });
+    expect(await rowOf(keyed, 's-pass')).toMatchObject({
+      ai_item: null,
+      ai_verdict: 'likely_valid',
+      ai_error: null,
+    });
   });
 
   it('re-checks an already-checked row with force', async () => {
