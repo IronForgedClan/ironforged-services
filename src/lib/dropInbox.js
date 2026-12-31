@@ -150,6 +150,9 @@ export function presentDropInboxRow(row) {
     ai_keyword_seen: row.ai_keyword_seen == null ? null : Boolean(row.ai_keyword_seen),
     ai_item: row.ai_item || null,
     exact_item: row.exact_item || null,
+    ai_shot_time: row.ai_shot_time || null,
+    shot_at: row.shot_at || null,
+    tile_opened_at: row.tile_opened_at || null,
     ai_model: row.ai_model || null,
     ai_checked_at: row.ai_checked_at || null,
     ai_error: row.ai_error || null,
@@ -177,8 +180,8 @@ export async function insertDropInbox(db, input) {
       `INSERT INTO drop_inbox (
         id, rsn, boss, item, notes, data_json, screenshot_url, client, source,
         submitted_by, submitted_by_discord_id, reviewed_status, event_id, created_at, team_slot, delve_task_id, delve_pet,
-        delve_part
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)`,
+        delve_part, client_tz_offset, tile_opened_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       id,
@@ -198,6 +201,8 @@ export async function insertDropInbox(db, input) {
       input.delve_task_id ?? null,
       input.delve_pet ? 1 : 0,
       input.delve_part ?? null,
+      input.client_tz_offset ?? null,
+      input.tile_opened_at ?? null,
     )
     .run();
 

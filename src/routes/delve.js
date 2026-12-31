@@ -22,6 +22,7 @@ import {
   isDelveLive,
   taskProgress,
   tileKey,
+  tileTimeline,
 } from '../lib/delve.js';
 import {
   buildTiles,
@@ -388,6 +389,28 @@ export async function handleDelveRoutes(request, env, url, ctx) {
   if (piece && (await countPartClaims(db, event.id, team.slot, taskId, piece.name)) >= piece.count)
     return error(`${piece.name} was already sent for this tile`, 409);
 
+  // When the tile opened for this team, so the AI check can catch a screenshot taken before it.
+  const approvals = await db
+    .prepare(
+      `SELECT delve_task_id AS task_id, delve_pet AS pet, delve_part AS part, COALESCE(reviewed_at, created_at) AS at
+       FROM drop_inbox
+       WHERE event_id = ? AND team_slot = ? AND delve_task_id IS NOT NULL AND reviewed_status = 'approved'
+       ORDER BY at, id`,
+    )
+    .bind(event.id, team.slot)
+    .all();
+  const openedAt =
+    tileTimeline(
+      board,
+      tasksById,
+      (approvals.results || []).map((a) => ({ ...a, pet: Boolean(a.pet) })),
+      event.starts_at,
+    ).get(tileKey(tile.row_index, tile.col_index))?.unlockedAt ?? null;
+  // The browser's getTimezoneOffset(): turns the overlay's local time into UTC.
+  const tzRaw = String(form.get('tz_offset') ?? '').trim();
+  const tzOffset =
+    /^-?\d{1,3}$/.test(tzRaw) && Math.abs(Number(tzRaw)) <= 840 ? Number(tzRaw) : null;
+
   const title = tasksById.get(taskId)?.title || '';
   const safeName = `${crypto.randomUUID()}-${sanitizeScreenshotName(screenshot instanceof File && screenshot.name ? screenshot.name : 'claim.png')}`;
   const uploaded = await uploadSeasonalScreenshot(env, event, screenshot, safeName);
@@ -410,6 +433,8 @@ export async function handleDelveRoutes(request, env, url, ctx) {
     delve_task_id: taskId,
     delve_pet: usePet,
     delve_part: piece?.name ?? null,
+    client_tz_offset: tzOffset,
+    tile_opened_at: openedAt,
   });
   scheduleSubmissionCheck(env, ctx, id);
   return json({ id }, 201);

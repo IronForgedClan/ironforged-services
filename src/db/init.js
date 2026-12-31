@@ -814,6 +814,11 @@ export async function createDropInboxTable(db) {
   // The exact item in the screenshot: ai_item from the AI check, exact_item when staff correct it.
   await addColumn(db, 'drop_inbox', 'ai_item TEXT');
   await addColumn(db, 'drop_inbox', 'exact_item TEXT');
+  // Screenshot time check: the browser's offset and the tile's open time at claim, the overlay time as read, and it in UTC.
+  await addColumn(db, 'drop_inbox', 'client_tz_offset INTEGER');
+  await addColumn(db, 'drop_inbox', 'tile_opened_at TEXT');
+  await addColumn(db, 'drop_inbox', 'ai_shot_time TEXT');
+  await addColumn(db, 'drop_inbox', 'shot_at TEXT');
   // This unique index allowed one open claim per tile; multi-count tiles need several, and the
   // claim route enforces the cap instead.
   await db.prepare('DROP INDEX IF EXISTS idx_drop_inbox_delve_open').run();

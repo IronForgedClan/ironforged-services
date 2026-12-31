@@ -47,13 +47,14 @@ async function setEvent({ starts = -H, ends = H, type = 'delve' } = {}) {
 function claim(
   token,
   taskId,
-  { type = 'image/png', name = 'a.png', pet = false, forRsn = null, part = null } = {},
+  { type = 'image/png', name = 'a.png', pet = false, forRsn = null, part = null, tz = null } = {},
 ) {
   const fd = new FormData();
   if (taskId) fd.set('task_id', taskId);
   if (part) fd.set('part', part);
   if (pet) fd.set('use_pet', '1');
   if (forRsn) fd.set('for_rsn', forRsn);
+  if (tz != null) fd.set('tz_offset', String(tz));
   fd.set('screenshot', new File([new Uint8Array([137, 80, 78, 71, 1, 2, 3])], name, { type }));
   return call(
     new Request('https://api.example.com/clan/seasonal-event/delve/claims', {
@@ -519,6 +520,7 @@ describe('tiles with named pieces', () => {
                     seen: 's',
                     keyword_seen: false,
                     item: 'Abyssal whip',
+                    shot_time: '',
                   }),
                 },
               ],
@@ -597,6 +599,7 @@ describe('auto-approve after the AI check', () => {
     seen: 'item, Alpha',
     keyword_seen: true,
     item: 'Abyssal whip',
+    shot_time: '',
   };
   const keyed = () => ({ ...testEnv, ANTHROPIC_API_KEY: 'test-key' });
   const rowOf = (id) => db().prepare('SELECT * FROM drop_inbox WHERE id = ?').bind(id).first();
@@ -616,6 +619,25 @@ describe('auto-approve after the AI check', () => {
       reviewed_status: 'approved',
       reviewed_by: 'Claude (auto)',
       ai_keyword_seen: 1,
+    });
+  });
+
+  it('marks a screenshot dated before the tile opened invalid and never auto-approves it', async () => {
+    await saveDropInboxConfig(db(), { passphrase: 'Forge-Moki-42', auto_approve: true });
+    const res = await claim(tokenA, await rowTask(1, 1, 0), { tz: 0 });
+    const { id } = await res.json();
+    const opened = (await rowOf(id)).tile_opened_at;
+    expect(opened).toBeTruthy();
+    expect((await rowOf(id)).client_tz_offset).toBe(0);
+    // Two hours before the event (and so the row 1 tile) opened, on a UTC clock.
+    const d = new Date(Date.parse(opened) - 2 * H);
+    const shot = `${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()} ${d.getUTCHours()}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+    await checkSubmission(keyed(), id, { client: stub({ ...valid, shot_time: shot }) });
+    expect(await rowOf(id)).toMatchObject({
+      reviewed_status: 'pending',
+      ai_verdict: 'likely_invalid',
+      ai_shot_time: shot,
+      shot_at: new Date(Math.floor(d.getTime() / 60e3) * 60e3).toISOString(),
     });
   });
 

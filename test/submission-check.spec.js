@@ -43,6 +43,7 @@ const ok = {
   seen: 'Tyrannical ring, Faal Kun',
   keyword_seen: false,
   item: 'Tyrannical ring',
+  shot_time: '',
 };
 const rowOf = (e, id) =>
   e.EVENT_TRACK_DB.prepare('SELECT * FROM drop_inbox WHERE id = ?').bind(id).first();
